@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.1.1 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/56d965a5aed51512101fb26792d8e73d60fe40c8) (`56d965a`)
+
 **The welcome page in ProFrame's own colours.**
 
 - The welcome page is the app's deep green and cream. The orange and black
