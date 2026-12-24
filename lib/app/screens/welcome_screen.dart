@@ -7,6 +7,7 @@ import '../state/welcome.dart';
 import '../theme/app_theme.dart';
 import '../welcome/assembly.dart';
 import '../welcome/welcome_designs.dart';
+import '../welcome/welcome_look.dart';
 import '../welcome/welcome_stage.dart';
 import 'accounts/auth_screens.dart';
 import 'language_button.dart';
@@ -50,9 +51,6 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     with SingleTickerProviderStateMixin {
-  static const _ground = Color(0xFF0E0E0F);
-  static const _orange = Color(0xFFFF8A24);
-
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: WelcomeScreen.showing + WelcomeScreen.resting,
@@ -139,11 +137,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     if (accounts && !signUp) return;
     navigator.push(
       MaterialPageRoute<void>(
-        // In the welcome's own dark, so the way in is one place.
-        builder: (_) => Theme(
-          data: AppTheme.dark(),
-          child: signUp ? const SignUpScreen() : const SignInScreen(),
-        ),
+        // In the application's own look, light or dark as it is set.
+        builder: (_) => signUp ? const SignUpScreen() : const SignInScreen(),
       ),
     );
   }
@@ -152,7 +147,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
   Widget build(BuildContext context) => Theme(
     data: AppTheme.dark(),
     child: Scaffold(
-      backgroundColor: _ground,
+      backgroundColor: WelcomeLook.ground,
       body: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onHorizontalDragEnd: _swiped,
@@ -185,7 +180,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
             fit: StackFit.expand,
             children: [
               _stage(top: 84, bottom: 56),
-              const _FadeTo(_ground, begin: Alignment.bottomCenter),
+              const _FadeTo(WelcomeLook.ground, begin: Alignment.bottomCenter),
               const PositionedDirectional(
                 start: 20,
                 end: 8,
@@ -222,7 +217,10 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
           fit: StackFit.expand,
           children: [
             _stage(top: 40, bottom: 40),
-            const _FadeTo(_ground, begin: AlignmentDirectional.centerEnd),
+            const _FadeTo(
+              WelcomeLook.ground,
+              begin: AlignmentDirectional.centerEnd,
+            ),
           ],
         ),
       ),
@@ -308,7 +306,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                     fontFamilyFallback: AppTheme.fontFallback,
                     fontSize: tight ? 13.5 : 15,
                     height: 1.45,
-                    color: const Color(0xFFB4B8BE),
+                    color: WelcomeLook.words,
                   ),
                 ),
               ),
@@ -321,15 +319,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
         _Button(
           key: WelcomeScreen.signInKey,
           label: l.clSignIn,
-          ground: _orange,
-          ink: const Color(0xFF1D1005),
+          ground: WelcomeLook.cream,
+          ink: WelcomeLook.onCream,
           onTap: () => _account(signUp: false),
         ),
         const SizedBox(height: 10),
         _Button(
           key: WelcomeScreen.signUpKey,
           label: l.wcSignUp,
-          ground: const Color(0xFF2A2C30),
+          ground: WelcomeLook.raised,
           ink: Colors.white,
           onTap: () => _account(signUp: true),
         ),
@@ -339,8 +337,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
             key: WelcomeScreen.testKey,
             label: l.wcTest,
             icon: Icons.science_outlined,
-            ink: _orange,
-            edge: _orange,
+            ink: WelcomeLook.cream,
+            edge: WelcomeLook.cream,
             onTap: () {
               final go = widget.onTest;
               go != null ? go() : ref.read(welcomedProvider.notifier).pass();
@@ -354,7 +352,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
               fontFamily: AppTheme.fontFamily,
               fontFamilyFallback: AppTheme.fontFallback,
               fontSize: 12,
-              color: Color(0xFF8C9198),
+              color: WelcomeLook.quiet,
             ),
           ),
         ],
@@ -416,7 +414,7 @@ class _Mark extends CustomPainter {
         ..lineTo(w * 0.62, h - 10)
         ..lineTo(6, h - 6)
         ..close(),
-      Paint()..color = _WelcomeScreenState._orange,
+      Paint()..color = WelcomeLook.cream,
     );
   }
 
@@ -473,7 +471,7 @@ class _Dots extends StatelessWidget {
                 height: 8,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(4),
-                  color: i == page ? Colors.white : const Color(0xFF55595F),
+                  color: i == page ? WelcomeLook.cream : WelcomeLook.dot,
                 ),
               ),
             ),

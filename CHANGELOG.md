@@ -12,7 +12,22 @@ each with a link to exactly that version, so any of them can be gone back to.
   still there at its own link.
 
 What people have saved on their devices — customers, designs, prices — is
-read by both versions below, in either direction.
+read by every version below, in either direction.
+
+## v1.1.1 — 24 December 2026
+
+**The welcome page in ProFrame's own colours.**
+
+- The welcome page is the app's deep green and cream. The orange and black
+  are gone, from the page, its buttons, the pen that draws the designs, the
+  mark and the screen shown while the app loads.
+- The sizes on the welcome page's designs are cream, no longer blue, and the
+  designs themselves are white and cream.
+- **Sign in** and **Sign up** open in the app's own look, light or dark as it
+  is set.
+- On the technical drawing a size not given yet (`?`) is deep green instead
+  of orange, and cream in the dark appearance.
+- Parts flying in on the welcome page no longer pass over the buttons.
 
 ## v1.1.0 — 24 December 2026
 

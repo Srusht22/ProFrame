@@ -75,6 +75,12 @@ class ModelPainter extends CustomPainter {
   /// the welcome page does and the 3D view does not.
   final bool sized;
 
+  /// The studio to show the model in where it is not the appearance's own,
+  /// and the ink its sizes are written in: the welcome page's, which is a
+  /// page of the application. The 3D view gives neither.
+  final Studio? setting;
+  final Color? measuring;
+
   const ModelPainter({
     required this.faces,
     required this.size,
@@ -89,6 +95,8 @@ class ModelPainter extends CustomPainter {
     this.moving = false,
     this.shade = 1,
     this.sized = false,
+    this.setting,
+    this.measuring,
   });
 
   /// Pixels per view unit.
@@ -225,7 +233,7 @@ class ModelPainter extends CustomPainter {
 
   /// The studio the model is shown in: light or dark as the application
   /// is, and neutral either way.
-  Studio get studio => Studio.of(dark: palette.isDark);
+  Studio get studio => setting ?? Studio.of(dark: palette.isDark);
 
   /// A seamless sweep, lighter above, with no horizon drawn on it: nothing
   /// behind the model to look at but the model.
@@ -1307,14 +1315,15 @@ class ModelPainter extends CustomPainter {
     // As the technical drawing writes one: a line with a dot at each end and
     // the figure in a pill beside it.
     final known = !dimension.label.startsWith('?');
+    final overall = measuring ?? ink.overall;
     final from = a + n * _dimensionOff, to = b + n * _dimensionOff;
-    final witness = Cad.stroke(ink.overall.withValues(alpha: 0.45), Cad.detail);
+    final witness = Cad.stroke(overall.withValues(alpha: 0.45), Cad.detail);
     canvas
       ..drawLine(a + n * Cad.witnessGap, from, witness)
       ..drawLine(b + n * Cad.witnessGap, to, witness)
-      ..drawLine(from, to, Cad.stroke(ink.overall, Cad.glazingBar))
-      ..drawCircle(from, 2.8, Cad.fill(ink.overall))
-      ..drawCircle(to, 2.8, Cad.fill(ink.overall));
+      ..drawLine(from, to, Cad.stroke(overall, Cad.glazingBar))
+      ..drawCircle(from, 2.8, Cad.fill(overall))
+      ..drawCircle(to, 2.8, Cad.fill(overall));
 
     // Read up the page where the line runs up it, as the drawing does.
     final turned = u.dy.abs() > u.dx.abs() * 2;
@@ -1327,7 +1336,7 @@ class ModelPainter extends CustomPainter {
       canvas,
       dimension.label,
       (from + to) / 2 + n * (reach + 4),
-      colour: known ? ink.overall : ink.unknown,
+      colour: known ? overall : ink.unknown,
       ink: ink,
       turned: turned,
     );
@@ -1436,6 +1445,8 @@ class ModelPainter extends CustomPainter {
       old.moving != moving ||
       old.shade != shade ||
       old.sized != sized ||
+      old.setting != setting ||
+      old.measuring != measuring ||
       !_samePicture(old.faces, faces);
 
   static bool _samePicture(List<ProjectedFacet> a, List<ProjectedFacet> b) {

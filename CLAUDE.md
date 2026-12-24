@@ -3532,6 +3532,12 @@ the name, five designs one after another, then **Sign in**, **Sign up** and
 
 - **The designs are designs.** `WelcomeDesigns` holds strokes, read by the
   interpreter and built by `MeshBuilder`. No picture and no model file.
+- **It is in the application's own colours** (`WelcomeLook`): the house
+  green, cream, and nothing else — the user turned down the orange and black
+  it first had, taken from another app's screenshots, and orange is not to
+  come back. Its designs stand on that green (`ModelPainter.setting`), and
+  their sizes are cream (`measuring`); the 3D view is given neither and keeps
+  its neutral studio. The screens it opens are in the appearance in effect.
 - **`Assembly`** says where each part is at a moment: the frame's sides in
   from their own sides, bars along themselves, sashes, then glass and panels
   from the front, beads, ironmongery; then the leaves open. At the end it is

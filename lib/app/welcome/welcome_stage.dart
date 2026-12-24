@@ -11,9 +11,10 @@ import '../viewer/model_painter.dart';
 import '../viewer/model_view.dart';
 import '../viewer/view_mode.dart';
 import 'assembly.dart';
+import 'welcome_look.dart';
 
 /// A design being drawn, put together and opened, painted by the 3D view's
-/// own painter in its dark studio.
+/// own painter, on the welcome page's own green.
 class WelcomeStage extends StatelessWidget {
   final Assembly assembly;
 
@@ -53,7 +54,7 @@ class _StagePainter extends CustomPainter {
   }) : super(repaint: clock);
 
   /// The pen's ink.
-  static const pen = Color(0xFFFF9A3D);
+  static const pen = WelcomeLook.cream;
 
   Camera? _framed;
   Size? _for;
@@ -62,6 +63,8 @@ class _StagePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
+    // A part on its way in starts from out of sight, never over the words.
+    canvas.clipRect(Offset.zero & size);
     final t = clock.value;
     final shut = assembly.shut;
     if (_for != size) {
@@ -107,6 +110,8 @@ class _StagePainter extends CustomPainter {
           : overallSizesOn(assembly.design, camera, shut),
       sized: true,
       palette: Palette.dark,
+      setting: WelcomeLook.studio,
+      measuring: WelcomeLook.cream,
       moving: t < 1,
     );
     painter.paint(canvas, size);

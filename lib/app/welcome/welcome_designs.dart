@@ -16,7 +16,7 @@ import '../../domain/sketch/stroke.dart';
 /// built by the same solid. So what somebody sees on their first screen is
 /// exactly what the application does with a drawing, and nothing else.
 abstract final class WelcomeDesigns {
-  /// A door: frosted glass over an walnut panel in grey aluminium.
+  /// A door: frosted glass over a cream panel, in white.
   static final Design door = _made(
     DesignKind.door,
     1100,
@@ -24,8 +24,8 @@ abstract final class WelcomeDesigns {
     marks: const [(550, 1100, true)],
     inside: 1450,
     glass: GlassLook.frosted,
-    panel: 0xFF8A5530,
-    frame: _grey,
+    panel: 0xFFEFE2B4,
+    frame: _white,
   );
 
   /// A window: two sashes that open away from each other, in white.
@@ -53,7 +53,7 @@ abstract final class WelcomeDesigns {
     ],
     marks: const [(1350, 1100, false), (2250, 1100, true)],
     hardware: HardwareColour.black,
-    frame: _champagne,
+    frame: _cream,
   );
 
   /// A door and a window in one frame, a panel under the window.
@@ -68,9 +68,9 @@ abstract final class WelcomeDesigns {
     marks: const [(525, 1100, true), (1775, 625, false)],
     kinds: const [DesignKind.door, DesignKind.window],
     glass: GlassLook.clear,
-    panel: 0xFF2F5D7C,
+    panel: 0xFFEFE2B4,
     inside: 1500,
-    frame: _silver,
+    frame: _white,
   );
 
   /// A window under a stair: a slope up to a level head.
@@ -95,19 +95,8 @@ abstract final class WelcomeDesigns {
     hardware: HardwareColour.silver,
   );
 
-  // Finishes that stand out in the dark studio the welcome is shown in.
-  static const _grey = Finish(
-    colour: 0xFF8C969E,
-    material: MaterialKind.aluminium,
-  );
-  static const _champagne = Finish(
-    colour: 0xFFC9AE7C,
-    material: MaterialKind.aluminium,
-  );
-  static const _silver = Finish(
-    colour: 0xFFC3C9CE,
-    material: MaterialKind.aluminium,
-  );
+  // Finishes that stand out on the welcome page's green.
+  static const _cream = Finish(colour: 0xFFF7EDCB, material: MaterialKind.upvc);
   static const _white = Finish(colour: 0xFFF1F2F2, material: MaterialKind.upvc);
 
   static Stroke _pen(String id, List<Vec2> through) => Stroke(

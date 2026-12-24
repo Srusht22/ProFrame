@@ -39,7 +39,7 @@ abstract final class Cad {
     opening: Color(0xFF7C3AED),
     division: Color(0xFF0F766E),
     daylight: Color(0xFF52607A),
-    unknown: Color(0xFFB45309),
+    unknown: Color(0xFF013E37),
   );
 
   /// The same drawing on a dark sheet, for the dark appearance.
@@ -71,7 +71,7 @@ abstract final class Cad {
     opening: Color(0xFFB79CFF),
     division: Color(0xFF4FD0B3),
     daylight: Color(0xFFA3B1C6),
-    unknown: Color(0xFFFBBF24),
+    unknown: Color(0xFFFFEFB3),
   );
 
   /// Line weights in pixels, at any zoom: a drawing's line weights do not

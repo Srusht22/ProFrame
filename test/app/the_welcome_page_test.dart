@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proframe/app/app.dart';
+import 'package:proframe/app/canvas/cad_style.dart';
 import 'package:proframe/app/screens/accounts/account_ui.dart';
 import 'package:proframe/app/screens/accounts/auth_screens.dart';
 import 'package:proframe/app/screens/customers_screen.dart';
@@ -9,8 +10,10 @@ import 'package:proframe/app/screens/staff_screen.dart';
 import 'package:proframe/app/screens/welcome_screen.dart';
 import 'package:proframe/app/state/language.dart';
 import 'package:proframe/app/state/welcome.dart';
+import 'package:proframe/app/theme/app_theme.dart';
 import 'package:proframe/app/welcome/assembly.dart';
 import 'package:proframe/app/welcome/welcome_designs.dart';
+import 'package:proframe/app/welcome/welcome_look.dart';
 import 'package:proframe/domain/model/design.dart';
 import 'package:proframe/domain/solid/mesh.dart';
 import 'package:proframe/domain/solid/mesh_builder.dart';
@@ -146,6 +149,28 @@ void main() {
     await tester.tap(find.byKey(WelcomeScreen.testKey));
     await tester.pumpAndSettle();
     expect(find.byType(WelcomeScreen), findsNothing);
+  });
+
+  test('it is the application\'s own green and cream, and no orange', () {
+    expect(WelcomeLook.ground, AppTheme.primary);
+    expect(WelcomeLook.cream, AppTheme.accent);
+    for (final colour in [
+      WelcomeLook.ground,
+      WelcomeLook.cream,
+      WelcomeLook.raised,
+      WelcomeLook.words,
+      WelcomeLook.quiet,
+      WelcomeLook.dot,
+      Color(WelcomeLook.studio.backdropTop),
+      Color(WelcomeLook.studio.backdropBottom),
+      Color(WelcomeLook.studio.glow),
+      Color(WelcomeLook.studio.corner),
+      Cad.paper.unknown,
+      Cad.night.unknown,
+    ]) {
+      final hue = HSVColor.fromColor(colour).hue;
+      expect(hue < 45 || hue > 200, isFalse, reason: '$colour is hue $hue');
+    }
   });
 
   testWidgets('a device already welcomed is not welcomed again', (
