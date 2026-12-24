@@ -3,15 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/model/design.dart';
 import '../../domain/model/design_completion.dart';
-import '../../domain/model/new_design_setup.dart';
 import '../../domain/pricing/pricing_access.dart';
 import '../../domain/text/names.dart';
 import '../l10n/l10n.dart';
 import '../state/access.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
-import 'customer_screen.dart';
-import 'design_name_screen.dart';
+import 'design_actions.dart';
 
 /// What to do after a design is completed.
 enum AfterCompletion {
@@ -117,36 +115,13 @@ class _CompleteBarState extends ConsumerState<CompleteBar> {
   /// Where the user goes from a completed design: never back through the
   /// customers to begin another.
   void _go(AfterCompletion next, Design design) {
-    final navigator = Navigator.of(context);
-    final owner = design.customerId;
     switch (next) {
       case AfterCompletion.view:
         return;
       case AfterCompletion.newDesign:
-        // The same customer, asked only the new design's name and then its
-        // category; the design just completed is kept as it is, and the
-        // way back from the new one is the customer's page.
-        navigator.pushReplacement(
-          MaterialPageRoute<void>(
-            builder: (_) => DesignNameScreen(
-              setup: NewDesignSetup(
-                customerId: owner,
-                customer: design.customer,
-              ),
-            ),
-          ),
-        );
+        beginAnotherFor(context, design);
       case AfterCompletion.backToCustomer:
-        if (owner == null) {
-          navigator.popUntil((r) => r.isFirst);
-          return;
-        }
-        var found = false;
-        navigator.popUntil((r) {
-          if (r.settings.name == CustomerScreen.routeName(owner)) found = true;
-          return found || r.isFirst;
-        });
-        if (!found) navigator.push(CustomerScreen.route(owner));
+        goToCustomer(context, design.customerId);
     }
   }
 

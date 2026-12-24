@@ -5407,4 +5407,13 @@ class AppLocalizationsCkb extends AppLocalizations {
 
   @override
   String get wcWelcomePage => 'پەڕەی بەخێرهاتن';
+
+  @override
+  String get dmTitle => 'دیزاینەکانی ئەم کڕیارە';
+
+  @override
+  String get dmCustomerPage => 'پەڕەی کڕیار';
+
+  @override
+  String get dmOpenNow => 'ئێستا کراوەیە';
 }

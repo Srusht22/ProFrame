@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../domain/model/design.dart';
+import '../../domain/model/new_design_setup.dart';
 import '../../domain/pricing/pricing_access.dart';
 import '../../domain/text/names.dart';
 import '../../infrastructure/design_store.dart';
@@ -9,7 +11,9 @@ import '../state/access.dart';
 import '../state/pricing.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import 'customer_screen.dart';
 import 'design_information_screen.dart';
+import 'design_name_screen.dart';
 import 'workspace_screen.dart';
 
 // What can be done with one kept design from its card — open it, edit its
@@ -28,11 +32,16 @@ bool _opening = false;
 /// category and no New Design, and nothing new is made. A design removed
 /// since the list was read says it could not be opened, begins nothing,
 /// and the lists read again.
+///
+/// From inside another design ([leaving] given) it takes that design's
+/// place, so back is still the customer's page and never a trail of designs;
+/// [leaving] is called once the design is read and is about to be opened.
 Future<void> openKeptDesign(
   BuildContext context,
   WidgetRef ref,
-  DesignSummary summary,
-) async {
+  DesignSummary summary, {
+  VoidCallback? leaving,
+}) async {
   if (_opening) return;
   _opening = true;
   final Future<void> shown;
@@ -58,9 +67,15 @@ Future<void> openKeptDesign(
       ref.read(designsRevisionProvider.notifier).changed();
       return;
     }
+    leaving?.call();
     ref.read(workspaceProvider.notifier).openDesign(design);
-    shown = Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const WorkspaceScreen()));
+    final route = MaterialPageRoute<void>(
+      builder: (_) => const WorkspaceScreen(),
+    );
+    final navigator = Navigator.of(context);
+    shown = leaving == null
+        ? navigator.push(route)
+        : navigator.pushReplacement(route);
   } finally {
     // Only the reading and the start of the opening are guarded, never the
     // time the design is open: the guard is shared by every list, so one
@@ -69,6 +84,38 @@ Future<void> openKeptDesign(
   }
   await shown;
 }
+
+/// From a design to the page of its customer [owner]: back to it where it is
+/// already underneath, and to it otherwise. A design with no customer goes
+/// to the customers.
+void goToCustomer(BuildContext context, String? owner) {
+  final navigator = Navigator.of(context);
+  if (owner == null) {
+    navigator.popUntil((r) => r.isFirst);
+    return;
+  }
+  var found = false;
+  navigator.popUntil((r) {
+    if (r.settings.name == CustomerScreen.routeName(owner)) found = true;
+    return found || r.isFirst;
+  });
+  if (!found) navigator.push(CustomerScreen.route(owner));
+}
+
+/// From [design] to beginning another for the same customer, asked only its
+/// name and then its category. The design left is kept as it is, and the way
+/// back is the customer's page.
+void beginAnotherFor(BuildContext context, Design design) =>
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => DesignNameScreen(
+          setup: NewDesignSetup(
+            customerId: design.customerId,
+            customer: design.customer,
+          ),
+        ),
+      ),
+    );
 
 /// **Edit information**: what the design [summary] names is called. The
 /// same design is renamed where it is kept, by its id — `DesignStore.retitle`

@@ -1594,6 +1594,22 @@ is held:
 | Draw, CAD and 3D preserved | `a_design_in_every_view_test`, and every test of the drawing itself |
 | The whole workflow at once | `the_whole_customer_workflow_test` |
 
+**From one design to another, by the menu button.** The user's words: *when
+I open a customer and go to a specific design, but what if I want to go to
+another design of that customer — a burger button that shows their other
+designs, with showing the design.* The button is first on the bar of views
+(`CustomerDesignsMenu.buttonKey`), and the menu (`CustomerDesignsMenu`,
+`customer_designs_menu.dart`) lies over the blurred work: the customer, then
+**Customer page** and **All Customers**, then their designs — by
+`customerId`, a page at a time, each drawn by `DesignPicture`, the open one
+marked — with **New Design** and a search at the foot. Choosing one keeps the
+design in hand, then opens the other in its place (`openKeptDesign(leaving:)`
+replaces the route), so back is still the customer's page and there is one
+workspace. The screen being left stops keeping and asking (`_leaving`),
+because what is in hand is by then the other design: opening one writes
+nothing. A worker has no such button.
+`test/app/going_between_a_customer_s_designs_test.dart` holds it.
+
 ### Choose your design
 
 After the new design's name, one question: what the product is — its

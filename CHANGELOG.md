@@ -14,6 +14,17 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.2.0 — 24 December 2026
+
+**From one design to another of the same customer.**
+
+- Inside a design there is a menu button (☰) at the top corner. It opens a
+  menu over the work with every design of that customer, each with its
+  picture; press one to go straight to it.
+- The design being left is saved first. The one open now is marked.
+- The same menu has the customer's page, all customers, **New Design** and a
+  search by name.
+
 ## v1.1.2 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/32f6ba5ac1ffe3c15dbc58b4bd4c3cca8939571d) (`32f6ba5`)

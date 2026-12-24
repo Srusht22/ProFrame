@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/dimensions/measurements.dart';
+import '../../domain/model/design.dart';
 import '../../domain/model/elements.dart';
+import '../../domain/pricing/pricing_access.dart';
 import '../../domain/text/names.dart';
 import '../canvas/cad_view.dart';
 import '../canvas/drawing_surface.dart';
@@ -24,6 +26,7 @@ import '../inspector/unsupported_category_note.dart';
 import '../inspector/view_only_note.dart';
 import '../l10n/l10n.dart';
 import '../l10n/name_text.dart';
+import '../state/access.dart';
 import '../state/cloud.dart';
 import '../state/everything_shown.dart';
 import '../state/tools.dart';
@@ -31,6 +34,8 @@ import '../state/workspace.dart';
 import '../theme/app_theme.dart';
 import '../viewer/model_view.dart';
 import 'complete_bar.dart';
+import 'customer_designs_menu.dart';
+import 'design_actions.dart';
 import 'normalized_note.dart';
 import 'tool_bar.dart';
 import 'workspace_bars.dart';
@@ -109,12 +114,12 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   /// Asks for the sizes once a reading has made something to measure and
   /// nothing else is waiting on the user.
   void _sizesOutstanding(String keys) {
-    if (keys.isEmpty || _asking || !mounted) return;
+    if (keys.isEmpty || _asking || _leaving || !mounted) return;
     final outstanding = keys.split(',');
     if (outstanding.every(_askedAbout.contains)) return;
     _askedAbout.addAll(outstanding);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || _asking) return;
+      if (!mounted || _asking || _leaving) return;
       _asking = true;
       await MeasureForm.show(context);
       _asking = false;
@@ -124,25 +129,64 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   /// The design has changed: keep it once it has stood still for
   /// [WorkspaceScreen.keepAfter], so the list of designs has it as last edited, at the top.
   void _changed() {
+    if (_leaving) return;
     _unkept = true;
     _keeping?.cancel();
     _keeping = Timer(WorkspaceScreen.keepAfter, _keep);
   }
 
-  void _keep() {
+  Future<void> _keep() async {
     _keeping?.cancel();
     _keeping = null;
     if (!_unkept) return;
     _unkept = false;
-    unawaited(_controller.keep());
+    await _controller.keep();
   }
 
   @override
   void dispose() {
     // Leaving the design keeps whatever has not been kept yet, so going back
     // to the list of designs finds it as it was left.
-    _keep();
+    unawaited(_keep());
     super.dispose();
+  }
+
+  /// Set once this design is being left for another: what is in hand from
+  /// then on is the other's, and neither keeping it nor asking for its sizes
+  /// is this screen's to do.
+  bool _leaving = false;
+
+  /// The customer's other designs, and where the user goes from there. The
+  /// design in hand is kept before it is left, exactly as leaving it any
+  /// other way keeps it.
+  Future<void> _showDesigns(Design design) async {
+    final owner = design.customerId;
+    if (owner == null) return;
+    final chosen = await CustomerDesignsMenu.show(
+      context,
+      customerId: owner,
+      openId: design.id,
+      customer: design.customer,
+    );
+    if (chosen == null || !mounted) return;
+    switch (chosen) {
+      case OpenDesignChoice(design: final next):
+        if (next.id == design.id) return;
+        await _keep();
+        if (!mounted) return;
+        await openKeptDesign(
+          context,
+          ref,
+          next,
+          leaving: () => _leaving = true,
+        );
+      case GoChoice(place: MenuPlace.customer):
+        goToCustomer(context, owner);
+      case GoChoice(place: MenuPlace.everyone):
+        goToCustomer(context, null);
+      case GoChoice(place: MenuPlace.newDesign):
+        beginAnotherFor(context, design);
+    }
   }
 
   /// Glass or panel, with the part picked first.
@@ -347,6 +391,15 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                   everything: everything,
                   onMore: ref.read(everythingShownProvider.notifier).toggle,
                   treeOpen: _showTree,
+                  // A design of a customer's, and somebody who may see
+                  // their designs: the others are one tap away. A worker
+                  // has only what was given them, on their own page.
+                  onDesigns:
+                      proposing ||
+                          state.design.customerId == null ||
+                          !ref.offers(Capability.designsView)
+                      ? null
+                      : () => _showDesigns(state.design),
                   onTree: () => layout == WorkspaceLayout.desktop
                       ? setState(() => _showTree = !_showTree)
                       : _openDrawer(parts: true),
@@ -488,6 +541,9 @@ class _ViewBar extends StatelessWidget {
   final VoidCallback onTree;
   final bool treeOpen;
 
+  /// The customer's other designs, where they can be shown.
+  final VoidCallback? onDesigns;
+
   /// Whether every control is shown, and the button that says so.
   final bool everything;
   final VoidCallback onMore;
@@ -497,6 +553,7 @@ class _ViewBar extends StatelessWidget {
     required this.controller,
     required this.layout,
     required this.onTree,
+    required this.onDesigns,
     required this.treeOpen,
     required this.everything,
     required this.onMore,
@@ -519,6 +576,21 @@ class _ViewBar extends StatelessWidget {
       onPressed: onMore,
     );
 
+    // First on the bar, at the top corner, where a menu is looked for.
+    final designs = onDesigns == null
+        ? null
+        : BarArrival(
+            order: 0,
+            child: IconButton(
+              key: CustomerDesignsMenu.buttonKey,
+              tooltip: context.l10n.dmTitle,
+              visualDensity: VisualDensity.compact,
+              color: context.palette.primary,
+              onPressed: onDesigns,
+              icon: const Icon(Icons.menu_rounded, size: 26),
+            ),
+          );
+
     // On a phone the three views share the width and everything else is an
     // icon, named by its tooltip: there is no room for a word beside them.
     if (layout == WorkspaceLayout.phone) {
@@ -529,6 +601,7 @@ class _ViewBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
         child: Row(
           children: [
+            ?designs,
             Expanded(child: BarArrival(order: 1, child: tabs)),
             more,
             if (canRead)
@@ -556,6 +629,7 @@ class _ViewBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
       child: Row(
         children: [
+          if (designs != null) ...[designs, const SizedBox(width: 8)],
           BarArrival(order: 1, child: tabs),
           const SizedBox(width: 8),
           more,

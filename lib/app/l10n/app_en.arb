@@ -7709,5 +7709,17 @@
   "wcWelcomePage": "Welcome page",
   "@wcWelcomePage": {
     "description": "Account menu: show the welcome page again"
+  },
+  "dmTitle": "This customer's designs",
+  "@dmTitle": {
+    "description": "Button in a design: opens the menu of the same customer's other designs"
+  },
+  "dmCustomerPage": "Customer page",
+  "@dmCustomerPage": {
+    "description": "In the menu of a customer's designs: go to the customer's page"
+  },
+  "dmOpenNow": "Open now",
+  "@dmOpenNow": {
+    "description": "In the menu of a customer's designs: on the design being worked on"
   }
 }

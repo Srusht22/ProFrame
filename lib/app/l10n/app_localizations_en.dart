@@ -5414,4 +5414,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wcWelcomePage => 'Welcome page';
+
+  @override
+  String get dmTitle => 'This customer\'s designs';
+
+  @override
+  String get dmCustomerPage => 'Customer page';
+
+  @override
+  String get dmOpenNow => 'Open now';
 }

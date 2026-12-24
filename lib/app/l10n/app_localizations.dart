@@ -9253,6 +9253,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Welcome page'**
   String get wcWelcomePage;
+
+  /// Button in a design: opens the menu of the same customer's other designs
+  ///
+  /// In en, this message translates to:
+  /// **'This customer\'s designs'**
+  String get dmTitle;
+
+  /// In the menu of a customer's designs: go to the customer's page
+  ///
+  /// In en, this message translates to:
+  /// **'Customer page'**
+  String get dmCustomerPage;
+
+  /// In the menu of a customer's designs: on the design being worked on
+  ///
+  /// In en, this message translates to:
+  /// **'Open now'**
+  String get dmOpenNow;
 }
 
 class _AppLocalizationsDelegate
