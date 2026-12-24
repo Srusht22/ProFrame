@@ -44,45 +44,33 @@
        smoothly while the browser is busy starting the application. -->
   <style>
     html, body { margin: 0; height: 100%; background: #013E37; }
-    #opening { --k: 1; position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, #14594F, #013E37 62%); transition: opacity .3s; }
+    #opening { --k: 1; --size: min(56vmin, 260px); position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, #14594F, #013E37 62%); transition: opacity .3s; }
     /* Opened here before: the same, quicker. */
     #opening.again { --k: .62; }
-    #opening .mark { position: relative; width: min(56vmin, 260px); aspect-ratio: 1; perspective: 700px; }
-    #opening svg, #opening .p { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-    #opening .p { animation: come calc(var(--k) * var(--d, .42s)) calc(var(--k) * var(--at)) var(--e, cubic-bezier(.2,.8,.25,1)) both; will-change: transform, opacity; }
+    #opening .mark { position: relative; width: var(--size); aspect-ratio: 1; }
+    #opening svg, #opening .p, #opening .hung { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    #opening .p { animation: come calc(var(--k) * var(--d, .5s)) calc(var(--k) * var(--at)) var(--e, cubic-bezier(.2,.8,.25,1)) both; will-change: transform, opacity; }
     @keyframes come { from { opacity: 0; transform: var(--from); } 45% { opacity: 1; } to { opacity: 1; transform: var(--rest, none); } }
 
-    #opening .base { --at: 0s; --from: scaleX(.02); transform-origin: 51% 90%; }
-    #opening .column { --at: .24s; --from: scaleY(.02); transform-origin: 15% 86.5%; }
-    #opening .head { --at: .54s; --from: translateY(-17%); --e: cubic-bezier(.3,1.5,.5,1); }
-    #opening .wheel { --at: .84s; --d: .5s; --from: scale(.1) rotate(-260deg); --rest: rotate(-120deg); --e: cubic-bezier(.3,1.4,.5,1); transform-origin: 52% 16.5%; }
-    #opening .sill { --at: .7s; --from: translateY(7%); }
-    #opening .left { --at: .86s; --from: translateX(-11%); }
-    #opening .right { --at: .86s; --from: translateX(11%); }
-    #opening .rail { --at: 1.02s; --from: translateY(-9%); }
-    #opening .mullion { --at: 1.16s; --from: translateY(-6%); }
-    #opening .transom { --at: 1.16s; --from: translateX(8%); }
-    #opening .doorway { --at: 1.32s; --from: none; }
-    #opening .door { --at: 1.32s; --d: .9s; --from: rotateY(-88deg); transform-origin: 27.5% 63.75%; --e: cubic-bezier(.35,0,.2,1); }
-    #opening .window { --at: 1.48s; --from: translateY(-8%); }
-    #opening .sliding { --at: 1.62s; --from: translateX(9%); }
-    #opening .panel { --at: 1.7s; --d: .6s; --from: translateX(14%); }
-    #opening .drill { --at: 1.92s; --d: .5s; --from: translateX(30%); }
-
-    /* The chuck comes down onto the frame as the wheel is turned. */
-    #opening .quill { transform: translateY(-5.5%); animation: down calc(var(--k) * .45s) calc(var(--k) * 1.76s) cubic-bezier(.5,0,.3,1) forwards; }
-    @keyframes down { to { transform: none; } }
-    #opening .wheel svg { animation: turn calc(var(--k) * .45s) calc(var(--k) * 1.76s) cubic-bezier(.5,0,.3,1) forwards; transform-origin: 52% 16.5%; }
-    @keyframes turn { to { transform: rotate(120deg); } }
-    /* A bit turned over and over reads as one spinning. */
-    #opening .bit path { transform-origin: 90px 75px; animation: spin .16s calc(var(--k) * 1.8s) steps(1) 12; }
-    @keyframes spin { 50% { transform: scaleX(-1); } }
-    #opening .drillbit path { transform-origin: 138px 112px; animation: spinx .16s calc(var(--k) * 2s) steps(1) 12; }
-    @keyframes spinx { 50% { transform: scaleY(-1); } }
+    #opening .beam { --at: 0s; --d: .6s; --from: translateX(-23%); }
+    /* The measure, cut along it from one end to the other. */
+    #opening .marks { --at: .4s; animation: cut calc(var(--k) * .7s) calc(var(--k) * var(--at)) cubic-bezier(.4,0,.6,1) both; }
+    @keyframes cut { from { clip-path: inset(0 82% 0 0); } to { clip-path: inset(0 0 0 0); } }
+    #opening .jaw { --at: .75s; --d: .6s; --from: translateX(23%); }
+    #opening .frame { --at: 1.12s; --from: translateY(9%); }
+    /* Seen from as far off as the application sees it (`LaunchMotion.doorViewer`),
+       level with its foot, and left standing ajar as it is there. */
+    #opening .hung { perspective: calc(var(--size) * 1.15); perspective-origin: 23.5% 86%; }
+    #opening .door { --at: 1.38s; --d: .85s; --from: rotateY(0deg); --rest: rotateY(36deg); --e: cubic-bezier(.45,0,.25,1); transform-origin: 23.5% 86%; }
+    #opening .window { --at: 1.55s; --from: translateY(-11%); }
+    #opening .bit { --at: 1.9s; --d: .55s; --from: translateX(18%); }
+    /* The flutes running along it read as it turning. */
+    #opening .flutes { animation: turn .22s calc(var(--k) * 1.9s) linear 4; }
+    @keyframes turn { from { transform: none; } to { transform: translateX(11px); } }
 
     #opening .star { opacity: 0; animation: glint 2.6s calc(var(--k) * var(--at)) ease-in-out infinite; }
-    #opening .one { --at: 2.15s; transform-origin: 45% 41%; }
-    #opening .two { --at: 2.35s; transform-origin: 65% 56%; }
+    #opening .one { --at: 2.2s; transform-origin: 100% 21%; }
+    #opening .two { --at: 2.45s; transform-origin: 4% 16.5%; }
     @keyframes glint { 0%, 34%, 100% { opacity: 0; transform: scale(.1) rotate(-30deg); } 15% { opacity: 1; transform: none; } }
 
     /* A fine ring round it, with a light running along it while it loads. */
@@ -90,45 +78,30 @@
     #opening .light { inset: -31%; width: 162%; height: 162%; animation: round 1.9s linear infinite; }
     @keyframes round { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) {
-      #opening *, #opening .quill { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+      #opening * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
     }
   </style>
   <div id="opening" role="img" aria-label="ProFrame">
     <div class="mark">
       <svg width="0" height="0" aria-hidden="true"><defs>
-        <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="194" y2="186"><stop offset="0" stop-color="#FFF4CC"/><stop offset=".28" stop-color="#E9CF8B"/><stop offset=".5" stop-color="#FFF1C2"/><stop offset=".74" stop-color="#CDAA5C"/><stop offset="1" stop-color="#F6E3A8"/></linearGradient>
-        <radialGradient id="k" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#F6E3A8"/><stop offset="1" stop-color="#C4A052"/></radialGradient>
-        <linearGradient id="l" x1="0" x2="1"><stop offset="0" stop-color="#FFF8E0"/><stop offset="1" stop-color="#E2C680"/></linearGradient>
-        <linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#CFEDE4" stop-opacity=".5"/><stop offset="1" stop-color="#7FC4B4" stop-opacity=".16"/></linearGradient>
-        <linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFEFB3" stop-opacity="0"/><stop offset="1" stop-color="#FFF6D6"/></linearGradient>
+        <linearGradient id="p" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="190" y2="190"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#F3EDE0"/><stop offset=".55" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCD2BE"/></linearGradient>
+        <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="190" y2="190"><stop offset="0" stop-color="#FFE3D6"/><stop offset=".35" stop-color="#E3A48F"/><stop offset=".55" stop-color="#FBD3C3"/><stop offset="1" stop-color="#B9705E"/></linearGradient>
+        <linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FBD3C3" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+        <clipPath id="b"><path d="M167.5 36.2 H194.5 L201.5 42 L194.5 47.8 H167.5 Z"/></clipPath>
       </defs></svg>
-      <svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="none" stroke="#E9CF8B" stroke-opacity=".28" stroke-width=".7"/></svg>
+      <svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="none" stroke="#E3A48F" stroke-opacity=".32" stroke-width=".7"/></svg>
       <svg class="light" viewBox="0 0 200 200"><path d="M100 2 A98 98 0 0 1 198 100" fill="none" stroke="url(#r)" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <svg class="p column" viewBox="0 0 200 200"><path d="M24 44 H37 V173 H24 Z" fill="url(#g)"/><path d="M30.5 53 V168" stroke="#013E37" stroke-opacity=".45" stroke-width="2" stroke-linecap="round" stroke-dasharray=".6 4.8"/></svg>
-      <div class="p head">
-        <svg class="quill" viewBox="0 0 200 200"><path d="M83 45 H97 V55 H83 Z" fill="url(#g)"/><path d="M81 57 H99 L95.5 69 H84.5 Z" fill="url(#g)"/><path d="M86 60 L87.4 67 M90 60 V67 M94 60 L92.6 67" fill="none" stroke="#013E37" stroke-width="1.2" stroke-linecap="round"/></svg>
-        <svg class="quill bit" viewBox="0 0 200 200"><path d="M87.6 69 H92.4 V77 L90 82 L87.6 77 Z" fill="#FFF6D6"/><path d="M88 72.6 L92 70.4 M88 76.6 L92 74.4" fill="none" stroke="#013E37" stroke-width="1.1" stroke-linecap="round"/></svg>
-        <svg class="" viewBox="0 0 200 200"><path d="M20 14 H50 Q56 14 58 20 H108 Q117 20 117 29 V38 Q117 47 108 47 H22 Q14 47 14 39 V20 Q14 14 20 14 Z" fill="url(#g)"/><path d="M22 22 H44 M22 27 H44 M22 32 H44" fill="none" stroke="#013E37" stroke-width="2" stroke-linecap="round" stroke-opacity="0.7"/></svg>
+      <div class="p beam">
+        <svg viewBox="0 0 200 200"><path d="M3 30.5 H131 V53.5 H35.5 V175 Q35.5 178 33 176 L20.5 164.6 Q19.5 163.6 19.5 162 V67.5 H3 Q0.5 67.5 0.5 65 V33 Q0.5 30.5 3 30.5 Z" fill="url(#p)"/></svg>
+        <svg class="marks" viewBox="0 0 200 200"><path d="M40.8 30 V42.5 M48.0 30 V37.1 M55.2 30 V37.1 M62.4 30 V37.1 M69.6 30 V37.1 M76.8 30 V42.5 M84.0 30 V37.1 M91.2 30 V37.1 M98.4 30 V37.1 M105.6 30 V37.1 M112.8 30 V42.5 M120.0 30 V37.1 M127.2 30 V37.1" stroke="#013E37" stroke-width="2"/></svg>
       </div>
-      <div class="p wheel"><svg viewBox="0 0 200 200"><path d="M104 33 L124.1 14.9" fill="none" stroke="#013E37" stroke-width="6" stroke-linecap="round"/><path d="M104 33 L109.6 59.4" fill="none" stroke="#013E37" stroke-width="6" stroke-linecap="round"/><path d="M104 33 L78.3 24.7" fill="none" stroke="#013E37" stroke-width="6" stroke-linecap="round"/><path d="M104 33 L124.1 14.9" fill="none" stroke="#FFF6D6" stroke-width="3" stroke-linecap="round"/><circle cx="124.1" cy="14.9" r="4.6" fill="url(#k)" stroke="#013E37" stroke-width="1.6"/><path d="M104 33 L109.6 59.4" fill="none" stroke="#FFF6D6" stroke-width="3" stroke-linecap="round"/><circle cx="109.6" cy="59.4" r="4.6" fill="url(#k)" stroke="#013E37" stroke-width="1.6"/><path d="M104 33 L78.3 24.7" fill="none" stroke="#FFF6D6" stroke-width="3" stroke-linecap="round"/><circle cx="78.3" cy="24.7" r="4.6" fill="url(#k)" stroke="#013E37" stroke-width="1.6"/><circle cx="104" cy="33" r="6.5" fill="url(#k)" stroke="#013E37" stroke-width="1.6"/></svg></div>
-      <svg class="p doorway" viewBox="0 0 200 200"><path d="M55 89 H80 V166 H55 Z" fill="#012B26"/></svg>
-      <svg class="p door" viewBox="0 0 200 200"><path d="M55 89 H80 V166 H55 Z" fill="url(#l)"/><path d="M60 96 H75 V121 H60 Z M60 127 H75 V159 H60 Z" fill="#013E37" fill-opacity=".28"/><circle cx="76.8" cy="130" r="1.7" fill="#013E37"/></svg>
-      <svg class="p window" viewBox="0 0 200 200"><path d="M88 89 H123 V123 H88 Z" fill="url(#w)"/><path d="M89.7 123 L103.8 89 H109.7 L95.7 123 Z" fill="#fff" fill-opacity=".28"/><path d="M105.5 89 V123 M88 106 H123" stroke="url(#g)" stroke-width="2"/><path d="M88 89 H123 V123 H88 Z" fill="none" stroke="url(#g)" stroke-width="2.4"/></svg>
-      <svg class="p sliding" viewBox="0 0 200 200"><path d="M88 131 H109 V166 H88 Z" fill="url(#w)" stroke="url(#g)" stroke-width="2"/></svg>
-      <svg class="p sliding panel" viewBox="0 0 200 200"><path d="M102 131 H123 V166 H102 Z" fill="url(#w)" stroke="url(#g)" stroke-width="2.4"/><path d="M106.2 144 V153" fill="none" stroke="#FFF6D6" stroke-width="2.2" stroke-linecap="round"/></svg>
-      <svg class="p sill" viewBox="0 0 200 200"><path d="M48 168 H130 V173 H48 Z" fill="url(#g)"/></svg>
-      <svg class="p left" viewBox="0 0 200 200"><path d="M48 82 H53 V173 H48 Z" fill="url(#g)"/></svg>
-      <svg class="p right" viewBox="0 0 200 200"><path d="M125 82 H130 V173 H125 Z" fill="url(#g)"/></svg>
-      <svg class="p rail" viewBox="0 0 200 200"><path d="M48 82 H130 V87 H48 Z" fill="url(#g)"/></svg>
-      <svg class="p mullion" viewBox="0 0 200 200"><path d="M82 87 H86 V168 H82 Z" fill="url(#g)"/></svg>
-      <svg class="p transom" viewBox="0 0 200 200"><path d="M86 125 H125 V129 H86 Z" fill="url(#g)"/></svg>
-      <div class="p drill">
-        <svg class="" viewBox="0 0 200 200"><path d="M165 124 H183 L187 154 H168 Z" fill="url(#g)"/><path d="M164 127 Q156 131 161 138 L166 137 Z" fill="#FFF6D6"/><path d="M164 153 H190 Q194 153 194 157 V166 Q194 170 190 170 H164 Q160 170 160 166 V157 Q160 153 164 153 Z" fill="url(#g)" stroke="#013E37" stroke-width="1.6" stroke-linejoin="round"/><path d="M155 103.5 V120.5 L145 116.5 V107.5 Z" fill="url(#g)"/><path d="M157 99 H178 Q193 99 193 112 Q193 125 178 125 H157 Z" fill="url(#g)" stroke="#013E37" stroke-width="1.6" stroke-linejoin="round"/><path d="M147 110 H153 M147 114 H153" fill="none" stroke="#013E37" stroke-width="1.2" stroke-linecap="round"/><path d="M176 106 H186 M176 112 H188 M176 118 H186" fill="none" stroke="#013E37" stroke-width="2" stroke-linecap="round" stroke-opacity="0.7"/><path d="M170 133 H181 M171 139 H182 M172 145 H183" fill="none" stroke="#013E37" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.5"/><path d="M168 161.5 H182" fill="none" stroke="#013E37" stroke-width="2" stroke-linecap="round" stroke-opacity="0.6"/></svg>
-        <svg class="drillbit" viewBox="0 0 200 200"><path d="M145 109.8 V114.2 H136 L131 112 L136 109.8 Z" fill="#FFF6D6"/><path d="M137.4 113.8 L139 110.2 M141 113.8 L142.6 110.2" fill="none" stroke="#013E37" stroke-width="1" stroke-linecap="round"/></svg>
-      </div>
-      <svg class="p base" viewBox="0 0 200 200"><path d="M14 173 H190 Q194 173 194 177 V181 Q194 185 190 185 H14 Q10 185 10 181 V177 Q10 173 14 173 Z" fill="url(#g)"/><path d="M16 176 H188" fill="none" stroke="#fff" stroke-width="1" stroke-linecap="round" stroke-opacity="0.5"/></svg>
-      <svg class="star one" viewBox="0 0 200 200"><path d="M90 69 Q90 82 103 82 Q90 82 90 95 Q90 82 77 82 Q90 82 90 69 Z" fill="#fff"/></svg>
-      <svg class="star two" viewBox="0 0 200 200"><path d="M130 102 Q130 112 140 112 Q130 112 130 122 Q130 112 120 112 Q130 112 130 102 Z" fill="#fff"/></svg>
+      <svg class="p frame" viewBox="0 0 200 200"><path d="M41 66 H84 V172 H79.5 V70.5 H45.5 V172 H41 Z" fill="url(#g)"/></svg>
+      <div class="hung"><svg class="p door" viewBox="0 0 200 200"><path d="M47 72 H79 V172 H47 Z" fill="url(#g)"/><circle cx="73.2" cy="128" r="2" fill="#013E37"/></svg></div>
+      <svg class="p window" viewBox="0 0 200 200"><path d="M88 66 H129 V172 H88 Z M92.5 70.5 V100.5 H106.8 V70.5 Z M110.2 70.5 V100.5 H124.5 V70.5 Z M92.5 104 V134 H106.8 V104 Z M110.2 104 V134 H124.5 V104 Z M92.5 137.5 V167.5 H106.8 V137.5 Z M110.2 137.5 V167.5 H124.5 V137.5 Z" fill="url(#g)"/></svg>
+      <svg class="p jaw" viewBox="0 0 200 200"><path d="M135 22.5 H162 Q164.5 22.5 164.5 25 V63 Q164.5 65.5 162 65.5 H150.5 V162 Q150.5 163.6 149.5 164.6 L137 176 Q134.5 178 134.5 175 V65.5 Q132.5 65.5 132.5 63 V25 Q132.5 22.5 135 22.5 Z" fill="url(#p)"/><path d="M142.5 33.5 H154.5 M142.5 40.5 H154.5 M142.5 47.5 H154.5" fill="none" stroke="#013E37" stroke-width="3" stroke-linecap="round"/></svg>
+      <svg class="p bit" viewBox="0 0 200 200"><path d="M167.5 36.2 H194.5 L201.5 42 L194.5 47.8 H167.5 Z" fill="url(#g)"/><g clip-path="url(#b)"><path class="flutes" d="M161.0 49 C161.0 43 154.2 41 154.2 35 M172.0 49 C172.0 43 165.2 41 165.2 35 M183.0 49 C183.0 43 176.2 41 176.2 35 M194.0 49 C194.0 43 187.2 41 187.2 35 M205.0 49 C205.0 43 198.2 41 198.2 35 M216.0 49 C216.0 43 209.2 41 209.2 35" fill="none" stroke="#013E37" stroke-width="2.3" stroke-linecap="round"/></g></svg>
+      <svg class="star one" viewBox="0 0 200 200"><path d="M200 29 Q200 42 213 42 Q200 42 200 55 Q200 42 187 42 Q200 42 200 29 Z" fill="#fff"/></svg>
+      <svg class="star two" viewBox="0 0 200 200"><path d="M8 23 Q8 33 18 33 Q8 33 8 43 Q8 33 -2 33 Q8 33 8 23 Z" fill="#fff"/></svg>
     </div>
   </div>
   <script>

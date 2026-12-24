@@ -42,7 +42,7 @@ Future<void> _icon(
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 0.9
-        ..color = const Color(0xFFE9CF8B).withValues(alpha: 0.75),
+        ..color = BrandLogoPainter.rose[1].withValues(alpha: 0.75),
     );
   }
   final side = 100 * mark;
@@ -55,13 +55,13 @@ Future<void> _icon(
 
 void main() => testWidgets('the icons', (tester) async {
   await tester.runAsync(() async {
-    await _icon('web/favicon.png', 48, mark: 0.84);
+    await _icon('web/favicon.png', 48, mark: 0.88);
     for (final px in [192, 512]) {
-      await _icon('web/icons/Icon-$px.png', px, mark: 0.74);
+      await _icon('web/icons/Icon-$px.png', px, mark: 0.8);
       await _icon(
         'web/icons/Icon-maskable-$px.png',
         px,
-        mark: 0.58,
+        mark: 0.62,
         bleed: true,
       );
     }
@@ -73,7 +73,7 @@ void main() => testWidgets('the icons', (tester) async {
       ('xxhdpi', 144),
       ('xxxhdpi', 192),
     ]) {
-      await _icon('$android$name/ic_launcher.png', px, mark: 0.76);
+      await _icon('$android$name/ic_launcher.png', px, mark: 0.8);
     }
     const ios = 'ios/Runner/Assets.xcassets/AppIcon.appiconset/';
     for (final file in Directory(ios).listSync().whereType<File>()) {
@@ -81,7 +81,7 @@ void main() => testWidgets('the icons', (tester) async {
           .firstMatch(file.path);
       if (size == null) continue;
       final px = double.parse(size.group(1)!) * int.parse(size.group(2)!);
-      await _icon(file.path, px.round(), mark: 0.74, bleed: true);
+      await _icon(file.path, px.round(), mark: 0.8, bleed: true);
     }
   });
 });

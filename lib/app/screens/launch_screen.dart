@@ -40,11 +40,11 @@ final brandMainWords = brandLines[1].split(' ');
 /// screen.
 ///
 /// The mark (`BrandLogoPainter`) is the workshop's trade in one drawing: a
-/// drill press standing over a frame with a door, a window and a sliding
-/// panel in it, and a hand drill at work on its side. It is put together a
-/// part at a time, each part shows how it works — the door turns on its
-/// hinge, the window tilts and shuts, the panel runs along its track, the
-/// bits spin — and then the name comes in under it, composed in three lines,
+/// calliper measuring a door and a window, with a drill bit for its rod. It
+/// is put together a part at a time, each part shows how it works — the jaw
+/// runs out along the beam and closes, the door opens on its hinge, the
+/// window tilts and shuts, the bit turns — and then the name comes in under
+/// it, composed in three lines,
 /// a word at a time. Then all of it lifts away, a line at a time, and the
 /// home screen comes up out of the empty field. It is all painted from
 /// shapes and set in text, like everything else in the app.
@@ -229,9 +229,9 @@ class _LaunchScreenState extends State<LaunchScreen>
               final shortest = math.min(box.maxWidth, box.maxHeight);
               // Sized from the screen, so it sits well clear of the edges on
               // a narrow phone and does not sprawl on a wide one.
-              final mark = math.min(shortest * 0.46, 240.0);
+              final mark = math.min(shortest * 0.52, 270.0);
               final name = _BrandName(
-                size: (mark * 0.2).clamp(24.0, 46.0),
+                size: (mark * 0.177).clamp(24.0, 46.0),
                 moving: !gentle,
                 rules: into(LaunchTiming.rules),
                 first: into(LaunchTiming.firstLine),
@@ -285,7 +285,7 @@ class _LaunchScreenState extends State<LaunchScreen>
                               ),
                             ),
                           ),
-                          SizedBox(height: mark * 0.14),
+                          SizedBox(height: mark * 0.04),
                           FittedBox(fit: BoxFit.scaleDown, child: name),
                         ],
                       ),
@@ -462,7 +462,7 @@ class _Arriving extends StatelessWidget {
 /// The workshop's name as a composed mark rather than a line of text.
 ///
 /// ```
-///        ── کارگەی ──          small, gold, between two fine rules
+///        ── کارگەی ──          small, rose, between two fine rules
 ///        وەستا سۆران           large, in a Ruqaa hand: the signature
 ///           ──◆──              a flourish drawing out from the middle
 ///         شارباژێڕی            light, beneath it
@@ -506,7 +506,12 @@ class _BrandName extends StatelessWidget {
     required this.leaving,
   });
 
-  static final _gold = Color.lerp(AppTheme.selection, AppTheme.accent, 0.35)!;
+  /// The rose gold of the mark, for the fine things round the name.
+  static final _rose = Color.lerp(
+    BrandLogoPainter.rose[1],
+    BrandLogoPainter.rose[2],
+    0.5,
+  )!;
 
   TextStyle _plain(double fontSize, FontWeight weight, Color colour) =>
       TextStyle(
@@ -578,7 +583,7 @@ class _BrandName extends StatelessWidget {
                 child: Text(
                   brandLines[0],
                   textDirection: TextDirection.rtl,
-                  style: _plain(size * 0.5, FontWeight.w600, _gold),
+                  style: _plain(size * 0.5, FontWeight.w600, _rose),
                 ),
               ),
               SizedBox(width: size * 0.4),
@@ -652,7 +657,7 @@ class _BrandName extends StatelessWidget {
   }
 }
 
-/// A fine gold rule beside the first word, drawing out away from it and
+/// A fine rose rule beside the first word, drawing out away from it and
 /// fading at its far end.
 class _Rule extends StatelessWidget {
   final double length;
@@ -680,7 +685,7 @@ class _Rule extends StatelessWidget {
                   ? Alignment.centerLeft
                   : Alignment.centerRight,
               end: towardsRight ? Alignment.centerRight : Alignment.centerLeft,
-              colors: [_BrandName._gold, _BrandName._gold.withValues(alpha: 0)],
+              colors: [_BrandName._rose, _BrandName._rose.withValues(alpha: 0)],
             ),
           ),
           child: const SizedBox(height: 1.4),
@@ -690,7 +695,7 @@ class _Rule extends StatelessWidget {
   );
 }
 
-/// The flourish under the master's name: a small gold diamond, and a fine
+/// The flourish under the master's name: a small rose diamond, and a fine
 /// line drawing out either side of it, fading at its ends.
 class _Flourish extends StatelessWidget {
   final double width;
@@ -715,9 +720,9 @@ class _FlourishPainter extends CustomPainter {
     if (shown <= 0) return;
     final middle = size.center(Offset.zero);
     final reach = size.width / 2 * shown;
-    final gold = _BrandName._gold;
+    final rose = _BrandName._rose;
     final line = Paint()
-      ..shader = RadialGradient(colors: [gold, gold.withValues(alpha: 0)])
+      ..shader = RadialGradient(colors: [rose, rose.withValues(alpha: 0)])
           .createShader(Rect.fromCircle(center: middle, radius: size.width / 2))
       ..strokeWidth = 1.2;
     canvas.drawLine(
@@ -733,7 +738,7 @@ class _FlourishPainter extends CustomPainter {
         ..lineTo(middle.dx, middle.dy + d)
         ..lineTo(middle.dx - d, middle.dy)
         ..close(),
-      Paint()..color = gold,
+      Paint()..color = rose,
     );
   }
 

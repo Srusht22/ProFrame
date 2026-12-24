@@ -14,6 +14,23 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.4.0 — 24 December 2026
+
+**A new logo: the measuring tool, the door and the window, and the drill.**
+
+- The logo is now a calliper — the tool that measures — in pearl white, holding
+  a door and a window in rose gold between its jaws, with a drill bit at its end.
+  It is idea D from the logo sheet, in colour 4, Pearl and Rose.
+- While the page loads it is put together part by part: the measuring tool
+  slides in, its marks are cut along it one by one, its jaw closes, the door's
+  frame comes up and the door opens, the window drops in, and the drill bit
+  turns in last.
+- In the app the same logo then shows how it works: the jaw slides out and
+  closes again, the door opens wide, the window tilts and the bit turns. The
+  fine lines round the workshop's name are rose gold to match.
+- It is also on the welcome page, in the browser tab and in the app's icon.
+- To have the logo before this one, go back to v1.3.0.
+
 ## v1.3.0 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/aeca30ada0c98ef88442e1db1871eadfece102c3) (`aeca30a`)

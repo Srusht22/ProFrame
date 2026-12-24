@@ -1,16 +1,18 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proframe/app/brand/brand_logo.dart';
+import 'package:proframe/app/brand/logo_motion.dart';
 import 'package:proframe/app/screens/launch_screen.dart';
 import 'package:proframe/app/theme/app_theme.dart';
 
-/// The application's mark: a drill press standing over a frame with a door,
-/// a window and a sliding panel in it, and a hand drill at work on its side.
+/// The application's mark: a calliper measuring a door and a window held
+/// between its jaws, with a drill bit for the rod at its end.
 /// It is one mark wherever it is drawn, it is drawn and never a picture, and
 /// it comes together a part at a time while the page loads.
 void main() {
@@ -50,14 +52,12 @@ void main() {
 
   /// A point on each part, clear of every other.
   const parts = {
-    'the base': Offset(140, 180),
-    'the column': Offset(27, 120),
-    'the head': Offset(68, 40),
-    'the frame': Offset(127.5, 140),
-    'the door': Offset(58, 125),
-    'the window': Offset(96, 97),
-    'the sliding panel': Offset(116, 140),
-    'the hand drill': Offset(165, 104),
+    'the beam': Offset(27, 120),
+    'the jaw': Offset(143, 120),
+    'the door frame': Offset(82, 120),
+    'the door': Offset(55, 140),
+    'the window': Offset(108.5, 90),
+    'the drill bit': Offset(198, 42),
   };
 
   test('everything in it is there when it is whole', () async {
@@ -65,8 +65,9 @@ void main() {
     for (final MapEntry(:key, :value) in parts.entries) {
       expect(drawn(whole, value.dx, value.dy), isTrue, reason: key);
     }
-    expect(drawn(whole, 90, 63), isTrue, reason: "the press's chuck");
-    expect(drawn(whole, 104, 33), isTrue, reason: "the press's wheel");
+    expect(drawn(whole, 40.8, 35), isFalse, reason: 'the measure is cut in');
+    expect(drawn(whole, 99, 85), isFalse, reason: 'its panes are open');
+    expect(drawn(whole, 77, 100), isFalse, reason: 'the door stands ajar');
   });
 
   test(
@@ -76,21 +77,27 @@ void main() {
       for (final at in parts.values) {
         expect(drawn(nothing, at.dx, at.dy), isFalse);
       }
-      final order = <String>[];
+      // When each part is in for good: one still on its way may pass over
+      // the place another will rest in.
+      final since = <String, int>{};
       for (var step = 1; step <= 50; step++) {
         final now = await paint(BrandLogoPainter(build: step / 50, working: 0));
         for (final MapEntry(:key, :value) in parts.entries) {
-          final there = drawn(now, value.dx, value.dy);
-          if (order.contains(key)) {
-            // A part on its way in may pass over a place before it rests
-            // there, so what is held is that it is never gone at the end.
-            if (step == 50) expect(there, isTrue, reason: key);
-          } else if (there) {
-            order.add(key);
+          if (drawn(now, value.dx, value.dy)) {
+            since.putIfAbsent(key, () => step);
+          } else {
+            since.remove(key);
           }
         }
       }
-      expect(order, parts.keys, reason: 'the press, the frame, what it holds');
+      expect(since.keys, hasLength(parts.length));
+      final order = [...since.keys]
+        ..sort((a, b) => since[a]!.compareTo(since[b]!));
+      expect(
+        order,
+        parts.keys,
+        reason: 'what measures, what it measures, the drill bit',
+      );
     },
   );
 
@@ -110,25 +117,43 @@ void main() {
     }
 
     for (final (name, bay) in const [
-      ('the door', Rect.fromLTRB(55, 89, 80, 166)),
-      ('the window', Rect.fromLTRB(88, 89, 123, 123)),
-      ('the sliding panel', Rect.fromLTRB(88, 131, 123, 166)),
+      ('the door', Rect.fromLTRB(47, 72, 79, 172)),
+      ('the window', Rect.fromLTRB(88, 66, 129, 172)),
+      ('the jaw', Rect.fromLTRB(134, 70, 170, 170)),
+      ('the drill bit', Rect.fromLTRB(168, 37, 200, 47)),
     ]) {
       expect(changed(shut, half, bay), greaterThan(100), reason: name);
     }
     // What holds them does not move.
     expect(
-      changed(shut, half, const Rect.fromLTRB(12, 175, 192, 184)),
+      changed(shut, half, const Rect.fromLTRB(0, 24, 129, 64)),
       0,
-      reason: 'the base',
+      reason: 'the beam',
     );
-    expect(changed(shut, half, const Rect.fromLTRB(25, 60, 36, 170)), 0);
+    expect(changed(shut, half, const Rect.fromLTRB(20, 70, 46, 178)), 0);
+    // And the jaw and the door come back to where they were.
+    final whole = await paint(const BrandLogoPainter());
+    for (final bay in const [
+      Rect.fromLTRB(130, 20, 166, 178),
+      Rect.fromLTRB(47, 72, 79, 172),
+      Rect.fromLTRB(88, 66, 129, 172),
+    ]) {
+      expect(changed(shut, whole, bay), 0);
+    }
   });
 
-  test('gold and cream on the house green, and no orange', () async {
+  /// Rose gold is a pale, quiet red; an orange is strong in its colour.
+  void notOrange(Color colour, [String? reason]) {
+    final hue = HSLColor.fromColor(colour).hue;
+    final channels = [colour.r, colour.g, colour.b]..sort();
+    if (hue < 15 || hue > 48) return;
+    expect(channels.last - channels.first, lessThan(0.4), reason: reason);
+  }
+
+  test('pearl and rose gold on the house green, and no orange', () async {
     final whole = await paint(const BrandLogoPainter());
     for (var i = 0; i < whole.lengthInBytes; i += 4) {
-      final hsl = HSLColor.fromColor(
+      notOrange(
         Color.fromARGB(
           255,
           whole.getUint8(i),
@@ -136,8 +161,18 @@ void main() {
           whole.getUint8(i + 2),
         ),
       );
-      if (hsl.saturation < 0.25 || hsl.lightness < 0.2) continue;
-      expect(hsl.hue, inInclusiveRange(36, 185));
+    }
+    // Two colours: what measures is pearl, what is measured is rose.
+    Color of(String part) {
+      final (x, y) = spot(parts[part]!.dx, parts[part]!.dy);
+      return at(whole, x, y);
+    }
+
+    for (final part in ['the beam', 'the jaw']) {
+      expect(of(part).r - of(part).b, lessThan(0.15), reason: part);
+    }
+    for (final part in ['the door', 'the door frame', 'the window']) {
+      expect(of(part).r - of(part).b, greaterThan(0.15), reason: part);
     }
   });
 
@@ -167,8 +202,7 @@ void main() {
       );
       final order = [
         for (final part in const [
-          'base', 'column', 'head', 'sill', 'left', 'rail', //
-          'mullion', 'door', 'window', 'sliding', 'drill',
+          'beam', 'marks', 'jaw', 'frame', 'door', 'window', 'bit', //
         ])
           begins(part),
       ];
@@ -180,12 +214,27 @@ void main() {
       expect(page, isNot(contains('<img')));
       expect(page, isNot(contains('url("')));
       for (final match in RegExp('#([0-9A-Fa-f]{6})').allMatches(page)) {
-        final colour = HSLColor.fromColor(
+        notOrange(
           Color(0xFF000000 | int.parse(match.group(1)!, radix: 16)),
+          match.group(0),
         );
-        if (colour.saturation < 0.25) continue;
-        expect(colour.hue, inInclusiveRange(36, 185), reason: match.group(0));
       }
+      for (final colour in [
+        ...BrandLogoPainter.pearl,
+        ...BrandLogoPainter.rose,
+      ]) {
+        final hex = colour.toARGB32().toRadixString(16).substring(2);
+        expect(page, contains('stop-color="#${hex.toUpperCase()}"'));
+      }
+    });
+
+    test('leaves the door ajar just as the application takes it over', () {
+      final degrees = LaunchMotion.doorResting * 180 / math.pi;
+      expect(page, contains('--rest: rotateY(${degrees.round()}deg)'));
+      expect(
+        page,
+        contains('calc(var(--size) * ${LaunchMotion.doorViewer / 200})'),
+      );
     });
 
     test('is still for whoever asked for less motion', () {

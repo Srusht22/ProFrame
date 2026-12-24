@@ -998,22 +998,28 @@ to it.
 
 The app opens on its mark, once, and then the customers —
 `lib/app/screens/launch_screen.dart`. **The mark** (`BrandLogoPainter`,
-`lib/app/brand/brand_logo.dart`) is the user's own ask, *a combination of
-drill, drill press, windows and door*: a drill press standing over a frame
-that holds a hinged door, a four-pane window and a sliding panel, and a hand
-drill at work on the frame's side, in gold on the house green. It replaced
-the emblem that was only the frame, and the small open door beside the name.
+`lib/app/brand/brand_logo.dart`) was chosen by the user from two sheets of
+ideas, *D*, in *Pearl and Rose*: a calliper in pearl measuring a door and a
+window in rose gold held between its jaws, with a drill bit for its rod. In
+their words the big picture is *measurement and door and window, after that
+drill*. It replaced a drill press over a frame, in gold, which they did not
+like: too much a picture. **A new logo is shown to them as suggestions before
+it goes in the app.**
 
 - **One mark, drawn in two places.** `web/index.html` shows it while the
   application loads, in SVG, and the application paints it. `LogoShapes`
   holds the shapes as SVG paths and `test/app/the_logo_test.dart` holds the
-  page to the same strings. `flutter test tool/render_logo_icons_test.dart`
-  redraws every icon from the painter; run it after changing the mark.
+  page to the same strings, the same two colours and the same angle of the
+  door. `flutter test tool/render_logo_icons_test.dart` redraws every icon
+  from the painter; run it after changing the mark.
 - **It comes together a part at a time** (`LogoTiming`, and `--at` on the
-  page): base, column, head, wheel, the frame, what it holds, then the chuck
-  comes down as the wheel turns and the hand drill comes in. Then each part
-  works (`LaunchMotion`): the door turns on its hinge edge, which never
-  moves, the window tilts about its foot, the panel runs along its track.
+  page): the beam slides in, its measure is cut along it, the jaw closes, the
+  door's frame comes up and the door opens, the window drops in, and the bit
+  turns in last. Then each part works (`LaunchMotion`): the jaw runs out along
+  the beam and closes, the door — left standing ajar by the page — opens wide
+  on its hinge and comes back, the window tilts about its foot, the bit turns.
+- **Rose gold is not the orange they turned down**: the test holds every
+  colour of it to being a quiet one.
 - **The page hands over without a gap.** `flutter_bootstrap.js` starts the
   application once the mark is whole (`markIsWhole`: 2.65 s the first time,
   1.65 s after, a tap at once). The page lets go only when the application
@@ -1035,7 +1041,7 @@ than one flat line — the user's own ask, *I don't want it in a straight
 line, it looks very simple*:
 
 ```
-        ── کارگەی ──          small, gold, between two fine rules
+        ── کارگەی ──          small, rose gold, between two fine rules
         وەستا سۆران           large, in a Ruqaa hand: the signature
            ──◆──              a flourish drawing out from the middle
          شارباژێڕی            light, beneath it
