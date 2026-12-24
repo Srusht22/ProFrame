@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.2.0 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/e27bdd1fc9669b1ec367f250b30e144ef34e8d7e) (`e27bdd1`)
+
 **From one design to another of the same customer.**
 
 - Inside a design there is a menu button (☰) at the top corner. It opens a
