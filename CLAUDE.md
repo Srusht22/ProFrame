@@ -3676,6 +3676,29 @@ how it opens.
   builds, seen square on and put into the four corners by one perspective
   (`Homography`). `ModelPainter.backdrop` is off, so its glass shows the
   photograph through.
+- **What is inside the place is marked there too, and it is a sheet**
+  (`SitePlan`, `SitePlace.plan`). The user's words: *when I take a photo I
+  cannot refer that the opening part, and is it contain another line, panel,
+  tool.* The place seen square on is a `Design` of its own: a line drawn on
+  the photograph is taken back through the place's perspective, added to that
+  sheet as a stroke and read by `SketchInterpreter`, and the part said to open
+  is given the mark the user would draw. So whose a line is, how it is
+  completed, and which handle a leaf has are the rules above, and there is no
+  second set for photographs. The photograph shows it with `DesignGeometry`
+  laid back in the four corners.
+  - **Opening** taps one part, or is dragged over several: every line wholly
+    between them is then the opening's (`SitePlan.opened`), as a line a mark
+    is drawn through is. Where a line runs on past them they are not one part,
+    and that is said.
+  - `SitePartSheet` is everything about one part, with the workspace's own
+    `PartChoice`.
+  - *Use in my design* puts it into an empty design whole, ink and all
+    (`SitePlan.into`), one step to undo. Over a drawing already there it is
+    only done when the user says so; neither answer is chosen for them.
+  - *See my design in the photo* shows what is marked until it is on the sheet
+    (`SitePlace.drawn`), and the design from then on.
+  - **Line** and **Opening** look closer at a small place by themselves, and
+    what cannot be done is said on the photograph, not over the tools.
 - **Kept beside the designs** (`SitePhotoStore`), pictures in the browser's
   own database (IndexedDB), because the storage the designs are in holds only
   a few megabytes. They are the device's: not sent by `OwnerSync`, not cleared
@@ -3684,7 +3707,9 @@ how it opens.
   right-to-left line they turn round.
 
 `test/domain/a_photo_of_the_place_test.dart` and
-`test/app/a_photo_of_the_place_on_screen_test.dart` hold it.
+`test/app/a_photo_of_the_place_on_screen_test.dart` hold it, and what is
+inside the place `test/domain/what_is_inside_the_place_test.dart` and
+`test/app/what_is_inside_the_place_on_screen_test.dart`.
 
 ### Versions
 

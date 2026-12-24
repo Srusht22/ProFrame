@@ -160,7 +160,7 @@ class _SiteNoteDialogState extends State<SiteNoteDialog> {
 }
 
 /// The sizes chosen to go into the design.
-typedef SiteSizes = ({double? widthMm, double? heightMm});
+typedef SiteSizes = ({double? widthMm, double? heightMm, bool redraw});
 
 /// What goes from the photograph into the design, said before it does.
 ///
@@ -175,14 +175,24 @@ class SiteUseDialog extends StatefulWidget {
   /// sizes given to a design already drawn.
   final bool draws;
 
+  /// Whether something is marked inside the place, to be drawn with it.
+  final bool planned;
+
+  /// Whether there is a drawing the sizes can be put into.
+  final bool sizable;
+
   const SiteUseDialog({
     super.key,
     required this.widths,
     required this.heights,
     required this.draws,
+    this.planned = false,
+    this.sizable = true,
   });
 
   static const goKey = ValueKey('site-use-go');
+  static const sizesKey = ValueKey('site-use-sizes');
+  static const redrawKey = ValueKey('site-use-redraw');
   static ValueKey<String> choiceKey(String what, double mm) =>
       ValueKey('site-use-$what-${mm.round()}');
 
@@ -191,10 +201,17 @@ class SiteUseDialog extends StatefulWidget {
     required List<double> widths,
     required List<double> heights,
     required bool draws,
+    bool planned = false,
+    bool sizable = true,
   }) => showDialog<SiteSizes>(
     context: context,
-    builder: (_) =>
-        SiteUseDialog(widths: widths, heights: heights, draws: draws),
+    builder: (_) => SiteUseDialog(
+      widths: widths,
+      heights: heights,
+      draws: draws,
+      planned: planned,
+      sizable: sizable,
+    ),
   );
 
   @override
@@ -207,7 +224,15 @@ class _SiteUseDialogState extends State<SiteUseDialog> {
       ? widget.heights.single
       : null;
 
+  /// Whether there is a drawing on the sheet and one on the photograph, so
+  /// which of the two stands is the user's to say.
+  bool get _asks => widget.planned && !widget.draws;
+
+  /// Whether the photograph's is drawn over the sheet's: null until said.
+  late bool? _redraw = _asks ? null : false;
+
   bool get _said =>
+      _redraw != null &&
       (widget.widths.isEmpty || _width != null) &&
       (widget.heights.isEmpty || _height != null);
 
@@ -285,7 +310,43 @@ class _SiteUseDialogState extends State<SiteUseDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(widget.draws ? l.phUseDraw : l.phUsePut),
+          Text(
+            _asks
+                ? l.phUseWhich
+                : widget.planned
+                ? l.phUsePlan
+                : widget.draws
+                ? l.phUseDraw
+                : l.phUsePut,
+          ),
+          if (_asks) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (widget.sizable &&
+                    (widget.widths.isNotEmpty || widget.heights.isNotEmpty))
+                  ChoiceChip(
+                    key: SiteUseDialog.sizesKey,
+                    label: Text(l.phOnlySizes),
+                    selected: _redraw == false,
+                    onSelected: (_) => setState(() => _redraw = false),
+                  ),
+                ChoiceChip(
+                  key: SiteUseDialog.redrawKey,
+                  label: Text(l.phRedraw),
+                  selected: _redraw ?? false,
+                  onSelected: (_) => setState(() => _redraw = true),
+                ),
+              ],
+            ),
+            if (_redraw case final redraw?)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(redraw ? l.phRedrawNote : l.phUsePut),
+              ),
+          ],
           _row('w', l.phWidth, widget.widths, _width, (v) => _width = v),
           _row('h', l.phHeight, widget.heights, _height, (v) => _height = v),
         ],
@@ -298,11 +359,10 @@ class _SiteUseDialogState extends State<SiteUseDialog> {
         FilledButton(
           key: SiteUseDialog.goKey,
           onPressed: _said
-              ? () =>
-                    Navigator.of(context)
-                        .pop((widthMm: _width, heightMm: _height))
+              ? () => Navigator.of(context)
+                    .pop((widthMm: _width, heightMm: _height, redraw: _redraw!))
               : null,
-          child: Text(widget.draws ? l.phDraw : l.phPut),
+          child: Text(widget.draws || (_redraw ?? false) ? l.phDraw : l.phPut),
         ),
       ],
     );

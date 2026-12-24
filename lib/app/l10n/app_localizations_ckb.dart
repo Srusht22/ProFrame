@@ -5759,4 +5759,68 @@ class AppLocalizationsCkb extends AppLocalizations {
   String psIncludedList(String parts) {
     return 'لەم نرخەدایە: $parts.';
   }
+
+  @override
+  String get phLine => 'هێڵ';
+
+  @override
+  String get phOpening => 'بەشی کراوە';
+
+  @override
+  String get phLineHint =>
+      'هێڵێک لەناو شوێنەکەدا بکێشە، لەو جێگەیەی دەرگا یان پەنجەرەکەت دابەش دەبێت. ئەو هێڵەی لەناو بەشی کراوەدا دەیکێشیت هی بەشی کراوەکەیە.';
+
+  @override
+  String get phOpeningHint =>
+      'پەنجە بنێ بەو بەشەدا کە دەکرێتەوە. ئەگەر هێڵی تێدایە، پەنجەت بەسەر هەموویدا بکێشە.';
+
+  @override
+  String get phPartHint =>
+      'پەنجە بنێ بە بەشێکدا بۆ ئەوەی بڵێیت دەکرێتەوە یان نا، شووشەیە یان پانێڵ، و دەسکەکەی. هێڵێک بکێشە بۆ جووڵاندنی.';
+
+  @override
+  String get phPickedLineHint =>
+      'هێڵەکە بکێشە بۆ جووڵاندنی. بۆ لابردنی پەنجە بنێ بە لابردن.';
+
+  @override
+  String get phPlaceFirst =>
+      'سەرەتا شوێنەکە دیاری بکە: لە گۆشەیەکەوە بۆ گۆشەی بەرامبەر بکێشە.';
+
+  @override
+  String get phWayTitle => 'ئەم بەشە چۆن دەکرێتەوە؟';
+
+  @override
+  String get phFixed => 'ناکرێتەوە';
+
+  @override
+  String get phNotOnePart =>
+      'ئەم بەشانە یەک بەشی کراوە نین: هێڵێک لێیان تێدەپەڕێت. سەرەتا ئەو هێڵە بجووڵێنە یان لایبە.';
+
+  @override
+  String get phNoLine => 'هێڵەکە لەناو شوێنە دیاریکراوەکەدا بکێشە.';
+
+  @override
+  String get phUsePlan =>
+      'پەڕەکەت وەک ئەوەی لەسەر وێنەکە دیاریت کردووە دەکێشرێت: هێڵەکان، بەشی کراوە، شووشە یان پانێڵ، و دەسکەکە. دواتر دەتوانیت هەموو شتێک بگۆڕیت.';
+
+  @override
+  String get phUseWhich =>
+      'پەڕەکەت پێشتر نەخشەیەکی تێدایە. دەتەوێت چی بەکاربهێنیت؟';
+
+  @override
+  String get phOnlySizes => 'تەنها ئەندازەکان';
+
+  @override
+  String get phRedraw => 'دووبارە لە وێنەکەوە بیکێشەوە';
+
+  @override
+  String get phRedrawNote =>
+      'نەخشەکەی سەر پەڕەکەت دەگۆڕدرێت. گەڕاندنەوە دەیهێنێتەوە.';
+
+  @override
+  String get phDrawn =>
+      'دیزاینەکەت وەک ئەوەی لەسەر وێنەکە دیاریت کردووە کێشرا.';
+
+  @override
+  String get phWhole => 'هەموو وێنەکە ببینە';
 }

@@ -14,6 +14,29 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.8.0 — 24 December 2026
+
+**On a photo you can now say which part opens, and what is in it.**
+
+- **Line**: draw a line inside the place you marked. It is straightened and
+  finished for you, as on the drawing. The photo comes closer by itself so
+  your finger has room; a button shows the whole photo again.
+- **Opening**: tap the part that opens and choose how. If lines cross it, drag
+  your finger over all of it, and those lines are inside the opening. A line
+  you draw inside the opening belongs to the opening.
+- Tap any part to say if it opens, glass or panel and its colour, a door or a
+  window, and the handle.
+- Drag a line to move it, or take it away with Remove. Undo works for all of
+  it.
+- **See my design in the photo** shows what you marked, standing in the wall,
+  before it is on your sheet.
+- **Use in my design** draws all of it on your sheet. If your sheet already
+  has a drawing, the app asks: only the sizes, or draw it again from the
+  photo.
+
+If you go back to an older version, it shows the photo, the place and the
+sizes, but not the lines and parts marked inside.
+
 ## v1.7.0 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/da2cc7bc3f508768f3dce231758aec98acb394ab) (`da2cc7b`)

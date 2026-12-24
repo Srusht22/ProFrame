@@ -8,11 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/geometry/polygon.dart';
 import '../../domain/geometry/vec2.dart';
-import '../../domain/model/elements.dart';
+import '../../domain/model/design.dart';
+import '../../domain/model/infill.dart';
 import '../../domain/pricing/pricing_access.dart';
 import '../../domain/site/site_photo.dart';
+import '../../domain/site/site_plan.dart';
 import '../../domain/site/site_to_design.dart';
-import '../../domain/text/names.dart';
 import '../../infrastructure/site_photo_store.dart';
 import '../canvas/view_transform.dart';
 import '../l10n/l10n.dart';
@@ -21,6 +22,7 @@ import '../state/workspace.dart';
 import '../theme/app_theme.dart';
 import 'design_in_place.dart';
 import 'site_dialogs.dart';
+import 'site_part_sheet.dart';
 import 'site_photo_painter.dart';
 import 'site_picture.dart';
 
@@ -30,7 +32,7 @@ final sitePhotoStoreProvider = Provider<SitePhotoStore>(
 );
 
 /// What a finger on the photograph does.
-enum SiteTool { move, place, measure, note }
+enum SiteTool { move, place, line, opening, measure, note }
 
 /// The photographs of the place a design is for.
 ///
@@ -43,7 +45,9 @@ enum SiteTool { move, place, measure, note }
 ///
 /// So a photograph is taken here, or picked; the place is marked on it with
 /// one drag, its four corners then put exactly where they belong; every side
-/// has its label at once; and the design is shown standing in it. **What is
+/// has its label at once; what is inside it is marked there too — its lines,
+/// the part that opens, glass or panel, the handle (`SitePlan`); and the
+/// design is shown standing in it. **What is
 /// marked reaches the design only when the user presses Use in my design**,
 /// and it goes the way anything the user gives goes: drawn on an empty
 /// sheet as they would draw it, or given as sizes to the drawing that is
@@ -61,6 +65,7 @@ class SitePhotoScreen extends ConsumerStatefulWidget {
   static const undoKey = ValueKey('site-undo');
   static const removeKey = ValueKey('site-remove');
   static const pictureKey = ValueKey('site-picture');
+  static const wholeKey = ValueKey('site-whole');
   static ValueKey<String> toolKey(SiteTool t) =>
       ValueKey('site-tool-${t.name}');
   static ValueKey<String> opensKey(SiteOpening? way) =>
@@ -88,6 +93,15 @@ class _LineEnd extends _Held {
   _LineEnd(this.id, {required this.first});
 }
 
+/// A line inside the place.
+class _BarHeld extends _Held {
+  final String id;
+
+  /// Where the finger took hold of it, on the plan.
+  final Vec2 from;
+  _BarHeld(this.id, this.from);
+}
+
 class _NoteHeld extends _Held {
   final String id;
 
@@ -110,6 +124,10 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
   SiteTool _tool = SiteTool.place;
   String? _selected;
   bool _see = false;
+
+  /// What could not be done just now, said on the photograph where the
+  /// finger is, until the next thing is done.
+  String? _notice;
   bool _busy = false;
 
   ViewTransform? _view;
@@ -186,6 +204,8 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(what)));
 
+  void _tell(String what) => setState(() => _notice = what);
+
   Future<void> _take({required bool camera}) async {
     if (_busy) return;
     setState(() => _busy = true);
@@ -254,6 +274,35 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
     unawaited(_keep(back));
   }
 
+  /// What the place looks like inside as it is marked now, and where the
+  /// screen is on it. Null where no place is marked, or it is no shape a
+  /// door could be seen in.
+  ({Design plan, Vec2 Function(Offset) at, Path Function(Polygon) path})?
+  _inside() {
+    final place = _photo?.place;
+    if (place == null) return null;
+    final plan = SitePlan.of(place, ref.read(workspaceProvider).design);
+    final laid = SitePlan.laidIn(plan, place);
+    if (laid == null) return null;
+    final view = _view!;
+    return (
+      plan: plan,
+      at: (p) => laid.back.apply(view.toSheet(p)),
+      path: (shape) => Path()
+        ..addPolygon([
+          for (final c in shape.corners) view.toScreen(laid.onto.apply(c)),
+        ], true),
+    );
+  }
+
+  void _planned(Design plan, {SitePhoto? from}) {
+    final photo = _photo!;
+    _change(photo.copyWith(place: photo.place!.planned(plan)), from: from);
+  }
+
+  static String _newId(String what) =>
+      '$what-${DateTime.now().microsecondsSinceEpoch}';
+
   Vec2 _inPicture(Offset at) {
     final on = _view!.toSheet(at);
     return Vec2(
@@ -294,6 +343,11 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
         return _NoteHeld(note.id, note.at - _view!.toSheet(at));
       }
     }
+    if (_tool == SiteTool.move && label == null) {
+      if (layout.barAt(at) case final bar?) {
+        return _BarHeld(bar.id, layout.planAt(at)!);
+      }
+    }
     return null;
   }
 
@@ -310,10 +364,10 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
           _Corner() => SitePlace.id,
           _LineEnd(:final id) => id,
           _NoteHeld(:final id) => id,
+          _BarHeld(:final id) => id,
         };
       });
-    } else if (_mayMark &&
-        (_tool == SiteTool.place || _tool == SiteTool.measure)) {
+    } else if (_mayMark && _tool != SiteTool.move && _tool != SiteTool.note) {
       setState(() {
         _drawing = (at, d.localFocalPoint);
         _finger = d.localFocalPoint;
@@ -382,7 +436,22 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
             n.id == id ? n.copyWith(at: _view!.toSheet(at) + off) : n,
         ],
       ),
+      _BarHeld(:final id, :final from) => _slid(photo, id, from, at),
     });
+  }
+
+  /// [photo] with the line called [id] under the finger, as far as it can
+  /// go: never so far that a part of the place is squeezed out.
+  SitePhoto _slid(SitePhoto photo, String id, Vec2 from, Offset at) {
+    final was = _asItWas!.place!.plan!;
+    final to = SiteLayout(photo, _view!, _room).planAt(at);
+    final bar = was.dividerById(id);
+    if (to == null || bar == null) return photo;
+    final next = SitePlan.moved(was, id, bar.segment.midpoint + (to - from));
+    return Infill.partsOf(next).length < Infill.partsOf(was).length ||
+            next.openings.length < was.openings.length
+        ? photo
+        : photo.copyWith(place: photo.place!.planned(next));
   }
 
   Future<void> _end(ScaleEndDetails _) async {
@@ -407,9 +476,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
       final made = SitePlace.between(a, b);
       final old = photo.place;
       _change(
-        photo.copyWith(
-          place: made.copyWith(sizes: old?.sizes, opens: old?.opens),
-        ),
+        photo.copyWith(place: old?.copyWith(corners: made.corners) ?? made),
       );
       setState(() {
         _tool = SiteTool.move;
@@ -418,7 +485,9 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
       if (old == null || old.sizes.isEmpty) await _askPlace();
       return;
     }
+    if (_tool == SiteTool.opening) return _opened(from, to);
     if ((to - from).distance < 20) return;
+    if (_tool == SiteTool.line) return _lined(from, to);
     final line = SiteLine(
       id: 'line-${DateTime.now().microsecondsSinceEpoch}',
       a: a,
@@ -427,6 +496,70 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
     _change(photo.copyWith(lines: [...photo.lines, line]));
     setState(() => _selected = line.id);
     await _askLine(line);
+  }
+
+  /// A line inside the place, from one point of the screen to another.
+  void _lined(Offset from, Offset to) {
+    final inside = _inside();
+    if (inside == null) return;
+    final id = _newId('line');
+    final next = SitePlan.withLine(
+      inside.plan,
+      inside.at(from),
+      inside.at(to),
+      id: id,
+    );
+    if (next == null) return _tell(context.l10n.phNoLine);
+    _planned(next);
+    setState(
+      () => _selected = next.dividers
+          .where((d) => d.fromStrokeId == id)
+          .firstOrNull
+          ?.id,
+    );
+  }
+
+  /// The part from one point of the screen to another opens, once the user
+  /// has said how.
+  Future<void> _opened(Offset from, Offset to) async {
+    final inside = _inside();
+    if (inside == null) return;
+    final a = inside.at(from), b = inside.at(to);
+    if (SitePlan.partsBetween(inside.plan, a, b).isEmpty) return;
+    final way = await SiteWayDialog.ask(
+      context,
+      sliding: inside.plan.kind.slides,
+    );
+    if (way == null || !mounted) return;
+    final next = SitePlan.opened(inside.plan, a, b, way, id: _newId('mark'));
+    if (next == null) return _tell(context.l10n.phNotOnePart);
+    _planned(next);
+    setState(() {
+      _tool = SiteTool.move;
+      _selected = next.openings
+          .where(
+            (o) => next.sectionById(o.sectionId)!.outline.contains((a + b) / 2),
+          )
+          .firstOrNull
+          ?.sectionId;
+    });
+  }
+
+  /// Everything there is to say about the part under [at].
+  Future<void> _part(Offset at) async {
+    final inside = _inside();
+    final part = inside == null
+        ? null
+        : SitePlan.partAt(inside.plan, inside.at(at));
+    setState(() => _selected = part?.id);
+    if (part == null) return;
+    await SitePartSheet.open(
+      context,
+      plan: inside!.plan,
+      partId: part.id,
+      newId: () => _newId('mark'),
+      onChanged: _planned,
+    );
   }
 
   Future<void> _tap(Offset at) async {
@@ -463,6 +596,12 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
         _selected = note.id;
       });
       return;
+    }
+    if (_tool == SiteTool.opening) return _opened(at, at);
+    if (_tool == SiteTool.move && !_shown) {
+      final bar = SiteLayout(photo, _view!, _room).barAt(at);
+      if (bar != null) return setState(() => _selected = bar.id);
+      return _part(at);
     }
     setState(() => _selected = null);
   }
@@ -538,9 +677,20 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
   void _remove() {
     final id = _selected;
     if (id == null) return;
-    _change(_photo!.without(id));
+    final photo = _photo!;
+    final plan = photo.place?.plan;
+    if (plan?.dividerById(id) != null) {
+      _planned(SitePlan.withoutLine(plan!, id));
+    } else {
+      _change(photo.without(id));
+    }
     setState(() => _selected = null);
   }
+
+  /// Whether what is picked can be taken away: anything marked, and not a
+  /// part, which is only what the lines round it make.
+  bool get _removable =>
+      _selected != null && _photo?.place?.plan?.sectionById(_selected!) == null;
 
   Future<void> _deletePhoto() async {
     final l = context.l10n;
@@ -588,38 +738,64 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
     final controller = ref.read(workspaceProvider.notifier);
     final design = ref.read(workspaceProvider).design;
     final draws = SiteToDesign.canDraw(design);
-    if (!draws && design.frame == null) return _say(l.phUseUnread);
+    final planned = photo.place?.plan != null;
+    if (!draws && !planned && design.frame == null) {
+      return _say(l.phUseUnread);
+    }
     final widths = photo.widths, heights = photo.heights;
     final empty = widths.isEmpty && heights.isEmpty;
-    if (draws ? photo.place == null : empty) return _say(l.phUseEmpty);
+    if (draws ? photo.place == null : empty && !planned) {
+      return _say(l.phUseEmpty);
+    }
     final chosen = await SiteUseDialog.ask(
       context,
       widths: widths,
       heights: heights,
       draws: draws,
+      planned: planned,
+      sizable: design.frame != null,
     );
     if (chosen == null || !mounted) return;
+    final drawn = draws || chosen.redraw;
     final problem = controller.usePlace(
-      draws ? photo.place : null,
+      drawn ? photo.place : null,
       widthMm: chosen.widthMm,
       heightMm: chosen.heightMm,
+      redraw: chosen.redraw,
     );
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
-    if (draws) {
+    if (drawn) {
+      if (planned) {
+        unawaited(_keep(photo.copyWith(place: photo.place!.onSheet)));
+      }
       // Its drawing is what there is to look at now, and what it still asks
       // is asked there.
       Navigator.of(context).pop();
     }
-    messenger.showSnackBar(SnackBar(content: Text(problem ?? l.phDone)));
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(problem ?? (drawn && planned ? l.phDrawn : l.phDone)),
+      ),
+    );
   }
 
   // -------------------------------------------------------------- the screen
 
   /// Whether the design is standing in the place now.
   bool get _shown =>
-      _see &&
-      _photo?.place != null &&
-      ref.read(workspaceProvider).design.frame != null;
+      _see && _standing(ref.read(workspaceProvider).design) != null;
+
+  /// What is shown standing in the place: what is marked on this photograph
+  /// while it is not on the sheet yet, and otherwise the design.
+  Design? _standing(Design design) {
+    final place = _photo?.place;
+    if (place == null) return null;
+    final marked = place.plan;
+    if (marked != null && (!place.drawn || design.frame == null)) {
+      return marked;
+    }
+    return design.frame == null ? null : design;
+  }
 
   bool get _mayMark => ref.read(workspaceProvider.notifier).mayEdit;
 
@@ -760,18 +936,36 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
         );
       }
       if (room != _room || _view == null) {
+        final was = _view, old = _room;
         _room = room;
-        _view = _fitted(room);
+        // Somebody looking closely goes on looking at the same thing when
+        // the room round it changes; the whole picture stays whole.
+        _view = was == null || was.scale <= _fitted(old).scale * 1.01
+            ? _fitted(room)
+            : _bounded(
+                was.panned(room.center(Offset.zero) - old.center(Offset.zero)),
+              );
       }
       final view = _view!;
-      final layout = SiteLayout(photo, view, room, designShown: _shown);
-      final design = ref.watch(workspaceProvider.select((s) => s.design));
+      final layout = SiteLayout(
+        photo,
+        view,
+        room,
+        designShown: _shown,
+        names: (glass: context.l10n.fillGlass, panel: context.l10n.fillPanel),
+      );
+      final design = _standing(
+        ref.watch(workspaceProvider.select((s) => s.design)),
+      );
       final shown = _shown;
-      if (shown && !identical(_design?.design, design)) {
+      if (shown && design != null && !identical(_design?.design, design)) {
         _design = DesignInPlace.of(design);
       }
       return Listener(
-        onPointerDown: (e) => _down = e.localPosition,
+        onPointerDown: (e) {
+          _down = e.localPosition;
+          if (_notice != null) setState(() => _notice = null);
+        },
         onPointerSignal: (e) {
           if (e is PointerScrollEvent) {
             setState(
@@ -819,16 +1013,40 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
                       selected: _selected,
                       drawing: _drawing,
                       drawingPlace: _tool == SiteTool.place,
+                      drawingLine: _tool == SiteTool.line,
+                      over: _over(),
                       canEdit: mayMark,
                     ),
                   ),
                   if (_finger case final finger?) _loupe(finger, room),
+                  if (view.scale > _fitted(room).scale * 1.05 &&
+                      _drawing == null &&
+                      _held == null)
+                    PositionedDirectional(
+                      end: 10,
+                      bottom: 10,
+                      child: IconButton.filled(
+                        key: SitePhotoScreen.wholeKey,
+                        tooltip: context.l10n.phWhole,
+                        style: IconButton.styleFrom(
+                          backgroundColor: const Color(0xCC0B1512),
+                          foregroundColor: const Color(0xFFFFFFFF),
+                        ),
+                        onPressed: () => setState(() => _view = _fitted(room)),
+                        icon: const Icon(Icons.zoom_out_map),
+                      ),
+                    ),
                   if (mayMark && !shown && _drawing == null && _held == null)
                     Positioned(
                       left: 12,
                       right: 12,
                       top: 10,
-                      child: IgnorePointer(child: _Hint(text: _hint(photo))),
+                      child: IgnorePointer(
+                        child: _Hint(
+                          text: _notice ?? _hint(photo),
+                          said: _notice != null,
+                        ),
+                      ),
                     ),
                 ],
               ),
@@ -838,6 +1056,22 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
       );
     },
   );
+
+  /// The parts a finger is going over with the Opening tool.
+  List<Path> _over() {
+    final drawing = _drawing;
+    if (drawing == null || _tool != SiteTool.opening) return const [];
+    final inside = _inside();
+    if (inside == null) return const [];
+    return [
+      for (final part in SitePlan.partsBetween(
+        inside.plan,
+        inside.at(drawing.$1),
+        inside.at(drawing.$2),
+      ))
+        inside.path(part.outline),
+    ];
+  }
 
   /// What is under the finger, larger and beside it: a corner is put to the
   /// millimetre and a finger covers the wall it goes on.
@@ -870,13 +1104,48 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
     final l = context.l10n;
     return switch (_tool) {
       SiteTool.move =>
-        photo.place == null && photo.lines.isEmpty && photo.notes.isEmpty
+        photo.place?.plan?.dividerById(_selected ?? '') != null
+            ? l.phPickedLineHint
+            : photo.place != null
+            ? l.phPartHint
+            : photo.lines.isEmpty && photo.notes.isEmpty
             ? ''
             : l.phMoveHint,
+      SiteTool.line => l.phLineHint,
+      SiteTool.opening => l.phOpeningHint,
       SiteTool.place => l.phPlaceHint,
       SiteTool.measure => l.phMeasureHint,
       SiteTool.note => l.phNoteHint,
     };
+  }
+
+  /// Looks at the place close enough to draw in it with a finger, where it
+  /// is a small part of the picture. Only ever closer than it is now.
+  void _closer() {
+    final view = _view, place = _photo?.place;
+    if (view == null || place == null || _room.isEmpty) return;
+    final near = _bounded(
+      ViewTransform.fit(
+        Polygon(place.corners),
+        _room,
+        marginFraction: 0.12,
+        // Clear of what the tool says, over the top of the picture.
+        padding: const EdgeInsets.only(top: 56),
+      ),
+    );
+    if (near.scale > view.scale * 1.15) _view = near;
+  }
+
+  void _useTool(SiteTool tool) {
+    final inside = tool == SiteTool.line || tool == SiteTool.opening;
+    final first = inside && _photo!.place == null;
+    setState(() {
+      _notice = first ? context.l10n.phPlaceFirst : null;
+      _tool = first ? SiteTool.place : tool;
+      _see = _see && tool != SiteTool.place && !inside;
+      if (inside && !first) _closer();
+      if (tool != SiteTool.move) _selected = null;
+    });
   }
 
   Widget _controls(SitePhoto photo, bool mayMark) {
@@ -889,7 +1158,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (place != null && mayMark && !_see)
+          if (place != null && place.plan == null && mayMark && !_see)
             _Opens(
               place: place,
               sliding: design.kind.slides,
@@ -899,7 +1168,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
                 ),
               ),
             ),
-          if (place != null && design.frame != null)
+          if (_standing(design) != null)
             SwitchListTile(
               key: SitePhotoScreen.seeKey,
               dense: true,
@@ -939,7 +1208,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
                   IconButton(
                     key: SitePhotoScreen.removeKey,
                     tooltip: l.phRemove,
-                    onPressed: _selected == null ? null : _remove,
+                    onPressed: _removable ? _remove : null,
                     icon: const Icon(Icons.backspace_outlined),
                   ),
                 ],
@@ -951,6 +1220,8 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
                 for (final (tool, icon, name) in [
                   (SiteTool.move, Icons.open_with, l.phMove),
                   (SiteTool.place, Icons.crop_free, l.phPlace),
+                  (SiteTool.line, Icons.horizontal_rule, l.phLine),
+                  (SiteTool.opening, Icons.sensor_door_outlined, l.phOpening),
                   (SiteTool.measure, Icons.straighten, l.phMeasure),
                   (SiteTool.note, Icons.text_fields, l.phNote),
                 ])
@@ -960,11 +1231,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
                       icon: icon,
                       name: name,
                       active: _tool == tool,
-                      onTap: () => setState(() {
-                        _tool = tool;
-                        _see = _see && tool != SiteTool.place;
-                        if (tool != SiteTool.move) _selected = null;
-                      }),
+                      onTap: () => _useTool(tool),
                     ),
                   ),
               ],
@@ -1054,7 +1321,11 @@ class _Begin extends StatelessWidget {
 /// What the tool in hand does, over the picture.
 class _Hint extends StatelessWidget {
   final String text;
-  const _Hint({required this.text});
+
+  /// Whether it answers something just tried, rather than saying what the
+  /// tool does.
+  final bool said;
+  const _Hint({required this.text, this.said = false});
 
   @override
   Widget build(BuildContext context) => text.isEmpty
@@ -1064,15 +1335,16 @@ class _Hint extends StatelessWidget {
             constraints: const BoxConstraints(maxWidth: 440),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: const Color(0xCC0B1512),
+              color: said ? AppTheme.accent : const Color(0xCC0B1512),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFFFFFFFF),
+              style: TextStyle(
+                color: said ? AppTheme.primary : const Color(0xFFFFFFFF),
                 fontSize: 13,
+                fontWeight: said ? FontWeight.w700 : null,
                 height: 1.35,
               ),
             ),
@@ -1080,8 +1352,7 @@ class _Hint extends StatelessWidget {
         );
 }
 
-/// Which way it opens: the four marks the user would draw, each said in
-/// words by what it means in this kind of design, and *not chosen*.
+/// Which way the whole place opens, while nothing is marked inside it.
 class _Opens extends StatelessWidget {
   final SitePlace place;
   final bool sliding;
@@ -1092,17 +1363,6 @@ class _Opens extends StatelessWidget {
     required this.sliding,
     required this.onChosen,
   });
-
-  /// What [way] means, as the reading of the sheet reads the same mark.
-  static OpeningMechanism _means(SiteOpening way, {required bool sliding}) =>
-      switch (way) {
-        SiteOpening.left =>
-          sliding ? OpeningMechanism.slidingLeft : OpeningMechanism.hingedRight,
-        SiteOpening.right =>
-          sliding ? OpeningMechanism.slidingRight : OpeningMechanism.hingedLeft,
-        SiteOpening.up => OpeningMechanism.bottomHung,
-        SiteOpening.down => OpeningMechanism.topHung,
-      };
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -1123,35 +1383,14 @@ class _Opens extends StatelessWidget {
             ),
           ),
         ),
-        for (final way in [
-          SiteOpening.left,
-          SiteOpening.right,
-          if (!sliding) ...[SiteOpening.up, SiteOpening.down],
-          null,
-        ])
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 8),
-            child: ChoiceChip(
-              key: SitePhotoScreen.opensKey(way),
-              // The mark is a drawing and not a word: left to the line it is
-              // in, a right-to-left one turns `<` into `>`.
-              avatar: way == null
-                  ? null
-                  : Text(
-                      way.glyph,
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-              showCheckmark: false,
-              label: Text(
-                way == null
-                    ? context.l10n.phOpensUnsaid
-                    : _means(way, sliding: sliding).labelIn(context.words),
-              ),
-              selected: place.opens == way,
-              onSelected: (_) => onChosen(way),
-            ),
-          ),
+        SiteWays(
+          sliding: sliding,
+          chosen: place.opens,
+          none: context.l10n.phOpensUnsaid,
+          keyOf: SitePhotoScreen.opensKey,
+          onChosen: onChosen,
+          inRow: true,
+        ),
       ],
     ),
   );

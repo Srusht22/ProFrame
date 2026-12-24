@@ -77,7 +77,7 @@ Future<ProviderContainer> toPhoto(
   );
   await tester.pumpAndSettle();
   await toTheCategories(tester);
-  await chooseDesign(tester, kind.name.toUpperCase());
+  await chooseDesign(tester, kind.label.toUpperCase());
   await tester.tap(find.byKey(SitePhotoScreen.buttonKey));
   await tester.pumpAndSettle();
   return ProviderScope.containerOf(

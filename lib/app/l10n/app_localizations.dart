@@ -9877,6 +9877,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'In this price: {parts}.'**
   String psIncludedList(String parts);
+
+  /// Photo tool: draw a line inside the marked place
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get phLine;
+
+  /// Photo tool: say which part of the marked place opens
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get phOpening;
+
+  /// Hint for the Line tool
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a line inside the place, where your door or window is divided. A line you draw inside the opening belongs to the opening.'**
+  String get phLineHint;
+
+  /// Hint for the Opening tool
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the part that opens. If lines cross it, drag your finger over all of it.'**
+  String get phOpeningHint;
+
+  /// Hint for the Move tool once there are parts in the marked place
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a part to say if it opens, glass or panel, and its handle. Drag a line to move it.'**
+  String get phPartHint;
+
+  /// Hint while a line inside the place is picked
+  ///
+  /// In en, this message translates to:
+  /// **'Drag the line to move it. Press Remove to take it away.'**
+  String get phPickedLineHint;
+
+  /// Said when a line or opening is wanted and no place is marked
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the place first: drag from one corner to the opposite corner.'**
+  String get phPlaceFirst;
+
+  /// Title: choosing how the tapped part opens
+  ///
+  /// In en, this message translates to:
+  /// **'How does this part open?'**
+  String get phWayTitle;
+
+  /// Choice: the part is fixed
+  ///
+  /// In en, this message translates to:
+  /// **'Does not open'**
+  String get phFixed;
+
+  /// The parts dragged over cannot open together
+  ///
+  /// In en, this message translates to:
+  /// **'These parts are not one opening: a line goes on past them. Move or remove that line first.'**
+  String get phNotOnePart;
+
+  /// A line was drawn outside the place
+  ///
+  /// In en, this message translates to:
+  /// **'Draw the line inside the marked place.'**
+  String get phNoLine;
+
+  /// Before what is marked on the photo is drawn on the sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Your sheet is drawn as you marked it on the photo: the lines, the part that opens, glass or panel, and the handle. You can change everything afterwards.'**
+  String get phUsePlan;
+
+  /// Choosing between only the sizes and drawing it again
+  ///
+  /// In en, this message translates to:
+  /// **'Your sheet already has a drawing. What do you want to use?'**
+  String get phUseWhich;
+
+  /// Choice: put only the sizes into the design
+  ///
+  /// In en, this message translates to:
+  /// **'Only the sizes'**
+  String get phOnlySizes;
+
+  /// Choice: replace the drawing with what is marked on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it again from the photo'**
+  String get phRedraw;
+
+  /// Under the choice to draw it again
+  ///
+  /// In en, this message translates to:
+  /// **'Your drawing on the sheet is replaced. Undo brings it back.'**
+  String get phRedrawNote;
+
+  /// After the marks on the photo were drawn on the sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Your design is drawn as you marked it on the photo.'**
+  String get phDrawn;
+
+  /// Button on the photo while it is zoomed in
+  ///
+  /// In en, this message translates to:
+  /// **'See the whole photo'**
+  String get phWhole;
 }
 
 class _AppLocalizationsDelegate

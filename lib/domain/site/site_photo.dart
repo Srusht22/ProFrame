@@ -1,4 +1,6 @@
 import '../geometry/vec2.dart';
+import '../model/design.dart';
+import '../model/elements.dart';
 
 /// A photograph the user took of the place a design is for, and what they
 /// marked on it.
@@ -152,6 +154,16 @@ enum SiteOpening {
 
   const SiteOpening(this.glyph);
   final String glyph;
+
+  /// What it means, as the reading of the sheet reads the same mark.
+  OpeningMechanism mechanism({required bool sliding}) => switch (this) {
+    SiteOpening.left =>
+      sliding ? OpeningMechanism.slidingLeft : OpeningMechanism.hingedRight,
+    SiteOpening.right =>
+      sliding ? OpeningMechanism.slidingRight : OpeningMechanism.hingedLeft,
+    SiteOpening.up => OpeningMechanism.bottomHung,
+    SiteOpening.down => OpeningMechanism.topHung,
+  };
 }
 
 /// Where the door or window goes in the picture: its four corners, as they
@@ -166,10 +178,27 @@ class SitePlace {
   final List<Vec2> corners;
   final Map<SiteSide, double> sizes;
 
-  /// The mark the user would draw: which way it opens, or null.
+  /// The mark the user would draw: which way it opens, or null. It is of the
+  /// whole place, and is only said here while there is no [plan].
   final SiteOpening? opens;
 
-  const SitePlace({required this.corners, this.sizes = const {}, this.opens});
+  /// What the user marked inside it — lines, the part that opens, glass or
+  /// panel, the handle — as a sheet of its own, seen square on
+  /// (`SitePlan`). Null while nothing has been marked inside it.
+  final Design? plan;
+
+  /// Whether the [plan] as it is has been drawn on the design's sheet: from
+  /// then on the design is what there is to see, until something else is
+  /// marked here.
+  final bool drawn;
+
+  const SitePlace({
+    required this.corners,
+    this.sizes = const {},
+    this.opens,
+    this.plan,
+    this.drawn = false,
+  });
 
   /// The place between two opposite corners.
   factory SitePlace.between(Vec2 a, Vec2 b) {
@@ -222,6 +251,21 @@ class SitePlace {
     corners: corners ?? this.corners,
     sizes: sizes ?? this.sizes,
     opens: clearOpens ? null : opens ?? this.opens,
+    plan: plan,
+    drawn: drawn,
+  );
+
+  /// This place with [plan] inside it, which from then on says how it opens.
+  SitePlace planned(Design? plan) =>
+      SitePlace(corners: corners, sizes: sizes, plan: plan);
+
+  /// This place with what is marked inside it drawn on the sheet.
+  SitePlace get onSheet => SitePlace(
+    corners: corners,
+    sizes: sizes,
+    opens: opens,
+    plan: plan,
+    drawn: plan != null,
   );
 
   /// This place with [side] [mm] long, or not measured where [mm] is null.
@@ -239,6 +283,8 @@ class SitePlace {
     ],
     'sizes': {for (final e in sizes.entries) e.key.name: e.value},
     if (opens != null) 'opens': opens!.name,
+    if (plan != null) 'plan': plan!.toJson(),
+    if (drawn) 'drawn': true,
   };
 
   static SitePlace? fromJson(Object? json) {
@@ -255,7 +301,21 @@ class SitePlace {
       opens: SiteOpening.values
           .where((g) => g.name == json['opens'])
           .firstOrNull,
+      plan: _plan(json['plan']),
+      drawn: json['drawn'] == true,
     );
+  }
+
+  /// A plan that cannot be read is none: the photograph and the place on it
+  /// are still the user's.
+  static Design? _plan(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    try {
+      final plan = Design.fromJson(json);
+      return plan.frame == null ? null : plan;
+    } on Object {
+      return null;
+    }
   }
 }
 

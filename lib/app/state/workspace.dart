@@ -24,6 +24,7 @@ import '../../domain/recognition/interpreter.dart';
 import '../../domain/recognition/opening_symbol.dart';
 import '../../domain/sections/section_builder.dart';
 import '../../domain/site/site_photo.dart';
+import '../../domain/site/site_plan.dart';
 import '../../domain/site/site_to_design.dart';
 import '../../domain/sketch/stroke.dart';
 import '../../domain/solid/camera.dart';
@@ -1367,12 +1368,39 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   ///
   /// [place] drawn on an empty sheet, as the lines and the mark they would
   /// draw there, and read as any drawing is; then the sizes they gave, as
-  /// any size is given. A design with a drawing is only given the sizes.
-  /// What could not be made true is said, or null.
-  String? usePlace(SitePlace? place, {double? widthMm, double? heightMm}) {
+  /// any size is given. Where they marked what is inside it — its lines, the
+  /// part that opens, what fills each part — the design is drawn as that
+  /// (`SitePlan.into`). A design with a drawing is only given the sizes,
+  /// unless the user said to draw it again: [redraw]. What could not be made
+  /// true is said, or null.
+  String? usePlace(
+    SitePlace? place, {
+    double? widthMm,
+    double? heightMm,
+    bool redraw = false,
+  }) {
     if (!mayEdit) return null;
     final before = _undo.length;
-    if (place != null && SiteToDesign.canDraw(state.design)) {
+    if (place != null &&
+        (redraw || place.plan != null && SiteToDesign.canDraw(state.design))) {
+      _remember();
+      final design = SitePlan.into(
+        state.design,
+        SitePlan.of(place, state.design),
+      );
+      state = state.copyWith(
+        design: design,
+        questions: const [],
+        needsReading: false,
+        clearSelection: true,
+        // Straightened on the photograph, where the user saw it happen.
+        correctedStrokes: {
+          ...state.correctedStrokes,
+          for (final stroke in design.sketch.strokes) stroke.id,
+        },
+        view: WorkspaceView.plan,
+      );
+    } else if (place != null && SiteToDesign.canDraw(state.design)) {
       final strokes = SiteToDesign.strokes(
         place,
         widthMm: widthMm,

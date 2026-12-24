@@ -5764,4 +5764,67 @@ class AppLocalizationsEn extends AppLocalizations {
   String psIncludedList(String parts) {
     return 'In this price: $parts.';
   }
+
+  @override
+  String get phLine => 'Line';
+
+  @override
+  String get phOpening => 'Opening';
+
+  @override
+  String get phLineHint =>
+      'Draw a line inside the place, where your door or window is divided. A line you draw inside the opening belongs to the opening.';
+
+  @override
+  String get phOpeningHint =>
+      'Tap the part that opens. If lines cross it, drag your finger over all of it.';
+
+  @override
+  String get phPartHint =>
+      'Tap a part to say if it opens, glass or panel, and its handle. Drag a line to move it.';
+
+  @override
+  String get phPickedLineHint =>
+      'Drag the line to move it. Press Remove to take it away.';
+
+  @override
+  String get phPlaceFirst =>
+      'Mark the place first: drag from one corner to the opposite corner.';
+
+  @override
+  String get phWayTitle => 'How does this part open?';
+
+  @override
+  String get phFixed => 'Does not open';
+
+  @override
+  String get phNotOnePart =>
+      'These parts are not one opening: a line goes on past them. Move or remove that line first.';
+
+  @override
+  String get phNoLine => 'Draw the line inside the marked place.';
+
+  @override
+  String get phUsePlan =>
+      'Your sheet is drawn as you marked it on the photo: the lines, the part that opens, glass or panel, and the handle. You can change everything afterwards.';
+
+  @override
+  String get phUseWhich =>
+      'Your sheet already has a drawing. What do you want to use?';
+
+  @override
+  String get phOnlySizes => 'Only the sizes';
+
+  @override
+  String get phRedraw => 'Draw it again from the photo';
+
+  @override
+  String get phRedrawNote =>
+      'Your drawing on the sheet is replaced. Undo brings it back.';
+
+  @override
+  String get phDrawn => 'Your design is drawn as you marked it on the photo.';
+
+  @override
+  String get phWhole => 'See the whole photo';
 }

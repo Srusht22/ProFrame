@@ -8161,5 +8161,77 @@
         "type": "String"
       }
     }
+  },
+  "phLine": "Line",
+  "@phLine": {
+    "description": "Photo tool: draw a line inside the marked place"
+  },
+  "phOpening": "Opening",
+  "@phOpening": {
+    "description": "Photo tool: say which part of the marked place opens"
+  },
+  "phLineHint": "Draw a line inside the place, where your door or window is divided. A line you draw inside the opening belongs to the opening.",
+  "@phLineHint": {
+    "description": "Hint for the Line tool"
+  },
+  "phOpeningHint": "Tap the part that opens. If lines cross it, drag your finger over all of it.",
+  "@phOpeningHint": {
+    "description": "Hint for the Opening tool"
+  },
+  "phPartHint": "Tap a part to say if it opens, glass or panel, and its handle. Drag a line to move it.",
+  "@phPartHint": {
+    "description": "Hint for the Move tool once there are parts in the marked place"
+  },
+  "phPickedLineHint": "Drag the line to move it. Press Remove to take it away.",
+  "@phPickedLineHint": {
+    "description": "Hint while a line inside the place is picked"
+  },
+  "phPlaceFirst": "Mark the place first: drag from one corner to the opposite corner.",
+  "@phPlaceFirst": {
+    "description": "Said when a line or opening is wanted and no place is marked"
+  },
+  "phWayTitle": "How does this part open?",
+  "@phWayTitle": {
+    "description": "Title: choosing how the tapped part opens"
+  },
+  "phFixed": "Does not open",
+  "@phFixed": {
+    "description": "Choice: the part is fixed"
+  },
+  "phNotOnePart": "These parts are not one opening: a line goes on past them. Move or remove that line first.",
+  "@phNotOnePart": {
+    "description": "The parts dragged over cannot open together"
+  },
+  "phNoLine": "Draw the line inside the marked place.",
+  "@phNoLine": {
+    "description": "A line was drawn outside the place"
+  },
+  "phUsePlan": "Your sheet is drawn as you marked it on the photo: the lines, the part that opens, glass or panel, and the handle. You can change everything afterwards.",
+  "@phUsePlan": {
+    "description": "Before what is marked on the photo is drawn on the sheet"
+  },
+  "phUseWhich": "Your sheet already has a drawing. What do you want to use?",
+  "@phUseWhich": {
+    "description": "Choosing between only the sizes and drawing it again"
+  },
+  "phOnlySizes": "Only the sizes",
+  "@phOnlySizes": {
+    "description": "Choice: put only the sizes into the design"
+  },
+  "phRedraw": "Draw it again from the photo",
+  "@phRedraw": {
+    "description": "Choice: replace the drawing with what is marked on the photo"
+  },
+  "phRedrawNote": "Your drawing on the sheet is replaced. Undo brings it back.",
+  "@phRedrawNote": {
+    "description": "Under the choice to draw it again"
+  },
+  "phDrawn": "Your design is drawn as you marked it on the photo.",
+  "@phDrawn": {
+    "description": "After the marks on the photo were drawn on the sheet"
+  },
+  "phWhole": "See the whole photo",
+  "@phWhole": {
+    "description": "Button on the photo while it is zoomed in"
   }
 }

@@ -4,8 +4,15 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../domain/dimensions/units.dart';
+import '../../domain/geometry/polygon.dart';
 import '../../domain/geometry/vec2.dart';
+import '../../domain/model/design.dart';
+import '../../domain/model/design_geometry.dart';
+import '../../domain/model/elements.dart';
+import '../../domain/model/infill.dart';
+import '../../domain/model/materials.dart';
 import '../../domain/site/site_photo.dart';
+import '../../domain/site/site_plan.dart';
 import '../canvas/view_transform.dart';
 import '../theme/app_theme.dart';
 import 'design_in_place.dart';
@@ -39,7 +46,56 @@ class SiteLayout {
   /// gripped over it, so all of it is seen, its handle too.
   final bool designShown;
 
-  SiteLayout(this.photo, this.view, this.room, {this.designShown = false});
+  /// What glass and a panel are called, written on each part that is one.
+  final ({String glass, String panel})? names;
+
+  SiteLayout(
+    this.photo,
+    this.view,
+    this.room, {
+    this.designShown = false,
+    this.names,
+  });
+
+  /// What is marked inside the place, while it is shown.
+  Design? get plan => designShown ? null : photo.place?.plan;
+
+  late final _laid = switch (plan) {
+    final plan? => SitePlan.laidIn(plan, photo.place!),
+    null => null,
+  };
+
+  /// Whether what is inside the place can be drawn in it as it is marked.
+  bool get hasPlan => _laid != null;
+
+  /// A point of the plan, on the screen.
+  Offset laid(Vec2 at) => on(_laid!.onto.apply(at));
+
+  /// A shape of the plan, on the screen.
+  Path laidPath(Polygon shape) =>
+      Path()..addPolygon([for (final c in shape.corners) laid(c)], true);
+
+  /// Where [at] is on the plan.
+  Vec2? planAt(Offset at) => _laid?.back.apply(view.toSheet(at));
+
+  /// The line inside the place under [at], with a finger's margin.
+  DividerElement? barAt(Offset at) {
+    if (!hasPlan) return null;
+    DividerElement? found;
+    var nearest = 16.0;
+    for (final bar in plan!.dividers) {
+      final a = laid(bar.a), along = laid(bar.b) - a;
+      final long = along.distanceSquared;
+      if (long < 1) continue;
+      final t = ((at - a).dx * along.dx + (at - a).dy * along.dy) / long;
+      final far = (a + along * t.clamp(0.0, 1.0) - at).distance;
+      if (far < nearest) {
+        nearest = far;
+        found = bar;
+      }
+    }
+    return found;
+  }
 
   static const inkOnLabel = AppTheme.accent;
   static const ink = AppTheme.primary;
@@ -199,6 +255,13 @@ class SiteMarksPainter extends CustomPainter {
   final (Offset, Offset)? drawing;
   final bool drawingPlace;
 
+  /// Whether it is a line being drawn inside the place, and not measured.
+  final bool drawingLine;
+
+  /// The parts a finger is going over, on the screen: the ones that will
+  /// open together.
+  final List<Path> over;
+
   /// Whether what is marked can be changed, and so has grips.
   final bool canEdit;
 
@@ -207,6 +270,8 @@ class SiteMarksPainter extends CustomPainter {
     this.selected,
     this.drawing,
     this.drawingPlace = false,
+    this.drawingLine = false,
+    this.over = const [],
     this.canEdit = true,
   });
 
@@ -269,6 +334,7 @@ class SiteMarksPainter extends CustomPainter {
     final photo = layout.photo;
     if (photo.place case final place? when !layout.designShown) {
       final at = layout.corners;
+      if (layout.hasPlan) _plan(canvas, layout.plan!);
       _stroke(canvas, Path()..addPolygon(at, true));
       if (place.opens case final way?) _opens(canvas, way, at);
       if (canEdit) {
@@ -285,12 +351,160 @@ class SiteMarksPainter extends CustomPainter {
       }
     }
     if (drawing case (final from, final to)) {
-      drawingPlace
-          ? _stroke(canvas, Path()..addRect(Rect.fromPoints(from, to)))
-          : _measure(canvas, from, to);
+      if (over.isNotEmpty) {
+        for (final part in over) {
+          _pick(canvas, part);
+        }
+      } else if (drawingPlace) {
+        _stroke(canvas, Path()..addRect(Rect.fromPoints(from, to)));
+      } else if (drawingLine) {
+        _stroke(
+          canvas,
+          Path()
+            ..moveTo(from.dx, from.dy)
+            ..lineTo(to.dx, to.dy),
+        );
+      } else {
+        _measure(canvas, from, to);
+      }
     }
     for (final label in layout.labels) {
       _label(canvas, label);
+    }
+  }
+
+  void _pick(Canvas canvas, Path shape) => canvas
+    ..drawPath(shape, Paint()..color = AppTheme.accent.withValues(alpha: 0.35))
+    ..drawPath(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4
+        ..strokeJoin = StrokeJoin.round
+        ..color = AppTheme.accent,
+    );
+
+  /// What is marked inside the place, laid in it as it is seen: every shape
+  /// is the one the sheet draws (`DesignGeometry`), so what is on the
+  /// photograph is what will be on the sheet.
+  void _plan(Canvas canvas, Design plan) {
+    final geometry = DesignGeometry.of(plan);
+    void outline(Path path, double wide) {
+      canvas
+        ..drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = wide + 1.6
+            ..color = const Color(0xCCFFFFFF),
+        )
+        ..drawPath(
+          path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = wide
+            ..color = SiteLayout.ink,
+        );
+    }
+
+    for (final part in Infill.partsOf(plan)) {
+      final finish = part.finish;
+      canvas.drawPath(
+        layout.laidPath(geometry.fillOf(part)),
+        Paint()
+          ..color = Color(finish.colour).withValues(
+            alpha: switch (finish.material) {
+              MaterialKind.clearGlass => 0.22,
+              MaterialKind.tintedGlass => 0.55,
+              MaterialKind.frostedGlass => 0.6,
+              _ => 0.88,
+            },
+          ),
+      );
+    }
+    for (final opening in plan.openings) {
+      final section = plan.sectionById(opening.sectionId);
+      if (section == null) continue;
+      outline(layout.laidPath(geometry.leafOuter(section)), 1.4);
+      if (geometry.leafInner(section) case final inner?) {
+        outline(layout.laidPath(inner), 1);
+      }
+    }
+    for (final bar in plan.dividers) {
+      final body = layout.laidPath(geometry.barBody(bar));
+      canvas
+        ..drawPath(body, Paint()..color = SiteLayout.ink)
+        ..drawPath(
+          body,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = const Color(0xFFFFFFFF),
+        );
+    }
+    if (plan.dividerById(selected ?? '') case final bar?) {
+      _pick(canvas, layout.laidPath(geometry.barBody(bar)));
+    } else if (plan.sectionById(selected ?? '') case final part?) {
+      canvas.drawPath(
+        layout.laidPath(part.outline),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 5
+          ..color = AppTheme.accent,
+      );
+    }
+    for (final opening in plan.openings) {
+      final mark = plan.sketch.byId(opening.fromStrokeId ?? '');
+      if (mark == null) continue;
+      _stroke(
+        canvas,
+        Path()
+          ..addPolygon([for (final p in mark.points) layout.laid(p)], false),
+      );
+    }
+    for (final piece in plan.hardware) {
+      if (plan.isConcealed(piece)) continue;
+      for (final shape in geometry.hardwareOf(piece)) {
+        final at = layout.laidPath(shape);
+        canvas
+          ..drawPath(
+            at,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..strokeJoin = StrokeJoin.round
+              ..color = const Color(0xFFFFFFFF),
+          )
+          ..drawPath(at, Paint()..color = SiteLayout.ink);
+      }
+    }
+    final names = layout.names;
+    if (names == null) return;
+    for (final part in Infill.partsOf(plan)) {
+      final at = part.outline;
+      final low = Vec2(at.centroid.x, at.bottom - at.height * 0.17);
+      final wide =
+          (layout.laid(Vec2(at.right, low.y)) -
+                  layout.laid(Vec2(at.left, low.y)))
+              .distance;
+      final tall =
+          (layout.laid(Vec2(low.x, at.bottom)) -
+                  layout.laid(Vec2(low.x, at.top)))
+              .distance;
+      final name = SiteLayout.words(
+        Infill.isPanel(part.finish) ? names.panel : names.glass,
+      );
+      if (name.width + 20 > wide || tall < name.height * 2.4) continue;
+      final box = Rect.fromCenter(
+        center: layout.laid(low),
+        width: name.width + 14,
+        height: name.height + 4,
+      );
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(box, const Radius.circular(7)),
+        Paint()..color = const Color(0xB30B1512),
+      );
+      name.paint(canvas, box.topLeft + const Offset(7, 2));
     }
   }
 
@@ -336,6 +550,9 @@ class SiteMarksPainter extends CustomPainter {
       old.selected != selected ||
       old.drawing != drawing ||
       old.drawingPlace != drawingPlace ||
+      old.drawingLine != drawingLine ||
+      old.over.length != over.length ||
+      old.layout.names != layout.names ||
       old.layout.designShown != layout.designShown ||
       old.canEdit != canEdit;
 }

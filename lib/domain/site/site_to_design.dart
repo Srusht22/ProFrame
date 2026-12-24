@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import '../geometry/polygon.dart';
 import '../geometry/vec2.dart';
 import '../model/design.dart';
 import 'site_photo.dart';
@@ -41,6 +42,13 @@ abstract final class SiteToDesign {
       [Vec2.zero, Vec2(w, 0), Vec2(w, h), Vec2(0, h), Vec2.zero],
       if (place.opens case final way?) _mark(way, Vec2(w / 2, h / 2), w, h),
     ];
+  }
+
+  /// The mark for [way] at [at], as large as [region] takes without coming
+  /// near its edges.
+  static List<Vec2> mark(SiteOpening way, Vec2 at, Polygon region) {
+    final least = math.max(140.0, math.min(region.width, region.height));
+    return _mark(way, at, least, least);
   }
 
   static List<Vec2> _mark(SiteOpening way, Vec2 at, double w, double h) {
