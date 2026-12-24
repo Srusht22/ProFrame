@@ -58,8 +58,8 @@ void main() {
       expect(p.canvas, AppTheme.canvas);
       expect(p.shell, AppTheme.shell);
       expect(p.selection, AppTheme.selection);
-      expect(p.cad.sheet, Cad.sheet);
-      expect(p.cad.heavy, Cad.heavy);
+      expect(p.cad.sheet, Cad.paper.sheet);
+      expect(p.cad.heavy, Cad.paper.heavy);
     });
 
     test('a painter told nothing draws on paper', () {

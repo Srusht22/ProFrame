@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../canvas/floating_bar.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 import 'view_mode.dart';
@@ -88,12 +89,7 @@ class ViewModeSwitch extends StatelessWidget {
           child: _menu(named: false),
         );
       }
-      return Material(
-        color: context.palette.surface,
-        elevation: 1,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(padding: const EdgeInsets.all(3), child: child),
-      );
+      return FloatingBar(child: child);
     },
   );
 
@@ -105,7 +101,7 @@ class ViewModeSwitch extends StatelessWidget {
           message: m.hintIn(context.l10n),
           child: InkWell(
             key: keyOf(m),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(12),
             // The chosen one still takes its tap, so a tap on it is never
             // a tap on the model underneath, which would pick nothing and
             // put down whatever was picked.
@@ -196,15 +192,17 @@ class _Option extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final colour = on ? palette.primary : palette.muted;
+    final colour = !on
+        ? palette.muted
+        : opens
+        ? palette.primary
+        : palette.onBand;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: on && !opens
-            ? palette.primary.withValues(alpha: 0.12)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+        color: on && !opens ? palette.band : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

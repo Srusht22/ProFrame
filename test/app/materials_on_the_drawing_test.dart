@@ -149,6 +149,13 @@ int _chroma(Color c) {
   );
 }
 
+/// What the door's panel fills.
+Polygon _panelOf(Design d) {
+  final panes = d.childSectionsOf(d.openings.single.sectionId)
+    ..sort((a, b) => a.outline.top.compareTo(b.outline.top));
+  return OpeningLeaf.fillOf(d, panes.last);
+}
+
 void main() {
   final door = base.door();
 
@@ -175,15 +182,26 @@ void main() {
           reason: _modal(glass).toRadixString(16),
         );
         expect(glass[_modal(glass)]! / 289, greaterThan(0.9));
-        // A panel: the paper, with hatching across it — some of the patch
-        // lines, most of it paper.
+        // A panel: its own quiet tone, evenly — never the glass's — with the
+        // line set in from its edge.
         expect(
-          _near(_modal(panel), ink.sheet),
+          _near(_modal(panel), ink.panel),
           isTrue,
           reason: _modal(panel).toRadixString(16),
         );
-        final lined = 1 - panel[_modal(panel)]! / 289;
-        expect(lined, inInclusiveRange(0.05, 0.4), reason: 'hatched: $lined');
+        expect(panel[_modal(panel)]! / 289, greaterThan(0.9));
+        final edge = _panelOf(door);
+        final line = _viewOf(door).toScreen(
+          Vec2(edge.left, edge.top + edge.height * 0.8),
+        );
+        expect(
+          [
+            for (var x = 4; x <= 10; x++)
+              _argb(rgba, line.dx.round() + x, line.dy.round()),
+          ].any((c) => _near(c, ink.hatch, by: 60) && !_near(c, ink.panel, by: 20)),
+          isTrue,
+          reason: 'the line set in from the edge',
+        );
 
         // And the three are not one another.
         expect(_modal(frame), isNot(_modal(glass)));
@@ -227,13 +245,14 @@ void main() {
       },
     );
 
-    test('every fill is grey, paper or the sheet\'s glass tint', () {
+    test('every fill is quiet: no part is a saturated colour', () {
       for (final ink in [Cad.paper, Cad.night]) {
-        expect(_chroma(ink.structure), lessThanOrEqualTo(6));
-        expect(_chroma(ink.sheet), lessThanOrEqualTo(4));
-        expect(_chroma(ink.hatch), lessThanOrEqualTo(10));
-        // The glass tint is a pale cool grey, not a colour.
-        expect(_chroma(ink.glass), lessThanOrEqualTo(24));
+        expect(_chroma(ink.structure), lessThanOrEqualTo(24));
+        expect(_chroma(ink.sheet), lessThanOrEqualTo(12));
+        expect(_chroma(ink.panel), lessThanOrEqualTo(16));
+        expect(_chroma(ink.hatch), lessThanOrEqualTo(34));
+        // The glass tint is a pale cool wash, not a colour.
+        expect(_chroma(ink.glass), lessThanOrEqualTo(42));
       }
       expect(Cad.paper.structure.computeLuminance(), greaterThan(0.7));
       expect(Cad.paper.glass.computeLuminance(), greaterThan(0.8));

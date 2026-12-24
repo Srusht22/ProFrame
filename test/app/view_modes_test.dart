@@ -403,7 +403,7 @@ void main() {
     });
 
     test('on the paper, in the drawing\'s colours: glass its tint, the '
-        'frame its structural tone, a panel the paper — flat, with no '
+        'frame its structural tone, a panel its own — flat, with no '
         'floor', () async {
       for (final ink in [Cad.paper, Cad.night]) {
         final palette = ink == Cad.paper ? Palette.light : Palette.dark;
@@ -426,7 +426,7 @@ void main() {
         for (final (role, colour) in [
           (FacetRole.glazing, ink.glass),
           (FacetRole.frame, ink.structure),
-          (FacetRole.panel, ink.sheet),
+          (FacetRole.panel, ink.panel),
         ]) {
           final points = scene.pointsOn(
             role,

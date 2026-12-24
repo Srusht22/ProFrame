@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -58,6 +59,14 @@ class ModelPainter extends CustomPainter {
   /// not by what happens to be on screen.
   final double viewSpan;
 
+  /// Whether the model is on the move — being turned under a finger, or a
+  /// leaf on its way open — and this picture is one of many a second. The
+  /// same faces at the same places in the same colours; what is left out is
+  /// what cannot be seen in a thirtieth of a second and costs the most: the
+  /// soft shadow under each handle, and the finest shading across a lever.
+  /// The moment it stops it is painted whole.
+  final bool moving;
+
   const ModelPainter({
     required this.faces,
     required this.size,
@@ -69,6 +78,7 @@ class ModelPainter extends CustomPainter {
     this.selectedId,
     this.highlighted = const {},
     this.palette = Palette.light,
+    this.moving = false,
   });
 
   /// Pixels per view unit.
@@ -110,23 +120,54 @@ class ModelPainter extends CustomPainter {
     // falls on, and under what casts it.
     final shadows = <String, List<ProjectedFacet>>{};
     final known = <ProjectedFacet, Rect>{};
-    if (mode.castsShadows) {
+    if (mode.castsShadows && !moving) {
       for (final face in faces) {
         if (face.shadow != null) {
           (shadows[_castOnto(face)] ??= []).add(face);
         }
       }
     }
+    final light = _Falloff.over(this);
+    final solids = _Solids(canvas);
     final creases = mode.isTechnical ? _creasesOf(faces) : null;
     final picked = lit.isEmpty ? const <int, List<bool>>{} : _outsideOf(faces, lit);
     for (var i = 0; i < faces.length; i++) {
       final face = faces[i];
-      final path = _pathOf(face);
-      if (face.shadow != null) {
+      if (face.shadow != null && !face.isFarSide) {
         if (shadows.remove(_castOnto(face)) case final cast?) {
+          solids.lay();
           _shadow(canvas, cast, faces.sublist(0, i), known);
         }
       }
+      // The far side of a solid is hidden behind its near side, so it is
+      // laid down first and flat, in the part's own colour: a backing, so
+      // where two thin faces meet the hair between them shows the part and
+      // not the floor. A handle's hundreds need none — it stands on a leaf.
+      if (mode.drawsFaces && face.isFarSide) {
+        if (face.source.role != FacetRole.hardware) {
+          canvas.drawPath(
+            _pathOf(face),
+            creases == null
+                ? light.paint(shadeOf(face).colour)
+                : (Paint()..color = _tone(face)),
+          );
+        }
+        continue;
+      }
+      // What is shaded across — a panel, a lever, a plate — is gathered and
+      // laid down together, and everything gathered goes down before
+      // anything painted after it.
+      if (mode.drawsFaces &&
+          creases == null &&
+          !mode.drawsEdges &&
+          picked[i] == null &&
+          !face.source.surface.isTransparent &&
+          (_setIn(face) || _isSmooth(face) || _mirrors(face))) {
+        _shadedAcross(solids, face, light);
+        continue;
+      }
+      solids.lay();
+      final path = _pathOf(face);
       // A sheet of glass is kept off what lies in front of it, whatever
       // order the sort gave the two (see `ProjectedFacet.hiders`).
       final keptOff = mode.drawsFaces && face.hiders.isNotEmpty;
@@ -149,13 +190,14 @@ class ModelPainter extends CustomPainter {
       if (creases != null) {
         _drawn(canvas, path, face, creases[i]);
       } else {
-        if (mode.drawsFaces) _face(canvas, path, face);
+        if (mode.drawsFaces) _face(canvas, path, face, solids, light);
         if (mode.drawsEdges && !_isSmooth(face)) _edges(canvas, path, face);
         if (mode == ViewMode.wireframe) _edges(canvas, path, face);
       }
       if (keptOff) canvas.restore();
       if (picked[i] case final outside?) _picked(canvas, path, face, outside);
     }
+    solids.lay();
     if (mode.isTechnical) {
       for (final dimension in dimensions) {
         _dimension(canvas, dimension);
@@ -174,13 +216,32 @@ class ModelPainter extends CustomPainter {
       canvas.drawRect(Offset.zero & size, Paint()..color = ink.sheet);
       return;
     }
+    final all = Offset.zero & size;
     canvas.drawRect(
-      Offset.zero & size,
+      all,
       Paint()
         ..shader = ui.Gradient.linear(Offset.zero, Offset(0, size.height), [
           Color(studio.backdropTop),
           Color(studio.backdropBottom),
         ]),
+    );
+    // A pool of light behind the model, and the corners falling away.
+    final pool = Offset(size.width * 0.5, size.height * 0.42);
+    final far = size.longestSide * 0.72;
+    canvas.drawRect(
+      all,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          pool,
+          far,
+          [
+            Color(studio.glow).withValues(alpha: 0.95),
+            Color(studio.glow).withValues(alpha: 0),
+            Color(studio.corner).withValues(alpha: 0),
+            Color(studio.corner).withValues(alpha: 0.75),
+          ],
+          const [0, 0.52, 0.55, 1],
+        ),
     );
   }
 
@@ -193,6 +254,7 @@ class ModelPainter extends CustomPainter {
   /// its lines would crowd into one — and its ten-centimetre lines only
   /// show where they are far enough apart to be told from each other.
   void _floor(Canvas canvas, ProjectedFloor floor) {
+    _reflected(canvas, floor);
     final seen = _smoothstep(0.03, 0.25, floor.facing);
     final minorApart = _smoothstep(5, 12, floor.stepSeen * _scale);
     final ink = Color(studio.lines);
@@ -226,37 +288,74 @@ class ModelPainter extends CustomPainter {
     final across = floor.columns;
     final rows = floor.rows;
     if (across < 2 || rows < 2) return;
-    final points = <Offset>[];
-    final colours = <Color>[];
-    final index = <int, int>{};
+    // Where the points stand changes with every view; how dark each is and
+    // which three make a triangle do not, so those are made ready once for a
+    // floor and kept while it is the one shown.
+    final ready = identical(_shade?.of, floor.darkness)
+        ? _shade!
+        : _shade = _FloorShade.of(floor.darkness, across, rows);
+    final places = Float32List(floor.points.length * 2);
+    final scale = _scale, centre = _centre;
     for (var k = 0; k < floor.points.length; k++) {
       final at = floor.points[k];
-      if (at == null) continue;
-      index[k] = points.length;
-      points.add(_place(at));
-      colours.add(Color.fromARGB((floor.darkness[k] * 255).round(), 0, 0, 0));
+      // A point too near the eye to be seen: the floor under the lens.
+      if (at == null) return;
+      places[2 * k] = centre.dx + at.x * scale;
+      places[2 * k + 1] = centre.dy + at.y * scale;
     }
-    final triangles = <int>[];
-    for (var j = 0; j + 1 < rows; j++) {
-      for (var i = 0; i + 1 < across; i++) {
-        final a = index[j * across + i], b = index[j * across + i + 1];
-        final c = index[(j + 1) * across + i];
-        final d = index[(j + 1) * across + i + 1];
-        if (a == null || b == null || c == null || d == null) continue;
-        triangles.addAll([a, b, d, a, d, c]);
-      }
-    }
-    if (triangles.isEmpty) return;
+    if (ready.triangles.isEmpty) return;
     canvas.drawVertices(
-      ui.Vertices(
+      ui.Vertices.raw(
         ui.VertexMode.triangles,
-        points,
-        colors: colours,
-        indices: triangles,
+        places,
+        colors: ready.colours,
+        indices: ready.triangles,
       ),
       BlendMode.dst,
       Paint(),
     );
+  }
+
+  static _FloorShade? _shade;
+
+  /// The model in the polished floor: its own faces, upside down beneath
+  /// it, in their own colours under the same light, fading out below the
+  /// foot. Laid down as one picture and faded as one, so nothing behind a
+  /// part of it shows through that part.
+  void _reflected(Canvas canvas, ProjectedFloor floor) {
+    final faces = floor.reflection;
+    final fade = floor.fade;
+    if (faces.isEmpty || fade.length < 8 || fade.any((f) => f == null)) return;
+    canvas.saveLayer(null, Paint());
+    for (final face in faces) {
+      if (face.isFarSide) continue;
+      final glass = face.source.surface.isTransparent;
+      final shaded = shadeOf(face);
+      canvas.drawPath(
+        _pathOf(face),
+        Paint()
+          ..color = glass
+              ? Color(shaded.filter ?? shaded.colour).withValues(alpha: 0.12)
+              : Color(shaded.colour),
+      );
+    }
+    final whole = Color.fromRGBO(0, 0, 0, studio.polish);
+    const gone = Color(0x00000000);
+    canvas.drawVertices(
+      ui.Vertices(
+        ui.VertexMode.triangles,
+        [for (final f in fade) _place(f!)],
+        colors: [whole, whole, whole, whole, gone, gone, gone, gone],
+        indices: const [
+          0, 1, 2, 0, 2, 3, //
+          3, 2, 4, 3, 4, 5,
+          5, 4, 6, 5, 6, 7,
+        ],
+      ),
+      BlendMode.dst,
+      Paint()..blendMode = BlendMode.dstIn,
+    );
+    canvas.restore();
   }
 
   static double _smoothstep(double from, double to, double v) {
@@ -342,7 +441,7 @@ class ModelPainter extends CustomPainter {
       bottom = math.max(bottom, at.dy);
     }
     final span = math.max(right - left, bottom - top);
-    return (span / _smoothCell).ceil().clamp(1, _grid);
+    return (span / _cell).ceil().clamp(1, _grid);
   }
 
   /// The one colour a monochrome view is in: the studio's grey.
@@ -351,29 +450,36 @@ class ModelPainter extends CustomPainter {
   /// A face, in the three layers `Shaded` describes: what it lets through
   /// multiplies what is behind it, what it shows of itself is laid over,
   /// and what it reflects is added.
-  void _face(Canvas canvas, Path path, ProjectedFacet face) {
+  void _face(
+    Canvas canvas,
+    Path path,
+    ProjectedFacet face,
+    _Solids solids,
+    _Falloff light,
+  ) {
     if (_seenThrough(face)) {
-      _pane(canvas, face);
+      _pane(canvas, face, light);
       return;
     }
-    if (_setIn(face)) {
-      _recessed(canvas, face);
-      return;
-    }
-    if (_isSmooth(face)) {
-      _smooth(canvas, face);
-      return;
-    }
-    if (_mirrors(face)) {
-      _pane(canvas, face, grid: _mirrorGrid(face));
+    if (_setIn(face) || _isSmooth(face) || _mirrors(face)) {
+      _shadedAcross(solids, face, light);
+      solids.lay();
       return;
     }
     final shaded = shadeOf(face);
+    if (shaded.filter == null && shaded.opacity >= 1) {
+      // Drawn a hair wider than it is in its own colour, so two faces that
+      // meet leave no thread of what is behind them between their edges.
+      final paint = light.paint(shaded.colour);
+      canvas
+        ..drawPath(path, paint)
+        ..drawPath(path, light.seam(shaded.colour));
+      return;
+    }
     if (shaded.filter case final filter?) {
       canvas.drawPath(
         path,
         Paint()
-          ..style = PaintingStyle.fill
           ..blendMode = BlendMode.multiply
           ..color = Color(filter),
       );
@@ -382,7 +488,6 @@ class ModelPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..style = PaintingStyle.fill
           ..color = Color(shaded.colour).withValues(alpha: shaded.opacity),
       );
     }
@@ -390,11 +495,23 @@ class ModelPainter extends CustomPainter {
       canvas.drawPath(
         path,
         Paint()
-          ..style = PaintingStyle.fill
           ..blendMode = BlendMode.plus
           ..color = Color(reflection),
       );
     }
+  }
+
+  /// A solid face whose look changes across it, added to [solids].
+  void _shadedAcross(_Solids solids, ProjectedFacet face, _Falloff light) {
+    final (points, shades, triangles) = _setIn(face)
+        ? _recessed(face)
+        : _isSmooth(face)
+        ? _smooth(face)
+        : _across(face, _mirrorGrid(face));
+    solids.add(points, [
+      for (var k = 0; k < shades.length; k++)
+        Color(light.on(shades[k].colour, points[k])),
+    ], triangles);
   }
 
   /// A face of a pane, shaded point by point.
@@ -416,57 +533,33 @@ class ModelPainter extends CustomPainter {
   /// what a metal shows is what it reflects, so its look changes across a
   /// flat face just as a pane's does. Shaded once, a metal plate was a
   /// painted card of one colour — see [_mirrors].
-  void _pane(Canvas canvas, ProjectedFacet face, {int grid = _grid}) {
-    final n = face.corners.length;
-    final at = [for (final c in face.corners) _place(c)];
-    final List<Offset> points;
-    final List<Shaded> shades;
-    final List<int> triangles;
-    if (n == 4) {
-      points = [];
-      shades = [];
-      final eye = face.viewer;
-      final e = face.eyeCorners;
-      for (var j = 0; j <= grid; j++) {
-        for (var i = 0; i <= grid; i++) {
-          final u = i / grid, v = j / grid;
-          Offset flat(List<Offset> c) =>
-              (c[0] * (1 - u) + c[1] * u) * (1 - v) +
-              (c[3] * (1 - u) + c[2] * u) * v;
-          points.add(flat(at));
-          final where =
-              e[0] * ((1 - u) * (1 - v)) +
-              e[1] * (u * (1 - v)) +
-              e[2] * (u * v) +
-              e[3] * ((1 - u) * v);
-          shades.add(
-            shadeOf(
-              face,
-              view: eye == null
-                  ? const Vec3(0, 0, 1)
-                  : (eye - where).normalised,
-            ),
-          );
-        }
-      }
-      triangles = [
-        for (var j = 0; j < grid; j++)
-          for (var i = 0; i < grid; i++) ...[
-            j * (grid + 1) + i,
-            j * (grid + 1) + i + 1,
-            (j + 1) * (grid + 1) + i + 1,
-            j * (grid + 1) + i,
-            (j + 1) * (grid + 1) + i + 1,
-            (j + 1) * (grid + 1) + i,
-          ],
-      ];
-    } else {
-      points = at;
-      shades = [for (var k = 0; k < n; k++) shadeOf(face, corner: k)];
-      triangles = [
-        for (var k = 1; k + 1 < n; k++) ...[0, k, k + 1],
-      ];
+  void _pane(Canvas canvas, ProjectedFacet face, _Falloff known) {
+    // The four faces of a sealed unit lie millimetres apart and face the
+    // same way, so what one shows at a point the next shows there too: the
+    // light is worked out for the first and kept for the rest of its unit.
+    final key = (face.elementId, face.source.glassFaces, face.corners.length);
+    final e = face.eyeCorners;
+    final grid = moving ? 6 : _paneGrid;
+    var like = known.panes[key];
+    if (like != null && like.normal.dot(face.normal).abs() < 0.9999) {
+      like = null;
     }
+    final (points, shades, triangles) = _across(
+      face,
+      grid,
+      like: like == null
+          ? null
+          // The far face of a sheet lists its corners the other way round.
+          : (like.first - e.first).length <= (like.first - e.last).length
+          ? like.shades
+          : e.length == 4
+          ? [
+              for (var j = grid; j >= 0; j--)
+                ...like.shades.sublist(j * (grid + 1), (j + 1) * (grid + 1)),
+            ]
+          : like.shades.reversed.toList(),
+    );
+    known.panes[key] ??= (normal: face.normal, first: e.first, shades: shades);
 
     void layer(List<Color> colours, BlendMode mode) => canvas.drawVertices(
       ui.Vertices(
@@ -493,6 +586,70 @@ class ModelPainter extends CustomPainter {
     }
   }
 
+  /// [face] shaded at every point of a [grid] across it, as the eye meets
+  /// each: the points, how each looks, and the triangles between them.
+  ///
+  /// [like] is how the points look where that is already known; only where
+  /// they stand is worked out then.
+  (List<Offset>, List<Shaded>, List<int>) _across(
+    ProjectedFacet face,
+    int grid, {
+    List<Shaded>? like,
+  }) {
+    final n = face.corners.length;
+    final at = [for (final c in face.corners) _place(c)];
+    final List<Offset> points;
+    final List<Shaded> shades;
+    final List<int> triangles;
+    if (n == 4) {
+      points = [];
+      shades = like ?? [];
+      final eye = face.viewer;
+      final e = face.eyeCorners;
+      for (var j = 0; j <= grid; j++) {
+        for (var i = 0; i <= grid; i++) {
+          final u = i / grid, v = j / grid;
+          Offset flat(List<Offset> c) =>
+              (c[0] * (1 - u) + c[1] * u) * (1 - v) +
+              (c[3] * (1 - u) + c[2] * u) * v;
+          points.add(flat(at));
+          final where =
+              e[0] * ((1 - u) * (1 - v)) +
+              e[1] * (u * (1 - v)) +
+              e[2] * (u * v) +
+              e[3] * ((1 - u) * v);
+          if (like != null) continue;
+          shades.add(
+            shadeOf(
+              face,
+              view: eye == null
+                  ? const Vec3(0, 0, 1)
+                  : (eye - where).normalised,
+            ),
+          );
+        }
+      }
+      triangles = [
+        for (var j = 0; j < grid; j++)
+          for (var i = 0; i < grid; i++) ...[
+            j * (grid + 1) + i,
+            j * (grid + 1) + i + 1,
+            (j + 1) * (grid + 1) + i + 1,
+            j * (grid + 1) + i,
+            (j + 1) * (grid + 1) + i + 1,
+            (j + 1) * (grid + 1) + i,
+          ],
+      ];
+    } else {
+      points = at;
+      shades = like ?? [for (var k = 0; k < n; k++) shadeOf(face, corner: k)];
+      triangles = [
+        for (var k = 1; k + 1 < n; k++) ...[0, k, k + 1],
+      ];
+    }
+    return (points, shades, triangles);
+  }
+
   /// Whether [face] is set below what stands round it — a panel in its
   /// sash — and so is shaded across for the step it is set in.
   static bool _setIn(ProjectedFacet face) =>
@@ -514,7 +671,7 @@ class ModelPainter extends CustomPainter {
   /// (`Facet.recesses`) and where the light is. The grid is fine near the
   /// edges, where that changes within millimetres, and coarse across the
   /// middle, where it does not.
-  void _recessed(Canvas canvas, ProjectedFacet face) {
+  (List<Offset>, List<Shaded>, List<int>) _recessed(ProjectedFacet face) {
     final e = face.eyeCorners;
     final at = [for (final c in face.corners) _place(c)];
     final steps = face.source.recesses;
@@ -537,6 +694,16 @@ class ModelPainter extends CustomPainter {
     }
 
     List<double> spacing(double length) {
+      if (moving) {
+        // The step's own shade and the middle, and nothing between.
+        return [
+          for (final mm in const [0.0, 2.0, 7.0, 22.0])
+            if (mm < length / 2) mm / length,
+          0.5,
+          for (final mm in const [22.0, 7.0, 2.0, 0.0])
+            if (mm < length / 2) 1 - mm / length,
+        ];
+      }
       final half = length / 2;
       final near = <double>[
         for (final mm in const [0.0, 0.6, 1.3, 2, 3, 4.5, 6.5, 9, 12, 16, 22,
@@ -589,31 +756,26 @@ class ModelPainter extends CustomPainter {
       }
     }
     final across = us.length;
-    canvas.drawVertices(
-      ui.Vertices(
-        ui.VertexMode.triangles,
-        points,
-        colors: [for (final s in shades) Color(s.colour)],
-        indices: [
-          for (var j = 0; j + 1 < vs.length; j++)
-            for (var i = 0; i + 1 < across; i++) ...[
-              j * across + i,
-              j * across + i + 1,
-              (j + 1) * across + i + 1,
-              j * across + i,
-              (j + 1) * across + i + 1,
-              (j + 1) * across + i,
-            ],
+    return (points, shades, [
+      for (var j = 0; j + 1 < vs.length; j++)
+        for (var i = 0; i + 1 < across; i++) ...[
+          j * across + i,
+          j * across + i + 1,
+          (j + 1) * across + i + 1,
+          j * across + i,
+          (j + 1) * across + i + 1,
+          (j + 1) * across + i,
         ],
-      ),
-      BlendMode.dst,
-      Paint(),
-    );
+    ]);
   }
 
   /// How finely a pane is shaded across: a point every tenth of the way,
   /// enough for a sheen to have a shape and too few to cost anything.
   static const _grid = 10;
+
+  /// A pane's own grid: finer, because a slanting sheen crosses its cells
+  /// at an angle and a coarse one would show as steps along its edge.
+  static const _paneGrid = 18;
 
   /// Which piece of ironmongery [face] is part of — the part, where a piece
   /// is built on both faces of its leaf — and what it casts its shadow on.
@@ -649,7 +811,7 @@ class ModelPainter extends CustomPainter {
   /// it where the light and the eye meet. So the way the surface faces is
   /// blended across the facet from its corners, and every point is lit by
   /// `Shading.of` as it faces — including what it mirrors of the studio.
-  void _smooth(Canvas canvas, ProjectedFacet face) {
+  (List<Offset>, List<Shaded>, List<int>) _smooth(ProjectedFacet face) {
     final n = face.corners.length;
     final at = [for (final c in face.corners) _place(c)];
     final normals = face.cornerNormals;
@@ -683,7 +845,7 @@ class ModelPainter extends CustomPainter {
       for (var k = 0; k < 4; k++) {
         span = math.max(span, (at[k] - at[(k + 1) % 4]).distance);
       }
-      final steps = (span / _smoothCell).ceil().clamp(1, _smoothSteps);
+      final steps = (span / _cell).ceil().clamp(1, _smoothSteps);
       points = [];
       shades = [];
       for (var j = 0; j <= steps; j++) {
@@ -731,16 +893,7 @@ class ModelPainter extends CustomPainter {
         for (var k = 0; k < n; k++) ...[0, k + 1, (k + 1) % n + 1],
       ];
     }
-    canvas.drawVertices(
-      ui.Vertices(
-        ui.VertexMode.triangles,
-        points,
-        colors: [for (final s in shades) Color(s.colour)],
-        indices: triangles,
-      ),
-      BlendMode.dst,
-      Paint(),
-    );
+    return (points, shades, triangles);
   }
 
   /// How finely a curved facet is shaded across, each way: enough that a
@@ -750,6 +903,7 @@ class ModelPainter extends CustomPainter {
   /// The smallest cell, in pixels, a curved facet is shaded across in: a
   /// highlight narrower than this is not seen on a screen.
   static const _smoothCell = 4.0;
+  double get _cell => moving ? _smoothCell * 4 : _smoothCell;
 
   /// A piece of ironmongery's shadow on the face of the leaf it is fixed to.
   ///
@@ -945,8 +1099,9 @@ class ModelPainter extends CustomPainter {
   /// Whether [face] is turned towards the eye. Every face of the model is
   /// painted, the far side of each part too, so this is what tells the
   /// side of a part that is seen from the side behind it.
-  static bool _facesEye(ProjectedFacet face) =>
-      face.normal.dot(_towardsEye(face)) > 0;
+  static bool _facesEye(ProjectedFacet face) => face.source.facing == 0
+      ? face.normal.dot(_towardsEye(face)) > 0
+      : !face.isFarSide;
 
   /// For each face of what is picked that is turned to the eye, which of
   /// its edges are the outside of the pick: an edge no other such face
@@ -1031,19 +1186,7 @@ class ModelPainter extends CustomPainter {
   void _drawn(Canvas canvas, Path path, ProjectedFacet face, List<bool?> edges) {
     final source = face.source;
     final glass = source.surface.isTransparent && !source.isSide;
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = glass
-            ? ink.glass
-            : switch (source.role) {
-                FacetRole.frame ||
-                FacetRole.sash ||
-                FacetRole.bar ||
-                FacetRole.bead => ink.structure,
-                _ => ink.sheet,
-              },
-    );
+    canvas.drawPath(path, Paint()..color = _tone(face));
     final outline = Path(), creases = Path();
     final at = [for (final c in face.corners) _place(c)];
     for (var k = 0; k < at.length && k < edges.length; k++) {
@@ -1057,6 +1200,20 @@ class ModelPainter extends CustomPainter {
     final (outer, inner) = penOf(source.role, glass: glass);
     canvas.drawPath(outline, Cad.stroke(outer.$2, outer.$1, round: true));
     canvas.drawPath(creases, Cad.stroke(inner.$2, inner.$1, round: true));
+  }
+
+  /// The flat tone the technical mode fills a face with.
+  Color _tone(ProjectedFacet face) {
+    final source = face.source;
+    if (source.surface.isTransparent && !source.isSide) return ink.glass;
+    return switch (source.role) {
+      FacetRole.frame ||
+      FacetRole.sash ||
+      FacetRole.bar ||
+      FacetRole.bead => ink.structure,
+      FacetRole.panel => ink.panel,
+      _ => ink.sheet,
+    };
   }
 
   /// The pens a part is drawn with in the technical mode — for its outline
@@ -1098,37 +1255,34 @@ class ModelPainter extends CustomPainter {
     final away = middle - _place(dimension.awayFrom);
     if (away.dx * n.dx + away.dy * n.dy < 0) n = -n;
 
-    final pen = Cad.stroke(ink.dimension, Cad.annotation);
+    // As the technical drawing writes one: a line with a dot at each end and
+    // the figure in a pill beside it.
+    final known = !dimension.label.startsWith('?');
     final from = a + n * _dimensionOff, to = b + n * _dimensionOff;
-    canvas.drawLine(
-      a + n * Cad.witnessGap,
-      from + n * Cad.witnessOvershoot,
-      pen,
+    final witness = Cad.stroke(
+      ink.overall.withValues(alpha: 0.45),
+      Cad.detail,
     );
-    canvas.drawLine(b + n * Cad.witnessGap, to + n * Cad.witnessOvershoot, pen);
-    canvas.drawLine(
-      from - u * Cad.witnessOvershoot,
-      to + u * Cad.witnessOvershoot,
-      pen,
-    );
-    final slash = (u + n) * (3.5 / math.sqrt2);
-    final tick = Cad.stroke(ink.dimension, Cad.annotation * 2);
-    for (final end in [from, to]) {
-      canvas.drawLine(end - slash, end + slash, tick);
-    }
+    canvas
+      ..drawLine(a + n * Cad.witnessGap, from, witness)
+      ..drawLine(b + n * Cad.witnessGap, to, witness)
+      ..drawLine(from, to, Cad.stroke(ink.overall, Cad.glazingBar))
+      ..drawCircle(from, 2.8, Cad.fill(ink.overall))
+      ..drawCircle(to, 2.8, Cad.fill(ink.overall));
 
     // Read up the page where the line runs up it, as the drawing does.
     final turned = u.dy.abs() > u.dx.abs() * 2;
-    final text = Cad.label(dimension.label, size: Cad.textSize);
-    final w = turned ? text.height : text.width;
-    final h = turned ? text.width : text.height;
+    final text = Cad.label(dimension.label, weight: FontWeight.w700);
+    final long = text.width + 2 * Cad.pillPadding.width;
+    final high = text.height + 2 * Cad.pillPadding.height;
+    final w = turned ? high : long, h = turned ? long : high;
     final reach = n.dx.abs() * w / 2 + n.dy.abs() * h / 2;
-    Cad.write(
+    Cad.pill(
       canvas,
       dimension.label,
-      (from + to) / 2 + n * (reach + 3),
-      colour: ink.dimension,
-      paper: ink.sheet,
+      (from + to) / 2 + n * (reach + 4),
+      colour: known ? ink.overall : ink.unknown,
+      ink: ink,
       turned: turned,
     );
   }
@@ -1230,6 +1384,7 @@ class ModelPainter extends CustomPainter {
       old.floor != floor ||
       old.palette != palette ||
       old.viewSpan != viewSpan ||
+      old.moving != moving ||
       !_samePicture(old.faces, faces);
 
   static bool _samePicture(List<ProjectedFacet> a, List<ProjectedFacet> b) {
@@ -1299,4 +1454,177 @@ class ModelDimension {
 
   @override
   int get hashCode => Object.hash(from, to, label, awayFrom);
+}
+
+/// The key light falling off across the model: brightest where the soft box
+/// stands nearest it, over the viewer's left shoulder, and a little less
+/// with every step away.
+///
+/// A soft box stands a metre or two from what it lights, not as far as the
+/// sun, so a long flat member photographed under one is never one even tone
+/// from end to end — and lit as though it were, a frame is a shape cut from
+/// coloured card. The same slope of light lies across the whole model, so
+/// it says one thing: where the light is. It is the light, and only the
+/// light, that changes; every part's colour is the one it was given.
+class _Falloff {
+  final Offset near, far;
+
+  /// Whether there is any: the technical mode and the wireframe are not lit.
+  final bool lit;
+
+  _Falloff._(this.near, this.far, {required this.lit});
+
+  /// How much more and how much less than at the middle of the model.
+  static const most = 1.07, least = 0.91;
+
+  factory _Falloff.over(ModelPainter painter) {
+    var left = double.infinity, top = double.infinity;
+    var right = -double.infinity, bottom = -double.infinity;
+    for (final face in painter.faces) {
+      if (face.isFarSide) continue;
+      for (final c in face.corners) {
+        if (c.x < left) left = c.x;
+        if (c.x > right) right = c.x;
+        if (c.y < top) top = c.y;
+        if (c.y > bottom) bottom = c.y;
+      }
+    }
+    if (!left.isFinite) {
+      return _Falloff._(Offset.zero, Offset.zero, lit: false);
+    }
+    return _Falloff._(
+      painter._place(Vec2(left, top)),
+      painter._place(Vec2(right, bottom)),
+      lit: painter.mode.usesFinishes || painter.mode == ViewMode.shaded,
+    );
+  }
+
+  double _at(Offset p) {
+    final along = far - near;
+    final length = along.distanceSquared;
+    if (!lit || length == 0) return 1;
+    final off = p - near;
+    final t = ((off.dx * along.dx + off.dy * along.dy) / length).clamp(
+      0.0,
+      1.0,
+    );
+    return most + (least - most) * t;
+  }
+
+  static int _scaled(int argb, double by) {
+    int c(int shift) =>
+        (((argb >> shift) & 0xFF) * by).round().clamp(0, 255) << shift;
+    return (argb & 0xFF000000) | c(16) | c(8) | c(0);
+  }
+
+  /// [argb] as it is seen at [p].
+  int on(int argb, Offset p) => lit ? _scaled(argb, _at(p)) : argb;
+
+  /// How each pane met so far in this picture looks, by its own part.
+  final Map<
+    (String, int, int),
+    ({Vec3 normal, Vec3 first, List<Shaded> shades})
+  >
+  panes = {};
+
+  final Map<int, ui.Shader> _shaders = {};
+
+  void _fill(Paint paint, int argb) {
+    if (!lit || near == far) {
+      paint.color = Color(argb);
+    } else {
+      paint.shader = _shaders[argb] ??= ui.Gradient.linear(near, far, [
+        Color(_scaled(argb, most)),
+        Color(_scaled(argb, least)),
+      ]);
+    }
+  }
+
+  Paint paint(int argb) {
+    final paint = Paint();
+    _fill(paint, argb);
+    return paint;
+  }
+
+  Paint seam(int argb) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.7
+      ..strokeJoin = StrokeJoin.bevel;
+    _fill(paint, argb);
+    return paint;
+  }
+}
+
+/// Faces shaded across, gathered and drawn at once: a lever is a hundred of
+/// them, and each its own call to the screen is a hundred calls for a thing
+/// a thumb wide.
+class _Solids {
+  final Canvas canvas;
+  _Solids(this.canvas);
+
+  final List<Offset> _points = [];
+  final List<Color> _colours = [];
+  final List<int> _triangles = [];
+
+  void add(List<Offset> points, List<Color> colours, List<int> triangles) {
+    // Sixteen bits of index: laid down before they run out.
+    if (_points.length + points.length > 60000) lay();
+    final base = _points.length;
+    _points.addAll(points);
+    _colours.addAll(colours);
+    for (final t in triangles) {
+      _triangles.add(base + t);
+    }
+  }
+
+  void lay() {
+    if (_triangles.isEmpty) return;
+    canvas.drawVertices(
+      ui.Vertices(
+        ui.VertexMode.triangles,
+        _points,
+        colors: _colours,
+        indices: _triangles,
+      ),
+      BlendMode.dst,
+      Paint(),
+    );
+    _points.clear();
+    _colours.clear();
+    _triangles.clear();
+  }
+}
+
+/// The floor's shadow, ready to be laid down: how dark each point of its
+/// sampling grid is and the triangles between them, without those that no
+/// shadow reaches.
+class _FloorShade {
+  final List<double> of;
+  final Int32List colours;
+  final Uint16List triangles;
+
+  _FloorShade._(this.of, this.colours, this.triangles);
+
+  factory _FloorShade.of(List<double> darkness, int across, int rows) {
+    final colours = Int32List(darkness.length);
+    for (var k = 0; k < darkness.length; k++) {
+      colours[k] = (darkness[k] * 255).round() << 24;
+    }
+    final triangles = <int>[];
+    for (var j = 0; j + 1 < rows; j++) {
+      for (var i = 0; i + 1 < across; i++) {
+        final a = j * across + i, b = a + 1;
+        final c = a + across, d = c + 1;
+        if (colours[a] == 0 &&
+            colours[b] == 0 &&
+            colours[c] == 0 &&
+            colours[d] == 0) {
+          continue;
+        }
+        triangles.addAll([a, b, d, a, d, c]);
+      }
+    }
+    return _FloorShade._(darkness, colours, Uint16List.fromList(triangles));
+  }
 }

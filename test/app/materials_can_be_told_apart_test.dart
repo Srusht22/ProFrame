@@ -148,7 +148,23 @@ void main() {
     );
     expect(apart(seenGlass, seenPanel), greaterThan(12));
     expect(apart(seenGlass, seenFrame), greaterThan(12));
-    expect(apart(seenPanel, seenFrame), greaterThan(4));
+    // A panel and a frame of one colour, facing one way in one light, are one
+    // colour on their faces, as they would be on the bench. What tells them
+    // apart is the step between them: the panel sits back in the frame, and
+    // on the way from one to the other the light plainly changes.
+    final from = picture.middleOf(
+      design.frame!.id,
+      which: (f) => f.normal.z.abs() > 0.99,
+    );
+    final to = picture.middleOf(panel.id);
+    final way = [
+      for (var t = 0.0; t <= 1; t += 0.002)
+        picture.at(Offset.lerp(from, to, t)!),
+    ];
+    expect(
+      way.where((c) => apart(c, seenPanel) > 12 && apart(c, seenFrame) > 12),
+      isNotEmpty,
+    );
   });
 
   test('glass is seen through; the panel and the frame are not', () async {

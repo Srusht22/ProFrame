@@ -26,7 +26,7 @@ import '../domain/the_frame_is_a_real_profile_test.dart' as frame;
 // inside a section; where glass or a panel meets what holds it; dimensions
 // and the swing of a leaf; and hatching, sightlines and the grid finest.
 // The inks are graphite, neutral, and one slate for everything that
-// measures; the squared paper is quieter than any line on it. A figure is
+// measures; the dotted paper is quieter than any line on it. A figure is
 // written just above its dimension line — to the left of one running down,
 // read up the page — masked by the paper round its letters rather than
 // boxed, so the line runs on under it; and its tap target is where it is
@@ -156,13 +156,18 @@ void main() {
   });
 
   group('the inks', () {
-    test('graphite on paper: every line of the drawing is grey', () {
+    test('one family of slates: every line of the drawing is a cool, quiet '
+        'grey, and only what measures is in full colour', () {
       const c = Cad.paper;
       for (final ink in [c.heavy, c.medium, c.light, c.hidden, c.hatch]) {
-        expect(_chroma(ink), lessThanOrEqualTo(10), reason: '$ink');
+        expect(_chroma(ink), lessThanOrEqualTo(34), reason: '$ink');
       }
       for (final ink in [c.sheet, c.grid, c.gridStrong]) {
-        expect(_chroma(ink), lessThanOrEqualTo(4), reason: '$ink');
+        expect(_chroma(ink), lessThanOrEqualTo(16), reason: '$ink');
+      }
+      for (final of in ChainRunOf.values) {
+        if (of == ChainRunOf.daylight) continue;
+        expect(_chroma(c.measuring(of)), greaterThan(80), reason: '$of');
       }
     });
 
@@ -175,11 +180,30 @@ void main() {
       }
     });
 
-    test('everything that measures is in one ink, clear of the geometry', () {
+    test('each kind of figure is in an ink of its own, read on the sheet and '
+        'with its figure read on it, clear of the geometry', () {
       for (final c in [Cad.paper, Cad.night]) {
-        expect(_contrast(c.dimension, c.sheet), greaterThanOrEqualTo(4.5));
-        expect(c.dimension, isNot(c.heavy));
-        expect(c.dimension, isNot(c.selection));
+        final inks = [
+          c.overall,
+          c.opening,
+          c.division,
+          c.daylight,
+          c.dimension,
+          c.unknown,
+        ];
+        expect(inks.toSet(), hasLength(6), reason: 'told apart');
+        for (final ink in inks) {
+          expect(_contrast(ink, c.sheet), greaterThanOrEqualTo(4.5));
+          expect(ink, isNot(c.heavy));
+          expect(ink, isNot(c.selection));
+          // The figure on its pill: white on a light sheet's, the sheet's
+          // own dark on a dark one's.
+          expect(
+            _contrast(ink, c.isDark ? c.sheet : const Color(0xFFFFFFFF)),
+            greaterThanOrEqualTo(4.5),
+            reason: '$ink',
+          );
+        }
       }
     });
   });

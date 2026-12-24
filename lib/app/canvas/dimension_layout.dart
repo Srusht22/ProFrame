@@ -66,6 +66,9 @@ class PlacedFigure {
 /// The name of a row — OVERALL, DAYLIGHT, OPENING, DIVISION — at its end.
 class PlacedName {
   final String text;
+
+  /// What the row measures.
+  final ChainRunOf of;
   final Offset at;
   final bool turned;
   final Size size;
@@ -73,6 +76,7 @@ class PlacedName {
   const PlacedName(
     this.text,
     this.at, {
+    required this.of,
     required this.turned,
     required this.size,
   });
@@ -138,7 +142,7 @@ class DimensionLayout {
       Cad.dimensionGap + chain.row * Cad.dimensionStep;
 
   static TextPainter figureText(String text) =>
-      Cad.label(text, weight: FontWeight.w600);
+      Cad.label(text, weight: FontWeight.w700);
 
   static TextPainter nameText(String text) => Cad.label(
     text.toUpperCase(),
@@ -271,7 +275,9 @@ class DimensionLayout {
           places: places,
         );
         final painter = figureText(text);
-        final length = painter.width, height = painter.height;
+        // The words and the pill round them.
+        final length = painter.width + 2 * Cad.pillPadding.width;
+        final height = painter.height + 2 * Cad.pillPadding.height;
         // Over the middle of the run where it fits; where not, just past one
         // end of it or the other, whichever is nearer once clear of what is
         // already written.
@@ -320,8 +326,15 @@ class DimensionLayout {
         // run, and joined to that middle by a leader.
         var lifted = false;
         if (!near) {
-          for (final tier in [1, 2]) {
-            final o = figureOff + tier * (height + 3);
+          // A line further off, then the other side of the line, then
+          // further off again: whichever first has the room.
+          final tier = height + 3;
+          for (final o in [
+            figureOff + tier,
+            -figureOff,
+            figureOff + 2 * tier,
+            -figureOff - tier,
+          ]) {
             final up = clear(middle, length, height, o, 1);
             final down = clear(middle, length, height, o, -1);
             final c = (down - middle).abs() < (up - middle).abs() ? down : up;
@@ -360,7 +373,10 @@ class DimensionLayout {
             // A figure off its run is joined to it: lifted, by a leader from
             // the run's middle; beside it, by its own line carried on.
             leader: lifted
-                ? (point(middle, line), point(middle, line - off + height / 2))
+                ? (
+                    point(middle, line),
+                    point(middle, line - off + (off > 0 ? 1 : -1) * height / 2),
+                  )
                 : start > hi + 1
                 ? (point(hi, line), point(start - 2, line))
                 : end < lo - 1
@@ -396,6 +412,7 @@ class DimensionLayout {
         PlacedName(
           name.toUpperCase(),
           point(placed, line),
+          of: chain.runs.first.of,
           turned: !across,
           size: Size(w, h),
         ),
@@ -407,7 +424,7 @@ class DimensionLayout {
   /// How far a figure stands off its dimension line, in pixels: just above
   /// a row across, just left of a row down, read up the page — as a drawing
   /// writes them, so the line runs unbroken under its figure.
-  static const double figureOff = 8;
+  static const double figureOff = 13.5;
 
   /// Whether the figure for [run], in a chain along [axis], is one the
   /// user has given.
@@ -452,7 +469,7 @@ class DimensionLayout {
     }
     double rows(int last) => last < 0
         ? 0
-        : Cad.dimensionGap + last * Cad.dimensionStep + 2 * figureOff + 12;
+        : Cad.dimensionGap + last * Cad.dimensionStep + figureOff + 18;
     return EdgeInsets.only(top: rows(top), right: rows(right));
   }
 }

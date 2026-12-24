@@ -12,6 +12,7 @@ import '../../domain/solid/mesh.dart';
 import '../../domain/solid/mesh_builder.dart';
 import '../../domain/solid/studio.dart';
 import '../../domain/text/names.dart';
+import '../canvas/floating_bar.dart';
 import '../canvas/view_controls.dart';
 import '../l10n/l10n.dart';
 import '../l10n/latin_digits.dart';
@@ -126,7 +127,8 @@ class ModelView extends ConsumerStatefulWidget {
 
 enum _Drag { orbit, pan }
 
-class _ModelViewState extends ConsumerState<ModelView> {
+class _ModelViewState extends ConsumerState<ModelView>
+    with TickerProviderStateMixin {
   Offset? _from;
   _Drag _mode = _Drag.orbit;
 
@@ -134,6 +136,112 @@ class _ModelViewState extends ConsumerState<ModelView> {
   /// makes is not also an orbit.
   bool _middle = false;
   double _mmPerPixel = 1;
+
+  /// A finger or the mouse is turning, moving or pinching the model now.
+  bool _handling = false;
+
+  /// The camera gliding from where it was to where a button has sent it —
+  /// **Reset**, **Fit**, a named view — and, as the view opens, a short way
+  /// round to the view the design is first shown from. The camera kept is
+  /// already the one it is going to; this is only how it is got to, so
+  /// nothing waits on it, and a hand on the model takes over from it.
+  late final AnimationController _glide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 480),
+  );
+  Camera? _from3d;
+  bool _setOff = false;
+  Camera? _to;
+
+  /// Runs on for a moment after the leaves last moved, so the picture is
+  /// painted whole again once they have come to rest.
+  late final AnimationController _settle = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 140),
+  )..addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) setState(() {});
+    });
+  double? _shownOpen;
+
+  @override
+  void initState() {
+    super.initState();
+    _glide.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _glide.dispose();
+    _settle.dispose();
+    super.dispose();
+  }
+
+  /// The camera to show for [camera], the one kept.
+  Camera _shown(Camera camera) {
+    final before = _to;
+    _to = camera;
+    if (MediaQuery.disableAnimationsOf(context) || _handling) {
+      _from3d = null;
+      if (_glide.isAnimating) _glide.stop();
+      return camera;
+    }
+    if (before == null) {
+      // The view has just opened: come round to it.
+      _start(
+        camera.copyWith(
+          yawDegrees: camera.yawDegrees + 16,
+          zoom: camera.zoom * 0.94,
+        ),
+        const Duration(milliseconds: 760),
+      );
+    } else if (before.projection != camera.projection) {
+      _from3d = null;
+    } else if (_isJump(before, camera)) {
+      _start(_between(before), const Duration(milliseconds: 480));
+    }
+    return _between(camera);
+  }
+
+  void _start(Camera from, Duration over) {
+    _from3d = from;
+    _setOff = false;
+    // Set off once this picture is up, never while it is being built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _from3d == null) return;
+      _setOff = true;
+      _glide
+        ..duration = over
+        ..forward(from: 0);
+    });
+  }
+
+  /// Whether [to] is somewhere else to look from, and not a step of a zoom
+  /// or a nudge of the wheel.
+  static bool _isJump(Camera from, Camera to) =>
+      (from.yawDegrees - to.yawDegrees).abs() > 0.01 ||
+      (from.pitchDegrees - to.pitchDegrees).abs() > 0.01;
+
+  Camera _between(Camera to) {
+    final from = _from3d;
+    if (from == null) return to;
+    if (!_setOff) return from.copyWith(projection: to.projection);
+    if (_glide.isCompleted) {
+      _from3d = null;
+      return to;
+    }
+    final t = Curves.easeOutCubic.transform(_glide.value);
+    double mix(double a, double b) => a + (b - a) * t;
+    // The short way round.
+    var yaw = from.yawDegrees;
+    if (to.yawDegrees - yaw > 180) yaw += 360;
+    if (yaw - to.yawDegrees > 180) yaw -= 360;
+    return to.copyWith(
+      yawDegrees: mix(yaw, to.yawDegrees),
+      pitchDegrees: mix(from.pitchDegrees, to.pitchDegrees),
+      zoom: mix(from.zoom, to.zoom),
+      target: from.target + (to.target - from.target) * t,
+    );
+  }
 
   /// The size of the view the model was last laid out in, for the controls
   /// outside it that frame the model — a named view.
@@ -251,18 +359,36 @@ class _ModelViewState extends ConsumerState<ModelView> {
               final what = framingOf(state.design, size);
               var camera = state.camera;
               if (state.framedFor != what && size.shortestSide > 0) {
-                camera = framed(camera);
+                final fitted = framed(camera);
+                camera = fitted;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
                   if (!mounted) return;
                   if (ref.read(workspaceProvider).framedFor == what) return;
-                  controller.frame(camera, what: what);
+                  controller.frame(fitted, what: what);
                 });
               }
+              final kept = camera;
+              if (_shownOpen != null && _shownOpen != state.openFraction) {
+                _settle.forward(from: 0);
+              }
+              _shownOpen = state.openFraction;
+              final swinging = _settle.isAnimating;
+              camera = _shown(camera);
+              final moving = _handling || swinging || _from3d != null;
               final faces = camera.project(mesh);
               final painter = ModelPainter(
                 faces: faces,
                 floor: state.groundPlane && state.viewMode.drawsFloor
-                    ? _floorUnder(mesh)?.seenBy(camera, mesh)
+                    ? _floorUnder(mesh)?.seenBy(
+                        camera,
+                        mesh,
+                        // The squares are there to measure by, in the modes
+                        // that show the form; what is shown as it will look
+                        // stands on a polished floor.
+                        grid: !state.viewMode.castsShadows,
+                        polished: state.viewMode.castsShadows,
+                        quick: swinging,
+                      )
                     : null,
                 size: size,
                 viewSpan: Camera.viewSpan(mesh),
@@ -274,6 +400,7 @@ class _ModelViewState extends ConsumerState<ModelView> {
                 selectedId: state.selectedId,
                 highlighted: partsOfOpening(state.design, state.selectedId),
                 palette: context.palette,
+                moving: moving,
               );
               // Millimetres of model a pixel covers at the target, as the
               // view is zoomed now — so a drag moves the model exactly as far
@@ -314,6 +441,7 @@ class _ModelViewState extends ConsumerState<ModelView> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onScaleStart: (details) {
+                    setState(() => _handling = true);
                     _from = details.localFocalPoint;
                     // Two fingers pan and zoom, one orbits — the same
                     // division the drawing sheet uses, so the hands do not
@@ -353,7 +481,10 @@ class _ModelViewState extends ConsumerState<ModelView> {
                         );
                     }
                   },
-                  onScaleEnd: (_) => _from = null,
+                  onScaleEnd: (_) => setState(() {
+                    _from = null;
+                    _handling = false;
+                  }),
                   onTapUp: (details) =>
                       controller.select(painter.elementAt(details.localPosition)),
                   child: Stack(
@@ -399,7 +530,7 @@ class _ModelViewState extends ConsumerState<ModelView> {
                           onIn: () => controller.zoomCamera(1.25),
                           onOut: () => controller.zoomCamera(0.8),
                           onFit: () => controller.frame(
-                            framed(camera),
+                            framed(kept),
                             what: what,
                           ),
                           // The view the design was first shown from, in the
@@ -781,19 +912,14 @@ class _ProjectionSwitch extends StatelessWidget {
   static Key keyOf(Projection p) => ValueKey('camera-${p.name}');
 
   @override
-  Widget build(BuildContext context) => Material(
-        color: context.palette.surface,
-        elevation: 1,
-        borderRadius: BorderRadius.circular(10),
-        child: Padding(
-          padding: const EdgeInsets.all(3),
+  Widget build(BuildContext context) => FloatingBar(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final p in Projection.values)
                 InkWell(
                   key: keyOf(p),
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                   // The chosen one takes its tap too, rather than letting it
                   // through to the model, where it would put down whatever
                   // was picked.
@@ -808,9 +934,9 @@ class _ProjectionSwitch extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: p == projection
-                          ? context.palette.primary.withValues(alpha: 0.12)
+                          ? context.palette.band
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       p.labelIn(context.words),
@@ -822,7 +948,7 @@ class _ProjectionSwitch extends StatelessWidget {
                             ? FontWeight.w700
                             : FontWeight.w500,
                         color: p == projection
-                            ? context.palette.primary
+                            ? context.palette.onBand
                             : context.palette.muted,
                       ),
                     ),
@@ -830,7 +956,6 @@ class _ProjectionSwitch extends StatelessWidget {
                 ),
             ],
           ),
-        ),
       );
 }
 

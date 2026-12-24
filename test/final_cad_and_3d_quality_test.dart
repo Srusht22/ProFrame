@@ -668,7 +668,7 @@ void main() {
     });
 
     test('5–7. glass, panel and frame are each drawn as what they are — a '
-        'tint, hatching and the structural tone — and none is a coloured '
+        'tint, a quiet solid tone and the structural tone — none a coloured '
         'rectangle', () {
       final glass = _inside(view, lights[0].outline, inset: 40);
       final panel = _inside(view, panesOf(window).last.outline, inset: 12);
@@ -691,11 +691,18 @@ void main() {
       // The glass is the sheet's pale tint: light, cool, and not the paper.
       expect(_distance(glassColour, paper), greaterThan(8));
       expect(glassColour[2], greaterThan(glassColour[0]));
-      // The panel is hatched on the paper — never flooded with its brown.
-      final hatched =
-          panel.where((p) => sheet.light(p) < 225).length / panel.length;
-      expect(hatched, inInclusiveRange(0.03, 0.45));
-      expect(_distance(_median(sheet, panel), paper), lessThan(12));
+      // The panel is the sheet's own tone for a solid part — never flooded
+      // with its brown, and warm where the glass is cool.
+      final panelColour = _median(sheet, panel);
+      expect(
+        _distance(panelColour, [
+          (Cad.paper.panel.r * 255).round(),
+          (Cad.paper.panel.g * 255).round(),
+          (Cad.paper.panel.b * 255).round(),
+        ]),
+        lessThan(4),
+      );
+      expect(panelColour[2], lessThan(panelColour[0]));
       // The frame is the structural tone.
       final structure = [
         (Cad.paper.structure.r * 255).round(),
@@ -707,7 +714,7 @@ void main() {
       // is a saturated colour.
       expect(_distance(glassColour, frameColour), greaterThan(8));
       for (final c in [glassColour, frameColour, _median(sheet, panel)]) {
-        expect(c.reduce(math.max) - c.reduce(math.min), lessThan(20));
+        expect(c.reduce(math.max) - c.reduce(math.min), lessThan(42));
       }
     });
 

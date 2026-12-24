@@ -24,6 +24,16 @@ class Studio {
   final int backdropTop;
   final int backdropBottom;
 
+  /// The pool of light on the backdrop behind the model, and the shade the
+  /// corners of the picture fall away to: a spot on a seamless sweep, which
+  /// lifts the model off what is behind it. Neutral, as the rest is.
+  final int glow;
+  final int corner;
+
+  /// How much of the model the polished floor gives back, at the foot,
+  /// where it gives back the most.
+  final double polish;
+
   /// What the floor's grid and a wireframe are drawn in, against the
   /// backdrop.
   final int lines;
@@ -37,22 +47,31 @@ class Studio {
   const Studio({
     required this.backdropTop,
     required this.backdropBottom,
+    required this.glow,
+    required this.corner,
+    required this.polish,
     required this.lines,
     required this.majorLines,
     required this.minorLines,
   });
 
   static const light = Studio(
-    backdropTop: 0xFFF6F6F6,
-    backdropBottom: 0xFFE2E2E2,
+    backdropTop: 0xFFF2F2F2,
+    backdropBottom: 0xFFE0E0E0,
+    glow: 0xFFFFFFFF,
+    corner: 0xFFCFCFCF,
+    polish: 0.26,
     lines: 0xFF000000,
     majorLines: 0.13,
     minorLines: 0.05,
   );
 
   static const dark = Studio(
-    backdropTop: 0xFF2C2C2C,
-    backdropBottom: 0xFF171717,
+    backdropTop: 0xFF2E2E2E,
+    backdropBottom: 0xFF161616,
+    glow: 0xFF4A4A4A,
+    corner: 0xFF0B0B0B,
+    polish: 0.34,
     lines: 0xFFFFFFFF,
     majorLines: 0.14,
     minorLines: 0.05,
@@ -319,12 +338,13 @@ class Floor {
   /// [x], [z] on the floor, 0 to 1: the light from every direction of the
   /// sky, as much from each as it falls on a level floor, asked whether the
   /// model is in the way.
-  double occlusionAt(double x, double z) {
-    var shut = 0;
-    for (final d in _sky) {
-      if (_blockedAt(x, z, d)) shut++;
+  double occlusionAt(double x, double z, {int every = 1}) {
+    var shut = 0, asked = 0;
+    for (var i = 0; i < _sky.length; i += every) {
+      asked++;
+      if (_blockedAt(x, z, _sky[i])) shut++;
     }
-    return shut / _sky.length;
+    return shut / asked;
   }
 
   /// The share of the key light, of [angularSize] across and coming from
@@ -336,15 +356,19 @@ class Floor {
     double z, {
     required Vec3 towardsKey,
     required double angularSize,
+    int every = 1,
   }) {
     final rays = _keyRays(towardsKey, angularSize);
     if (rays.isEmpty) return 0;
-    var shut = 0;
-    for (final d in rays) {
-      if (_blockedAt(x, z, d)) shut++;
+    var shut = 0, asked = 0;
+    for (var i = 0; i < rays.length; i += every) {
+      asked++;
+      if (_blockedAt(x, z, rays[i])) shut++;
     }
-    return shut / rays.length;
+    return shut / asked;
   }
+
+  List<double>? _xs, _zs;
 
   /// Directions spread across the key light — its middle and two rings —
   /// worked out once for a light and kept while it stays where it is.
@@ -365,7 +389,7 @@ class Floor {
       final side = k.cross(const Vec3(0, 1, 0)).normalised;
       final other = k.cross(side).normalised;
       final radius = math.tan(angularSize / 2);
-      for (final (r, n) in const [(0.0, 1), (0.5, 6), (1.0, 12)]) {
+      for (final (r, n) in const [(0.0, 1), (0.36, 7), (0.7, 12), (1.0, 17)]) {
         for (var i = 0; i < n; i++) {
           final a = 2 * math.pi * (i + 0.5 * r) / n;
           final d =
@@ -422,7 +446,7 @@ class Floor {
   /// shape.
   List<double> _samplesAcross(double low, double high) {
     final spread = _spreadAcross(low, high);
-    final widest = reach / 20;
+    final widest = reach / 34;
     final out = <double>[spread.first];
     for (final next in spread.skip(1)) {
       final gap = next - out.last;
@@ -452,10 +476,89 @@ class Floor {
     return out.toList()..sort();
   }
 
+  /// Towards the key light as it stands in the studio: over the left
+  /// shoulder of somebody at the view a design is first shown from
+  /// ([Camera.presentation]).
+  ///
+  /// **The light stands still while the model is walked round**, as a light
+  /// in a room does, so the shadow it throws on the floor stays where it
+  /// falls. It used to travel with the eye, which cast every ray against
+  /// every member again — tens of thousands of them — for each step of a
+  /// drag, and slid the shadow about under a model that had not moved.
+  static final Vec3 standingKey = Camera.presentation
+      .eyeSpaceOf(centre: Vec3.zero, span: 1)
+      .turnBack(Environment.keyLight.normalised);
+
+  /// The shadow, worked out once for a light and kept with the floor.
+  final Map<(Environment, bool), List<double>> _darkness = {};
+
+  /// How much darker the floor is at each point of the sampling grid than
+  /// where nothing stands in the light. [quick] asks fewer rays, for a floor
+  /// that will be looked at for one frame — a leaf on its way open.
+  List<double> _darknessGrid(
+    Environment env,
+    List<double> xs,
+    List<double> zs, {
+    required bool quick,
+  }) => _darkness[(env, quick)] ??= () {
+    const up = Vec3(0, -1, 0);
+    // Lit in the model's own space, where the floor and its light both
+    // stand still.
+    double lit({double occlusion = 0, double shut = 0}) =>
+        env.ambient * (1 + env.ambientSpread) * (1 - occlusion) +
+        env.key * math.max(0.0, up.dot(standingKey)) * (1 - shut);
+    final full = lit();
+    if (full <= 0) return List<double>.filled(xs.length * zs.length, 0);
+    final occlusion = _occlusionGrid(xs, zs, every: quick ? 4 : 1);
+    final out = <double>[];
+    var i = 0;
+    for (final z in zs) {
+      for (final x in xs) {
+        final fade = fadeAt(x, z);
+        final hidden = occlusion[i++];
+        if (fade <= 0) {
+          out.add(0);
+          continue;
+        }
+        final shut = keyShutAt(
+          x,
+          z,
+          towardsKey: standingKey,
+          angularSize: env.keySize,
+          every: quick ? 5 : 1,
+        );
+        final dark = 1 - lit(occlusion: hidden, shut: shut) / full;
+        out.add(dark.clamp(0.0, 1.0) * fade);
+      }
+    }
+    return out;
+  }();
+
+  /// The model as the polished floor gives it back: [mesh] upside down
+  /// beneath it. Its solid members and panes, not its ironmongery, which is
+  /// too small to be read in a floor.
+  Mesh reflectionOf(Mesh mesh) => _reflection ??= Mesh([
+    for (final facet in mesh.facets)
+      if (facet.role != FacetRole.hardware && !(facet.isSide &&
+          facet.surface.isTransparent))
+        facet.mirroredIn(level),
+  ]);
+  Mesh? _reflection;
+
   /// The floor as it is seen by [camera], lit by [environment]; null where
   /// the eye is level with the floor or below it, where there is no floor to
   /// show — a floor seen from beneath would stand in front of the model.
-  ProjectedFloor? seenBy(Camera camera, Mesh mesh, {Environment? environment}) {
+  ///
+  /// [grid] asks for its squares; [polished] for the model's reflection in
+  /// it; [quick] for a shadow of fewer rays, while a leaf is moving.
+  ProjectedFloor? seenBy(
+    Camera camera,
+    Mesh mesh, {
+    Environment? environment,
+    bool grid = true,
+    bool polished = false,
+    bool quick = false,
+  }) {
     final env = environment ?? Environment.daylight;
     final space = camera.eyeSpaceFor(mesh);
     final foot = Vec3((minX + maxX) / 2, level, (minZ + maxZ) / 2);
@@ -465,34 +568,47 @@ class Floor {
     if (facing <= 0) return null;
     if (space.eye case final eye? when eye.y >= level) return null;
 
-    final skyward = space.turn(const Vec3(0, -1, 0)).normalised;
-    final full = env.lightOn(skyward, up: skyward);
-    final towardsKey = space.turnBack(env.light);
+    final xs = _xs ??= _samplesAcross(minX, maxX);
+    final zs = _zs ??= _samplesAcross(minZ, maxZ);
+    final darkness = _darknessGrid(env, xs, zs, quick: quick);
+    final points = <Vec2?>[
+      for (final z in zs)
+        for (final x in xs) space.place(Vec3(x, level, z)),
+    ];
 
-    final xs = _samplesAcross(minX, maxX);
-    final zs = _samplesAcross(minZ, maxZ);
-    final occlusion = _occlusionGrid(xs, zs);
-    final points = <Vec2?>[];
-    final darkness = <double>[];
-    var i = 0;
-    for (final z in zs) {
-      for (final x in xs) {
-        points.add(space.place(Vec3(x, level, z)));
-        final shut = keyShutAt(
-          x,
-          z,
-          towardsKey: towardsKey,
-          angularSize: env.keySize,
-        );
-        final lit = env.lightOn(
-          skyward,
-          up: skyward,
-          occlusion: occlusion[i++],
-          shadowed: shut,
-        );
-        final dark = full <= 0 ? 0.0 : (1 - lit / full).clamp(0.0, 1.0);
-        darkness.add(dark * fadeAt(x, z));
-      }
+    // How the reflection fades: all of it at the foot, none of it a third
+    // of the model's height down — a sheet standing on the floor through
+    // the middle of the model, seen as everything else is.
+    final down = height * 0.42;
+    final wide = math.max(maxX - minX, height) * 2;
+    final middle = (minZ + maxZ) / 2;
+    final fade = [
+      for (final (y, x) in [
+        (level - height, minX - wide),
+        (level - height, maxX + wide),
+        (level, maxX + wide),
+        (level, minX - wide),
+        (level + down, maxX + wide),
+        (level + down, minX - wide),
+        (level + height * 1.5, maxX + wide),
+        (level + height * 1.5, minX - wide),
+      ])
+        space.place(Vec3(x, y, middle)),
+    ];
+
+    if (!grid) {
+      return ProjectedFloor(
+        columns: xs.length,
+        points: points,
+        darkness: darkness,
+        lines: const [],
+        facing: facing,
+        stepSeen: 0,
+        reflection: polished
+            ? camera.project(reflectionOf(mesh), from: space)
+            : const [],
+        fade: fade,
+      );
     }
 
     final lines = <FloorLine>[];
@@ -538,6 +654,7 @@ class Floor {
       lines: lines,
       facing: facing,
       stepSeen: stepSeen,
+      fade: fade,
     );
   }
 
@@ -545,8 +662,13 @@ class Floor {
   /// view, since the room's light comes from all round, so it is kept for
   /// the envelope it was worked out for and not asked again while only the
   /// view changes.
-  List<double> _occlusionGrid(List<double> xs, List<double> zs) {
+  List<double> _occlusionGrid(
+    List<double> xs,
+    List<double> zs, {
+    int every = 1,
+  }) {
     final key = [
+      every.toDouble(),
       level,
       height,
       minX,
@@ -579,7 +701,7 @@ class Floor {
     if (last != null && _same(last.$1, key)) return last.$2;
     final grid = [
       for (final z in zs)
-        for (final x in xs) occlusionAt(x, z),
+        for (final x in xs) occlusionAt(x, z, every: every),
     ];
     _lastOcclusion = (key, grid);
     return grid;
@@ -756,6 +878,14 @@ class ProjectedFloor {
   /// units, the narrower way.
   final double stepSeen;
 
+  /// The model's reflection in the floor, far faces first; empty for a
+  /// floor that gives nothing back.
+  final List<ProjectedFacet> reflection;
+
+  /// Where the reflection fades: two rows across it where it is whole — the
+  /// model's top and the floor's own line — and one below where it is gone.
+  final List<Vec2?> fade;
+
   const ProjectedFloor({
     required this.columns,
     required this.points,
@@ -763,6 +893,8 @@ class ProjectedFloor {
     required this.lines,
     required this.facing,
     required this.stepSeen,
+    this.reflection = const [],
+    this.fade = const [],
   });
 
   int get rows => columns == 0 ? 0 : points.length ~/ columns;

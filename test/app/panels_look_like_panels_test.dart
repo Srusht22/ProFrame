@@ -372,8 +372,23 @@ void main() {
         );
         final picture = await glass.render(d);
         final panel = picture.at(_middle(_face(picture, ids.first)));
-        final pane = picture.at(_middle(_face(picture, ids.last)));
-        expect(glass.apart(panel, pane), greaterThan(20));
+        // The sheen crosses a pane at a slant, so what it shows changes from
+        // corner to corner, and at one point of it glass tinted the panel's
+        // own grey may well be that grey. It is the pane as a whole that is
+        // told from the panel: somewhere on it plainly another colour, and
+        // from one end to the other far less even.
+        final seen = _face(picture, ids.last);
+        final glazed = [
+          for (final t in const [0.15, 0.3, 0.5, 0.7, 0.85]) ...[
+            Offset.lerp(seen[0], seen[2], t)!,
+            Offset.lerp(seen[1], seen[3], t)!,
+          ],
+        ];
+        expect(
+          [for (final p in glazed) glass.apart(panel, picture.at(p))]
+              .reduce(math.max),
+          greaterThan(20),
+        );
         // The frame and a panel of the same colour, turned the same way to
         // the same light, are the same colour on their faces — as two grey
         // surfaces are — and a lighting that made them otherwise would be

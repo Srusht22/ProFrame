@@ -80,6 +80,21 @@ class ProjectedFacet {
   /// sort gave. Empty for anything else.
   final List<List<Vec2>> hiders;
 
+  /// Whether this is the far side of something solid — it faces away from
+  /// the eye, and what it is part of stands in front of it. Nothing sees it,
+  /// so nothing has to paint it. Only where the solid said which way its
+  /// faces face (`Facet.facing`), and never for a face of glass, which is
+  /// seen through.
+  bool get isFarSide {
+    if (source.facing == 0 || eyeCorners.isEmpty) return false;
+    if (source.surface.isTransparent) return false;
+    final eye = viewer;
+    final towards = eye == null
+        ? normal.z
+        : normal.dot(eye - eyeCorners.first);
+    return towards * source.facing <= 0;
+  }
+
   const ProjectedFacet({
     required this.corners,
     required this.depth,
@@ -288,18 +303,9 @@ class Camera {
     // Centring moves the eye with the target, so in perspective what is
     // seen shifts a little as it is centred: a few rounds settle it.
     for (var round = 0; round < 4; round++) {
-      final faces = camera.copyWith(zoom: 1).project(mesh);
-      if (faces.isEmpty) return camera;
-      var left = double.infinity, right = -double.infinity;
-      var high = double.infinity, low = -double.infinity;
-      for (final face in faces) {
-        for (final c in face.corners) {
-          left = math.min(left, c.x);
-          right = math.max(right, c.x);
-          high = math.min(high, c.y);
-          low = math.max(low, c.y);
-        }
-      }
+      final seen = camera.copyWith(zoom: 1).boundsOf(mesh);
+      if (seen == null) return camera;
+      final (left, high, right, low) = seen;
       final wide = math.max(right - left, 1e-9);
       final tall = math.max(low - high, 1e-9);
       final zoom = math
@@ -345,12 +351,17 @@ class Camera {
   /// How [mesh]'s space is turned into the eye's, from here: the one
   /// transform every projection uses — the model's faces and the floor it
   /// stands on — so the two cannot be seen from two different places.
-  EyeSpace eyeSpaceFor(Mesh mesh) {
-    final span = math.max(mesh.span, 1).toDouble();
+  EyeSpace eyeSpaceFor(Mesh mesh) => eyeSpaceOf(
+    centre: mesh.centre,
+    span: math.max(mesh.span, 1).toDouble(),
+  );
+
+  /// The same for anything [span] across about [centre].
+  EyeSpace eyeSpaceOf({required Vec3 centre, required double span}) {
     final yaw = yawDegrees * math.pi / 180;
     final pitch = pitchDegrees * math.pi / 180;
     return EyeSpace._(
-      centre: mesh.centre + target,
+      centre: centre + target,
       span: span,
       eyeDistance: span * distanceInSpans,
       zoom: zoom,
@@ -368,11 +379,13 @@ class Camera {
   /// The sort is on the projected depth, not on the depth a face has in the
   /// model, because turning the model changes which jamb is the near one.
   /// Sorting on the wrong one is what makes a turned frame look inside out.
-  List<ProjectedFacet> project(Mesh mesh, {Vec3? lightFrom}) {
+  ///
+  /// [from] is the space to see it in where it is not the mesh's own: the
+  /// model's reflection is seen from where the model is.
+  List<ProjectedFacet> project(Mesh mesh, {Vec3? lightFrom, EyeSpace? from}) {
     if (mesh.isEmpty) return const [];
 
-    final space = eyeSpaceFor(mesh);
-    final centre = space.centre;
+    final space = from ?? eyeSpaceFor(mesh);
     final span = space.span;
     final eyeDistance = space.eyeDistance;
 
@@ -383,8 +396,7 @@ class Camera {
     final toEye = space.toEye;
 
     // Up in the model is towards -y; turned as everything else is.
-    final skyward =
-        (toEye(centre + const Vec3(0, -1, 0)) - toEye(centre)).normalised;
+    final skyward = space.turn(const Vec3(0, -1, 0)).normalised;
 
     final onScreen = space.onScreen;
 
@@ -418,7 +430,7 @@ class Camera {
 
       // The normal has to be turned too, or the shading stays put while the
       // model moves.
-      final turned = toEye(facet.normal + centre) - toEye(centre);
+      final turned = space.turn(facet.normal);
       final facing = turned.normalised;
 
       // Light either side: a face turned away from the viewer is the inside
@@ -429,7 +441,7 @@ class Camera {
       final normals = facet.normals.length == facet.corners.length
           ? [
               for (final n in facet.normals)
-                (toEye(n + centre) - toEye(centre)).normalised,
+                space.turn(n).normalised,
             ]
           : const <Vec3>[];
 
@@ -445,8 +457,7 @@ class Camera {
       var seenFromAbove = true;
       if (facet.mountAt case final at?) {
         final o = toEye(at);
-        final n = (toEye(facet.mountNormal! + centre) - toEye(centre))
-            .normalised;
+        final n = space.turn(facet.mountNormal!).normalised;
         level = at.dot(facet.mountNormal!);
         seenFromAbove = projection == Projection.perspective
             ? n.dot(Vec3(0, 0, eyeDistance) - o) > 0
@@ -495,15 +506,23 @@ class Camera {
       ));
     }
 
-    projected.sort((a, b) => b.facet.depth.compareTo(a.facet.depth));
-    _ironmongeryWhereItIs(
-      projected,
-      projection == Projection.perspective ? Vec3(0, 0, eyeDistance) : null,
-    );
-    return _glassBehindWhatIsInFront(
-      projected,
-      projection == Projection.perspective ? Vec3(0, 0, eyeDistance) : null,
-    );
+    // The far side of a solid is hidden behind its near side, so it is
+    // painted first and settles nothing: only what is seen is sorted, and
+    // only what is seen has to be told what it is in front of.
+    final far = <ProjectedFacet>[];
+    final seen = <_Seen>[];
+    for (final face in projected) {
+      if (face.facet.isFarSide) {
+        far.add(face.facet);
+      } else {
+        seen.add(face);
+      }
+    }
+    final eye =
+        projection == Projection.perspective ? Vec3(0, 0, eyeDistance) : null;
+    seen.sort((a, b) => b.facet.depth.compareTo(a.facet.depth));
+    _ironmongeryWhereItIs(seen, eye);
+    return [...far, ..._glassBehindWhatIsInFront(seen, eye)];
   }
 
   /// The painted order, each sheet of glass told what it lies behind.
@@ -562,19 +581,23 @@ class Camera {
   /// parallel one, whose eye is infinitely far along +z.
   static void _ironmongeryWhereItIs(List<_Seen> order, Vec3? eye) {
     // A piece built on both faces of the leaf is two pieces here: taken
-    // together they are neither in front of nor behind anything.
-    String pieceOf(_Seen seen) =>
-        '${seen.facet.elementId}|${seen.facet.source.part ?? ''}';
-    final pieces = <String>{
-      for (final seen in order)
-        if (seen.facet.source.role == FacetRole.hardware) pieceOf(seen),
-    };
+    // together they are neither in front of nor behind anything. Each is
+    // gathered once and known by its number, never by a name made up again
+    // for every face and every piece — which, a hundred thousand names a
+    // frame, was most of what turning the model cost.
+    final pieces = <(String, String?), List<_Seen>>{};
+    for (final seen in order) {
+      if (seen.facet.source.role != FacetRole.hardware) continue;
+      final key = (seen.facet.elementId, seen.facet.source.part);
+      (pieces[key] ??= []).add(seen);
+    }
 
-    for (final id in pieces) {
-      var members = [
-        for (final seen in order)
-          if (pieceOf(seen) == id) seen,
-      ];
+    var number = 0;
+    for (var members in pieces.values) {
+      number++;
+      for (final member in members) {
+        member.piece = number;
+      }
       // **What stands on a plate is in front of the plate**, seen from the
       // side it stands out towards — a rose, a lever, a knuckle — however
       // the depths of their middles happen to compare. A rose's far side is
@@ -585,14 +608,16 @@ class Camera {
       if (members.every((m) => m.level != null)) {
         final upward = members.first.seenFromAbove;
         final ranked = [for (var k = 0; k < members.length; k++) k];
+        final before = members;
         ranked.sort((a, b) {
-          final byLevel = members[a].level!.compareTo(members[b].level!);
+          final byLevel = before[a].level!.compareTo(before[b].level!);
           if (byLevel != 0) return upward ? byLevel : -byLevel;
           return a.compareTo(b);
         });
-        members = [for (final k in ranked) members[k]];
+        members = [for (final k in ranked) before[k]];
       }
-      _placeByPlanes(order, members, (s) => pieceOf(s) == id, eye);
+      final mine = number;
+      _placeByPlanes(order, members, (s) => s.piece == mine, eye);
     }
   }
 
@@ -719,21 +744,34 @@ class Camera {
   /// Worked out from this view in particular, because a window seen from the
   /// side is seventy millimetres deep and would otherwise be a sliver.
   double zoomToFit(Mesh mesh, {double fraction = 0.9}) {
-    final faces = copyWith(zoom: 1).project(mesh);
-    if (faces.isEmpty) return zoom;
-    var left = double.infinity, right = -double.infinity;
-    var top = double.infinity, bottom = -double.infinity;
-    for (final face in faces) {
-      for (final c in face.corners) {
-        left = math.min(left, c.x);
-        right = math.max(right, c.x);
-        top = math.min(top, c.y);
-        bottom = math.max(bottom, c.y);
-      }
-    }
+    final seen = copyWith(zoom: 1).boundsOf(mesh);
+    if (seen == null) return zoom;
+    final (left, top, right, bottom) = seen;
     final extent = math.max(right - left, bottom - top);
     if (extent <= 0) return zoom;
     return (viewSpan(mesh) / extent * fraction / spanShare).clamp(0.05, 60.0);
+  }
+
+  /// How far [mesh] reaches on the screen from here, in view units: left,
+  /// top, right, bottom — and null where none of it is seen. The corners and
+  /// nothing more, so fitting a model to a view does not light, order or
+  /// shade it first.
+  (double, double, double, double)? boundsOf(Mesh mesh) {
+    if (mesh.isEmpty) return null;
+    final space = eyeSpaceFor(mesh);
+    var left = double.infinity, right = -double.infinity;
+    var top = double.infinity, bottom = -double.infinity;
+    for (final facet in mesh.facets) {
+      for (final corner in facet.corners) {
+        final at = space.place(corner);
+        if (at == null) continue;
+        left = math.min(left, at.x);
+        right = math.max(right, at.x);
+        top = math.min(top, at.y);
+        bottom = math.max(bottom, at.y);
+      }
+    }
+    return left.isFinite ? (left, top, right, bottom) : null;
   }
 
   static double _wrap(double degrees) {
@@ -787,7 +825,14 @@ class EyeSpace {
   }
 
   /// A direction in the model's space, turned into the eye's.
-  Vec3 turn(Vec3 direction) => toEye(direction + centre);
+  Vec3 turn(Vec3 d) {
+    final z = -d.x * sinYaw + d.z * cosYaw;
+    return Vec3(
+      d.x * cosYaw + d.z * sinYaw,
+      d.y * cosPitch + z * sinPitch,
+      -d.y * sinPitch + z * cosPitch,
+    );
+  }
 
   /// A direction in the eye's space, turned back into the model's.
   Vec3 turnBack(Vec3 d) {
@@ -832,6 +877,9 @@ class _Seen {
   /// Whether the eye is on the side of that plane the piece stands out
   /// towards.
   final bool seenFromAbove;
+
+  /// Which piece of ironmongery this face is part of; 0 for none.
+  int piece = 0;
 
   _Seen(this.facet, this.eye, {this.level, this.seenFromAbove = true})
       : box = _Box.of(facet.corners);

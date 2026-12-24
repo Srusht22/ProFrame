@@ -116,6 +116,15 @@ class Facet {
   /// lets through and the unit as a whole is the glass the user chose.
   final int glassFaces;
 
+  /// Which side of the face is the outside of what it is part of: 1 where
+  /// [normal] points out of the solid, -1 where it points into it, 0 where
+  /// it is not known. The order a face's corners are listed in follows the
+  /// outline it was built from, which the user may have drawn either way
+  /// round, so it says nothing by itself; the builder, which has the whole
+  /// solid in hand, says it. It moves nothing: it lets a view leave out the
+  /// far side of a solid, which is hidden behind its near side.
+  final int facing;
+
   const Facet({
     required this.corners,
     required this.elementId,
@@ -131,79 +140,65 @@ class Facet {
     this.mountAt,
     this.mountNormal,
     this.glassFaces = 2,
+    this.facing = 0,
   });
 
+  Facet _with({
+    String? part,
+    Vec3? mountAt,
+    Vec3? mountNormal,
+    int? glassFaces,
+    Surface? surface,
+    int? facing,
+  }) => Facet(
+    corners: corners,
+    elementId: elementId,
+    colour: colour,
+    surface: surface ?? this.surface,
+    isSide: isSide,
+    recesses: recesses,
+    transparency: surface?.transmission ?? transparency,
+    gloss: surface == null ? gloss : 1 - surface.roughness,
+    role: role,
+    part: part ?? this.part,
+    normals: normals,
+    mountAt: mountAt ?? this.mountAt,
+    mountNormal: mountNormal ?? this.mountNormal,
+    glassFaces: glassFaces ?? this.glassFaces,
+    facing: facing ?? this.facing,
+  );
+
   /// The same face, said to be [part] of its element.
-  Facet inPart(String part) => Facet(
-        corners: corners,
-        elementId: elementId,
-        colour: colour,
-        surface: surface,
-        isSide: isSide,
-        recesses: recesses,
-        transparency: transparency,
-        gloss: gloss,
-        role: role,
-        part: part,
-        normals: normals,
-        mountAt: mountAt,
-        mountNormal: mountNormal,
-        glassFaces: glassFaces,
-      );
+  Facet inPart(String part) => _with(part: part);
 
   /// The same face, fixed to the face of a leaf at [at], facing [normal].
-  Facet mountedOn(Vec3 at, Vec3 normal) => Facet(
-        corners: corners,
-        elementId: elementId,
-        colour: colour,
-        surface: surface,
-        isSide: isSide,
-        recesses: recesses,
-        transparency: transparency,
-        gloss: gloss,
-        role: role,
-        part: part,
-        normals: normals,
-        mountAt: at,
-        mountNormal: normal,
-        glassFaces: glassFaces,
-      );
+  Facet mountedOn(Vec3 at, Vec3 normal) =>
+      _with(mountAt: at, mountNormal: normal);
 
   /// The same face, one of [faces] faces of glass a line of sight crosses.
-  Facet throughFaces(int faces) => Facet(
-        corners: corners,
-        elementId: elementId,
-        colour: colour,
-        surface: surface,
-        isSide: isSide,
-        recesses: recesses,
-        transparency: transparency,
-        gloss: gloss,
-        role: role,
-        part: part,
-        normals: normals,
-        mountAt: mountAt,
-        mountNormal: mountNormal,
-        glassFaces: faces,
-      );
+  Facet throughFaces(int faces) => _with(glassFaces: faces);
 
   /// The same face, made of [surface]: the same corners and colour.
-  Facet madeOf(Surface surface) => Facet(
-        corners: corners,
-        elementId: elementId,
-        colour: colour,
-        surface: surface,
-        isSide: isSide,
-        recesses: recesses,
-        transparency: surface.transmission,
-        gloss: 1 - surface.roughness,
-        role: role,
-        part: part,
-        normals: normals,
-        mountAt: mountAt,
-        mountNormal: mountNormal,
-        glassFaces: glassFaces,
-      );
+  Facet madeOf(Surface surface) => _with(surface: surface);
+
+  /// The same face, seen upside down in a floor at [level]. What was out of
+  /// it still is, though its corners now run the other way round.
+  Facet mirroredIn(double level) => Facet(
+    corners: [for (final c in corners) Vec3(c.x, 2 * level - c.y, c.z)],
+    elementId: elementId,
+    colour: colour,
+    surface: surface,
+    isSide: isSide,
+    transparency: transparency,
+    gloss: gloss,
+    role: role,
+    part: part,
+    glassFaces: glassFaces,
+    facing: -facing,
+  );
+
+  /// The same face, with its outside known: see [facing].
+  Facet facingOut(int facing) => _with(facing: facing);
 
   Vec3 get centre {
     var sum = Vec3.zero;
@@ -244,27 +239,32 @@ class Mesh {
   bool get isEmpty => facets.isEmpty;
 
   /// The middle of the model, to turn the view about.
-  Vec3 get centre {
-    if (facets.isEmpty) return Vec3.zero;
-    var minX = double.infinity, maxX = -double.infinity;
-    var minY = double.infinity, maxY = -double.infinity;
-    var minZ = double.infinity, maxZ = -double.infinity;
-    for (final facet in facets) {
-      for (final c in facet.corners) {
-        minX = math.min(minX, c.x);
-        maxX = math.max(maxX, c.x);
-        minY = math.min(minY, c.y);
-        maxY = math.max(maxY, c.y);
-        minZ = math.min(minZ, c.z);
-        maxZ = math.max(maxZ, c.z);
-      }
-    }
-    return Vec3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
-  }
+  Vec3 get centre => _extent.centre;
 
   /// How big the model is, corner to corner.
-  double get span {
-    if (facets.isEmpty) return 0;
+  double get span => _extent.span;
+
+  /// The least and the greatest corner of the box the model fills.
+  Vec3 get least => _extent.least;
+  Vec3 get greatest => _extent.greatest;
+
+  /// Worked out once for a mesh and kept while it is: a mesh is never
+  /// changed in place, and every view of it asks — the projection, the
+  /// framing, the floor and the figures — for every frame.
+  _Extent get _extent => _extents[this] ??= _Extent.of(facets);
+  static final Expando<_Extent> _extents = Expando();
+}
+
+class _Extent {
+  final Vec3 least, greatest, centre;
+  final double span;
+
+  const _Extent(this.least, this.greatest, this.centre, this.span);
+
+  factory _Extent.of(List<Facet> facets) {
+    if (facets.isEmpty) {
+      return const _Extent(Vec3.zero, Vec3.zero, Vec3.zero, 0);
+    }
     var minX = double.infinity, maxX = -double.infinity;
     var minY = double.infinity, maxY = -double.infinity;
     var minZ = double.infinity, maxZ = -double.infinity;
@@ -279,6 +279,11 @@ class Mesh {
       }
     }
     final w = maxX - minX, h = maxY - minY, d = maxZ - minZ;
-    return math.sqrt(w * w + h * h + d * d);
+    return _Extent(
+      Vec3(minX, minY, minZ),
+      Vec3(maxX, maxY, maxZ),
+      Vec3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2),
+      math.sqrt(w * w + h * h + d * d),
+    );
   }
 }

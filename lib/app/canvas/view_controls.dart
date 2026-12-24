@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import 'floating_bar.dart';
 
 /// Closer, further, the whole thing, and — where a view has one — the view
 /// it was first shown from: the same four buttons, in the same place, on the
@@ -54,32 +55,27 @@ class ViewControls extends StatelessWidget {
           color: colour,
           visualDensity: VisualDensity.compact,
         );
-    return Material(
-      color: context.palette.surface,
-      elevation: 1,
-      borderRadius: BorderRadius.circular(10),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 2),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            button(inKey, Icons.add, context.l10n.vcZoomIn, onIn),
-            button(outKey, Icons.remove, context.l10n.vcZoomOut, onOut),
+    return FloatingBar(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          button(inKey, Icons.add, context.l10n.vcZoomIn, onIn),
+          button(outKey, Icons.remove, context.l10n.vcZoomOut, onOut),
+          button(
+            fitKey,
+            Icons.fit_screen_outlined,
+            fitTooltip ?? context.l10n.vcFit,
+            onFit,
+          ),
+          if (onReset case final reset?)
             button(
-              fitKey,
-              Icons.fit_screen_outlined,
-              fitTooltip ?? context.l10n.vcFit,
-              onFit,
+              resetKey,
+              Icons.restart_alt_rounded,
+              context.l10n.vcReset,
+              reset,
             ),
-            if (onReset case final reset?)
-              button(
-                resetKey,
-                Icons.restart_alt_rounded,
-                context.l10n.vcReset,
-                reset,
-              ),
-          ],
-        ),
+        ],
       ),
     );
   }

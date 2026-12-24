@@ -201,6 +201,7 @@ abstract final class MeshBuilder {
         end(e + 1);
         continue;
       }
+      final from = out.length;
       for (var k = 0; k < m; k++) {
         final p = section[k], q = section[(k + 1) % m];
         _quad(out, [
@@ -210,7 +211,49 @@ abstract final class MeshBuilder {
           at(e, q),
         ], elementId, finish, role);
       }
+      _windingOut(out, from);
     }
+  }
+
+  /// Marks every face added since [from] — one solid, its faces all listed
+  /// the same way round — with which side of it is out (`Facet.facing`):
+  /// the sign of the volume they close, about their own middle.
+  static void _windingOut(List<Facet> out, int from) {
+    final middle = _middleOf(out, from);
+    var volume = 0.0;
+    for (var i = from; i < out.length; i++) {
+      final c = out[i].corners;
+      for (var k = 1; k + 1 < c.length; k++) {
+        volume += (c[0] - middle).dot((c[k] - c[0]).cross(c[k + 1] - c[0]));
+      }
+    }
+    if (volume == 0) return;
+    final facing = volume > 0 ? 1 : -1;
+    for (var i = from; i < out.length; i++) {
+      out[i] = out[i].facingOut(facing);
+    }
+  }
+
+  /// The same for a solid with no hollow in it, whichever way round each of
+  /// its faces is listed: out is away from its middle.
+  static void _convexOut(List<Facet> out, int from) {
+    final middle = _middleOf(out, from);
+    for (var i = from; i < out.length; i++) {
+      final away = out[i].normal.dot(out[i].centre - middle);
+      if (away != 0) out[i] = out[i].facingOut(away > 0 ? 1 : -1);
+    }
+  }
+
+  static Vec3 _middleOf(List<Facet> out, int from) {
+    var sum = Vec3.zero;
+    var n = 0;
+    for (var i = from; i < out.length; i++) {
+      for (final c in out[i].corners) {
+        sum = sum + c;
+        n++;
+      }
+    }
+    return n == 0 ? sum : sum * (1 / n);
   }
 
 
@@ -267,6 +310,7 @@ abstract final class MeshBuilder {
       return;
     }
 
+    final from = out.length;
     final eased = frontZ - arris;
     final back = frontZ - thickness;
     Vec3 at(Vec2 p, double z) => place(_at(p, z));
@@ -296,6 +340,7 @@ abstract final class MeshBuilder {
         ], elementId, finish, FacetRole.bar, side: true);
       }
     }
+    _convexOut(out, from);
   }
 
   /// A section that does not open: either the pane that fills it, or — when
@@ -573,6 +618,7 @@ abstract final class MeshBuilder {
       return;
     }
 
+    final from = out.length;
     final backZ = frontZ - thickness;
     Vec3 at(Vec2 p, double z) => place(_at(p, z));
     final c = shape.corners, f = face.corners;
@@ -596,6 +642,7 @@ abstract final class MeshBuilder {
           at(f[j], backZ), at(f[i], backZ)], elementId, finish,
           FacetRole.panel);
     }
+    _convexOut(out, from);
   }
 
   /// How far what stands round [fill] stands proud of its face at [front],
@@ -1014,6 +1061,7 @@ abstract final class MeshBuilder {
     List<double> recesses = const [],
   }) {
     if (shape.isEmpty) return;
+    final from = out.length;
     final backZ = frontZ - thickness;
     final n = shape.corners.length;
 
@@ -1047,6 +1095,7 @@ abstract final class MeshBuilder {
         place(_at(shape.corners[i], frontZ)),
       ], elementId, finish, role, side: true);
     }
+    _windingOut(out, from);
   }
 
   static void _quad(
@@ -1060,6 +1109,19 @@ abstract final class MeshBuilder {
     List<Vec3> normals = const [],
   }) {
     if (corners.length < 3) return;
+    // One facet of something round carries the way its surface faces, which
+    // is out of it whichever way round its corners are listed.
+    var facing = 0;
+    if (normals.isNotEmpty) {
+      var surface = Vec3.zero;
+      for (final n in normals) {
+        surface = surface + n;
+      }
+      final out = (corners[1] - corners[0])
+          .cross(corners[2] - corners[0])
+          .dot(surface);
+      facing = out > 0 ? 1 : (out < 0 ? -1 : 0);
+    }
     // The user's colour and the material it is, as they are: how the face
     // is lit is worked out by the renderer from the material, once.
     out.add(Facet(
@@ -1073,6 +1135,7 @@ abstract final class MeshBuilder {
       transparency: finish.material.transparency,
       gloss: finish.material.gloss,
       role: role,
+      facing: facing,
     ));
   }
 
@@ -1690,6 +1753,7 @@ abstract final class MeshBuilder {
     }
 
     Vec3 at(Vec2 p, double h) => Vec3(p.x, p.y, h);
+    final from = out.length;
 
     // The top, flat.
     _quad(out, [for (final p in top.corners) put(at(p, crown))], id, finish,
@@ -1742,6 +1806,7 @@ abstract final class MeshBuilder {
         ],
       );
     }
+    _convexOut(out, from);
   }
 }
 

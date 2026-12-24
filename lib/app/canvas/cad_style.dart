@@ -2,66 +2,44 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../domain/dimensions/dimension_chain.dart';
+
 /// The conventions a technical drawing is drawn to.
 ///
 /// Line weight carries meaning on a drawing: the heaviest line is what the
 /// section is cut through, the lightest is annotation. Keeping them in one
 /// place is what stops a drawing turning into a picture.
 abstract final class Cad {
-  /// Paper: white, very slightly warm, as drawing film is.
-  static const Color sheet = Color(0xFFFDFDFC);
-  static const Color border = Color(0xFFCDD0D2);
-
-  /// The drawing itself, in graphite inks — neutral, so a drawing reads as
-  /// a drawing and not as part of the application round it. Weight carries
-  /// the rank of a line first; the ink only steps it down with the weight.
-  static const Color heavy = Color(0xFF121416);
-  static const Color medium = Color(0xFF2F3337);
-  static const Color light = Color(0xFF6A6E72);
-
-  /// Annotation: one restrained ink for everything that measures, a dark
-  /// slate blue — the colour a dimension layer is kept in, clear of the
-  /// geometry without competing with it.
-  static const Color dimension = Color(0xFF2E4D6E);
-  static const Color hidden = Color(0xFF8C9196);
-
-  /// Materials, as a drawing shows them rather than as they look.
-  static const Color glass = Color(0xFFE9F1F4);
-  static const Color glassLine = Color(0xFF9FB9C2);
-  static const Color hatch = Color(0xFF9EA3A7);
-
-  /// The structure — the frame, a sash, a mullion or a transom — laid in a
-  /// flat light grey, the tone a drawing gives what holds everything else,
-  /// so the members read as one thing and apart from what fills them.
-  static const Color structure = Color(0xFFE5E7E8);
-
-  /// The squared paper under the drawing: there to measure by, far quieter
-  /// than any line of the drawing on it.
-  static const Color grid = Color(0xFFF0F1F2);
-  static const Color gridStrong = Color(0xFFE4E6E7);
-
-  static const Color selection = Color(0xFFB8860B);
-  static const Color grip = Color(0xFF013E37);
-  static const Color snap = Color(0xFF0E7C6B);
-
-  /// The colours above, together: the drawing on paper.
+  /// The drawing on a light sheet.
+  ///
+  /// One family of cool slates for the drawing itself, stepping down with
+  /// the weight, on a sheet a shade off white; pale tones for what the
+  /// parts are; and the only full colours on it are the ones that say what
+  /// a figure measures ([CadColours.measuring]).
   static const CadColours paper = CadColours(
-    sheet: sheet,
-    border: border,
-    heavy: heavy,
-    medium: medium,
-    light: light,
-    dimension: dimension,
-    hidden: hidden,
-    glass: glass,
-    glassLine: glassLine,
-    hatch: hatch,
-    structure: structure,
-    grid: grid,
-    gridStrong: gridStrong,
-    selection: selection,
-    grip: grip,
-    snap: snap,
+    sheet: Color(0xFFF9FAFC),
+    border: Color(0xFFCBD5E1),
+    heavy: Color(0xFF1B2433),
+    medium: Color(0xFF3B485B),
+    light: Color(0xFF6B788B),
+    dimension: Color(0xFFBE185D),
+    hidden: Color(0xFF8A96A8),
+    glass: Color(0xFFDCEEF9),
+    glassLine: Color(0xFF8DB4CC),
+    shine: Color(0x8CFFFFFF),
+    hatch: Color(0xFFA89C88),
+    panel: Color(0xFFF1ECE3),
+    structure: Color(0xFFDDE4EC),
+    grid: Color(0xFFE1E6EC),
+    gridStrong: Color(0xFFD5DBE4),
+    selection: Color(0xFFC9861A),
+    grip: Color(0xFF2563EB),
+    snap: Color(0xFF0D9488),
+    overall: Color(0xFF2563EB),
+    opening: Color(0xFF7C3AED),
+    division: Color(0xFF0F766E),
+    daylight: Color(0xFF52607A),
+    unknown: Color(0xFFB45309),
   );
 
   /// The same drawing on a dark sheet, for the dark appearance.
@@ -69,26 +47,31 @@ abstract final class Cad {
   /// Every colour keeps its meaning and its rank: the heaviest line is
   /// still the one that stands out most and annotation still the one that
   /// stands out least, now light on dark rather than dark on light. Each is
-  /// chosen to be read against [CadColours.sheet] rather than inverted, so
-  /// nothing that carried meaning on paper fades into the sheet here — the
-  /// faintest line on the drawing, the hatch, is still well clear of it.
+  /// chosen to be read against [CadColours.sheet] rather than inverted.
   static const CadColours night = CadColours(
-    sheet: Color(0xFF16181A),
-    border: Color(0xFF383C40),
-    heavy: Color(0xFFECEEF0),
-    medium: Color(0xFFC6CACE),
-    light: Color(0xFF979DA2),
-    dimension: Color(0xFF9DBEDF),
-    hidden: Color(0xFF80868B),
-    glass: Color(0xFF1D2C31),
-    glassLine: Color(0xFF6E97A4),
-    hatch: Color(0xFF72767A),
-    structure: Color(0xFF2B2E30),
-    grid: Color(0xFF1C1F21),
-    gridStrong: Color(0xFF25292C),
+    sheet: Color(0xFF12161D),
+    border: Color(0xFF334155),
+    heavy: Color(0xFFE8EDF4),
+    medium: Color(0xFFBAC5D3),
+    light: Color(0xFF8E9BAD),
+    dimension: Color(0xFFF472B6),
+    hidden: Color(0xFF7A879A),
+    glass: Color(0xFF17303F),
+    glassLine: Color(0xFF6FA3BF),
+    shine: Color(0x1FFFFFFF),
+    hatch: Color(0xFF7B7163),
+    panel: Color(0xFF2D2822),
+    structure: Color(0xFF2C3542),
+    grid: Color(0xFF232A35),
+    gridStrong: Color(0xFF323C4A),
     selection: Color(0xFFE8B84A),
-    grip: Color(0xFF7FD3C2),
+    grip: Color(0xFF7CB0FF),
     snap: Color(0xFF4FD0B3),
+    overall: Color(0xFF7CB0FF),
+    opening: Color(0xFFB79CFF),
+    division: Color(0xFF4FD0B3),
+    daylight: Color(0xFFA3B1C6),
+    unknown: Color(0xFFFBBF24),
   );
 
   /// Line weights in pixels, at any zoom: a drawing's line weights do not
@@ -123,7 +106,7 @@ abstract final class Cad {
 
   /// How far the first row of dimensions sits outside the drawing, and the
   /// step out to each row after it, in pixels.
-  static const double dimensionGap = 46;
+  static const double dimensionGap = 54;
   static const double dimensionStep = 34;
 
   /// The gap between the geometry and the start of its witness line, so the
@@ -164,7 +147,7 @@ abstract final class Cad {
 
   static TextPainter label(
     String text, {
-    Color colour = heavy,
+    Color colour = const Color(0xFF1B2433),
     double size = textSize,
     FontWeight weight = FontWeight.w500,
     double spacing = 0.2,
@@ -186,6 +169,43 @@ abstract final class Cad {
     ),
     textDirection: TextDirection.ltr,
   )..layout();
+
+  /// The room round a figure inside its pill, either side and above and
+  /// below.
+  static const Size pillPadding = Size(7, 3.5);
+
+  /// A figure in a pill of [colour], centred on [at]: white on the colour of
+  /// what it measures on a light sheet, dark on it on a dark one. [turned]
+  /// reads it up the page.
+  static void pill(
+    Canvas canvas,
+    String text,
+    Offset at, {
+    required Color colour,
+    required CadColours ink,
+    bool turned = false,
+  }) {
+    final words = label(
+      text,
+      colour: ink.isDark ? ink.sheet : const Color(0xFFFFFFFF),
+      weight: FontWeight.w700,
+    );
+    final box = Rect.fromCenter(
+      center: Offset.zero,
+      width: words.width + 2 * pillPadding.width,
+      height: words.height + 2 * pillPadding.height,
+    );
+    canvas
+      ..save()
+      ..translate(at.dx, at.dy);
+    if (turned) canvas.rotate(-math.pi / 2);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(box, const Radius.circular(6)),
+      fill(colour),
+    );
+    words.paint(canvas, Offset(-words.width / 2, -words.height / 2));
+    canvas.restore();
+  }
 
   /// [text] written centred on [at], over whatever is under it, with a thin
   /// rim of the [paper] round every letter rather than a box — the text mask
@@ -253,7 +273,7 @@ class CadColours {
   final Color medium;
   final Color light;
 
-  /// Annotation.
+  /// A measurement the user drew themselves.
   final Color dimension;
   final Color hidden;
 
@@ -261,6 +281,13 @@ class CadColours {
   final Color glass;
   final Color glassLine;
   final Color hatch;
+
+  /// The light lying across a pane.
+  final Color shine;
+
+  /// The flat tone of a solid infill, and [hatch] the line set in from its
+  /// edge.
+  final Color panel;
 
   /// The flat tone of the frame, the sashes and the bars.
   final Color structure;
@@ -271,6 +298,23 @@ class CadColours {
   final Color selection;
   final Color grip;
   final Color snap;
+
+  /// What each kind of figure measures, in its own ink: the whole and a
+  /// side of it, an opening, what is inside one, a main division — and a
+  /// size nobody has given yet.
+  final Color overall;
+  final Color opening;
+  final Color division;
+  final Color daylight;
+  final Color unknown;
+
+  /// The ink a figure measuring [of] is in.
+  Color measuring(ChainRunOf of) => switch (of) {
+    ChainRunOf.overall || ChainRunOf.side => overall,
+    ChainRunOf.opening => opening,
+    ChainRunOf.division => division,
+    ChainRunOf.daylight => daylight,
+  };
 
   const CadColours({
     required this.sheet,
@@ -283,12 +327,19 @@ class CadColours {
     required this.glass,
     required this.glassLine,
     required this.hatch,
+    required this.shine,
+    required this.panel,
     required this.structure,
     required this.grid,
     required this.gridStrong,
     required this.selection,
     required this.grip,
     required this.snap,
+    required this.overall,
+    required this.opening,
+    required this.division,
+    required this.daylight,
+    required this.unknown,
   });
 
   /// Whether this is a dark sheet.

@@ -120,7 +120,14 @@ class Environment {
   final double stripEdge;
   final double stripRadiance;
 
-  const Environment({
+  /// How far the strips lean over, in degrees round for the whole way up:
+  /// the soft boxes are tilted on their stands, so the sheen they lay on a
+  /// pane runs across it at a slant — which is how glass is drawn, and how
+  /// it is photographed, because a slanting streak cannot be taken for an
+  /// edge of the frame.
+  final double stripLean;
+
+  Environment({
     required this.light,
     required this.sky,
     required this.horizon,
@@ -136,6 +143,7 @@ class Environment {
     this.stripHalfWidth = 0.4,
     this.stripEdge = 2.6,
     this.stripRadiance = 1.7,
+    this.stripLean = 34,
   });
 
   /// Over the viewer's left shoulder, where a window is usually
@@ -152,7 +160,7 @@ class Environment {
     fill: const Vec3(0.55, 0.3, 0.8).normalised,
     sky: Rgb.of(0xFF94B4CF),
     horizon: Rgb.of(0xFFF1F4F4),
-    ground: Rgb.of(0xFF747474),
+    ground: Rgb.of(0xFF8E8E8E),
   );
 
   /// What is seen looking along [direction]: sky above the horizon, ground
@@ -218,7 +226,8 @@ class Environment {
   /// horizon, still carries one.
   double stripAt(Vec3 d, double up, {double blur = 0}) {
     if (up < -0.6 || up > 0.85) return 0;
-    final round = (math.atan2(d.x, d.z) * 180 / math.pi).abs();
+    final round =
+        (math.atan2(d.x, d.z) * 180 / math.pi).abs() + (up + 0.17) * stripLean;
     final edge = stripEdge + blur;
     var seen = 0.0;
     for (final at in stripsAt) {
@@ -233,7 +242,7 @@ class Environment {
 
   /// The average of all of it: what a rough surface reflects, since it
   /// blurs every direction together.
-  Rgb get diffuse => sky * 0.4 + horizon * 0.35 + ground * 0.25;
+  late final Rgb diffuse = sky * 0.4 + horizon * 0.35 + ground * 0.25;
 
   /// The studio on the camera's side, as a metal sees it mirrored.
   ///
@@ -263,10 +272,8 @@ class Environment {
 
   /// The tightest a highlight of the key light can be, as a Blinn-Phong
   /// exponent: its lobe is at least as wide as the light is.
-  double get sharpestHighlight {
-    final half = math.cos(keySize / 4);
-    return math.log(0.5) / math.log(half);
-  }
+  late final double sharpestHighlight =
+      math.log(0.5) / math.log(math.cos(keySize / 4));
 }
 
 /// How a point of a face set [depth] below what stands beside it, [away]
@@ -398,8 +405,9 @@ abstract final class Shading {
     // reach held down by its roughness: a polished surface mirrors at a
     // glancing angle, a rubber one does not.
     final f0 = surface.reflectivity;
+    final glance = 1 - facingView, twice = glance * glance;
     final fresnel =
-        f0 + (math.max(1 - rough, f0) - f0) * math.pow(1 - facingView, 5);
+        f0 + (math.max(1 - rough, f0) - f0) * twice * twice * glance;
 
     // What the surface reflects: the environment in the mirror direction —
     // the sky at its own brightness, as glass and metal see it — blurred
@@ -414,12 +422,14 @@ abstract final class Shading {
     final half = (light + view).normalised;
     // A highlight is the key light seen in the surface, so it is never
     // tighter than the light is wide: soft, as a soft box makes it.
-    final shininess = (2 / math.pow(rough, 4) - 2).clamp(
+    final shininess = (2 / (rough * rough * rough * rough) - 2).clamp(
       2.0,
       environment.sharpestHighlight,
     );
-    final highlight =
-        math.pow(math.max(0.0, n.dot(half)), shininess) * (1 - rough);
+    final towardsHalf = math.max(0.0, n.dot(half));
+    final highlight = towardsHalf <= 0.2
+        ? 0.0
+        : math.exp(math.log(towardsHalf) * shininess) * (1 - rough);
 
     // A metal reflects in its own colour; anything else in white.
     final metal = surface.metallic;
@@ -430,10 +440,10 @@ abstract final class Shading {
         surface,
         base,
         lit,
-        fresnel.toDouble(),
+        fresnel,
         environment.radianceToward(mirror, skyward),
         environment.diffuse,
-        highlight.toDouble(),
+        highlight,
         side,
         glassFaces,
       );
@@ -468,7 +478,7 @@ abstract final class Shading {
     // Multiplying the colour by the whole figure again, as it once did,
     // counted the colour twice and turned a grey handle near black.
     final polish = 0.35 + 0.65 * surface.reflectivity;
-    final reflects = fresnel.toDouble() * (1 - metal) + metal * polish;
+    final reflects = fresnel * (1 - metal) + metal * polish;
     final diffuse = base * (lit * (1 - metal * 0.85));
     final reflection = mirrored.tinting(tint) * (reflects * open);
     final shine = tint * (highlight * polish);
