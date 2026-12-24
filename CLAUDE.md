@@ -8191,6 +8191,47 @@ reached through Factory defaults; the appearance button is a sun on a
 light screen; `toSummary` opens **Price details**, and `cardButton`
 scrolls from the top; and an empty history is a heading, not a sentence.
 
+### Counted by: each factory's own way
+
+The user's words: *PVC and aluminium are counted a different way from the
+panel, and maybe both of them are in one design; another factory may count
+both the same, some other factory not.* So how a part is counted is the
+factory's choice, in the price list, and the measuring stays the
+application's.
+
+- **`PricedPart` × `CountedBy`** (`lib/domain/pricing/counted_by.dart`): the
+  whole product, frame and lines, opening profile, panel, glass, hardware,
+  sliding, labour — each by the metre, the square metre, the piece, one set
+  an opening, once a design, by its own rates, or *included in another
+  price*. `PricedPart.ways` is the only list of what a part can be counted
+  by; `usual` is how every list counted before and counts until told.
+- **A rate belongs to a way of counting.** 7 a metre is never 7 a square
+  metre. The usual way's rates are the list's own fields; every other way's
+  are `PriceList.ratesBy`, under `RateIds.by(id, way)`
+  (`panel.white@metre`), empty until written and kept when the way is
+  changed. Empty is no price, and the design says which and how it is
+  counted.
+- **The keys are written only where something is counted another way**, so an
+  untouched list is the same JSON and every price kept against it stays
+  current. No schema bump.
+- **What each counts, from the canonical geometry** (`PricingTakeoff`): the
+  whole product and the frame by area are the outline's own area; an opening
+  its region's; panel and glass by the metre are the metres round them as
+  cut; the piece is a side of the frame, a line, an opening, a pane. Two
+  profiles in one design share the area by their lengths, and the shares add
+  up to it exactly; once a design is the profile most of the border is in.
+- **A colour is still added by itself**, its percentage off what its profile
+  — or the whole product — costs.
+- **Included is said, never *not used***: `PriceResult.included`, kept with
+  the price. A list where everything is included in nothing charges nothing,
+  and is refused (`PriceList.chargesNothing`).
+- **`CountingStyle`** is the five ready ways the editor offers first
+  (`FactoryCountingCard`, folded to one line at the head of Factory prices);
+  a style sets the ways and never a rate.
+
+`test/domain/counted_by_test.dart` and
+`test/app/counted_by_on_screen_test.dart` hold it.
+
 ## Accounts, access and approvals (Phase 36)
 
 The brief: *secure sign-in and sign-up, owner and labour accounts, design

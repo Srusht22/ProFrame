@@ -1641,6 +1641,150 @@ abstract interface class Words {
   /// Approval refused
   String get requestAlreadyDecided;
 
+  /// A way of counting a part of the price.
+  String get cbMetre;
+
+  /// A way of counting a part of the price.
+  String get cbSquareMetre;
+
+  /// A way of counting a part of the price.
+  String get cbPiece;
+
+  /// A way of counting hardware.
+  String get cbOpening;
+
+  /// A way of counting a part of the price.
+  String get cbDesign;
+
+  /// Sliding track and rollers, or labour, charged by its own prices.
+  String get cbOwn;
+
+  /// A part of the price not charged by itself.
+  String get cbIncluded;
+
+  /// No price for the whole door or window is charged.
+  String get cbNotUsed;
+
+  /// A part of the price: one price with everything in it.
+  String get cpWhole;
+
+  /// A part of the price: the border and internal lines.
+  String get cpBorder;
+
+  /// A part of the price.
+  String get cpOpening;
+
+  /// A part of the price.
+  String get cpPanel;
+
+  /// A part of the price.
+  String get cpGlass;
+
+  /// A part of the price: the hardware.
+  String get cpHardware;
+
+  /// A part of the price.
+  String get cpSliding;
+
+  /// A part of the price.
+  String get cpLabour;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutWholeArea;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutWholeDesign;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutBorderArea;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutBorderPiece;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutBorderDesign;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutOpeningArea;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutOpeningPiece;
+
+  /// Factory prices: what this price counts, for panel and glass.
+  String get cbAboutRound;
+
+  /// Factory prices: what this price counts, for panel and glass.
+  String get cbAboutPieces;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutDesign;
+
+  /// Factory prices: what this price counts.
+  String get cbAboutSet;
+
+  /// Price field: one price for all the panel, glass or hardware.
+  String get cbAll;
+
+  /// Price of a whole product: the category and what its frame is made of.
+  String cbInWhole(String product, String profile);
+
+  /// A ready way of counting prices.
+  String get csParts;
+
+  /// What a ready way of counting does.
+  String get csPartsAbout;
+
+  /// A ready way of counting prices.
+  String get csArea;
+
+  /// What a ready way of counting does.
+  String get csAreaAbout;
+
+  /// A ready way of counting prices.
+  String get csMetre;
+
+  /// What a ready way of counting does.
+  String get csMetreAbout;
+
+  /// A ready way of counting prices.
+  String get csWholeArea;
+
+  /// What a ready way of counting does.
+  String get csWholeAreaAbout;
+
+  /// A ready way of counting prices.
+  String get csWholeEach;
+
+  /// What a ready way of counting does.
+  String get csWholeEachAbout;
+
+  /// Price line: the border and lines together.
+  String lineProfileAll(String what);
+
+  /// Price line: one price for all the panel.
+  String get linePanelAll;
+
+  /// Price line: one price for all the glass.
+  String get lineGlassAll;
+
+  /// Price line: one price for all the hardware.
+  String get lineHardwareAll;
+
+  /// Price line: hardware by the opening.
+  String get lineHardwareSet;
+
+  /// Part of a price breakdown.
+  String get groupWhole;
+
+  /// What the price list has no price for, and how it is counted.
+  String missCounted(String what, String way);
+
+  /// Why nothing can be priced.
+  String get engineNoCharge;
+
+  /// Glass is part of another price.
+  String get glassIncluded;
+
 }
 
 /// The domain in English.
@@ -3822,5 +3966,197 @@ class EnglishWords implements Words {
   @override
   String get requestAlreadyDecided =>
       'This request has already been decided.';
+
+  @override
+  String get cbMetre =>
+      'By metre';
+
+  @override
+  String get cbSquareMetre =>
+      'By square metre';
+
+  @override
+  String get cbPiece =>
+      'By piece';
+
+  @override
+  String get cbOpening =>
+      'One set for each opening';
+
+  @override
+  String get cbDesign =>
+      'One fixed price for a design';
+
+  @override
+  String get cbOwn =>
+      'By its own prices';
+
+  @override
+  String get cbIncluded =>
+      'Included in another price';
+
+  @override
+  String get cbNotUsed =>
+      'Not used';
+
+  @override
+  String get cpWhole =>
+      'The whole door or window';
+
+  @override
+  String get cpBorder =>
+      'Frame and lines';
+
+  @override
+  String get cpOpening =>
+      'Opening profile';
+
+  @override
+  String get cpPanel =>
+      'Panel';
+
+  @override
+  String get cpGlass =>
+      'Glass';
+
+  @override
+  String get cpHardware =>
+      'Handles, hinges and locks';
+
+  @override
+  String get cpSliding =>
+      'Sliding track and rollers';
+
+  @override
+  String get cpLabour =>
+      'Labour';
+
+  @override
+  String get cbAboutWholeArea =>
+      'One square metre of the whole door or window, measured on the outside of the frame, with everything in it.';
+
+  @override
+  String get cbAboutWholeDesign =>
+      'One door or window with everything in it, whatever its size.';
+
+  @override
+  String get cbAboutBorderArea =>
+      'One square metre of the whole design, measured on the outside of the frame. If a design has two kinds of profile, its area is shared between them by their lengths.';
+
+  @override
+  String get cbAboutBorderPiece =>
+      'Each side of the frame and each line inside is one piece.';
+
+  @override
+  String get cbAboutBorderDesign =>
+      'One price for a design, by the profile most of its frame is made of.';
+
+  @override
+  String get cbAboutOpeningArea =>
+      'One square metre of each part that opens.';
+
+  @override
+  String get cbAboutOpeningPiece =>
+      'Each part that opens is one piece.';
+
+  @override
+  String get cbAboutRound =>
+      'The metres around each one, as it is cut.';
+
+  @override
+  String get cbAboutPieces =>
+      'Each one is one piece, whatever its size.';
+
+  @override
+  String get cbAboutDesign =>
+      'One price for a design that has it, however many there are.';
+
+  @override
+  String get cbAboutSet =>
+      'One price for each part that opens, for all of its handles, hinges and locks.';
+
+  @override
+  String get cbAll =>
+      'All of it';
+
+  @override
+  String cbInWhole(String product, String profile) =>
+      '$product — $profile';
+
+  @override
+  String get csParts =>
+      'Each part by its own measure';
+
+  @override
+  String get csPartsAbout =>
+      'PVC and aluminium by metre, panel and glass by square metre, handles by piece.';
+
+  @override
+  String get csArea =>
+      'Everything by square metre';
+
+  @override
+  String get csAreaAbout =>
+      'PVC, aluminium, panel and glass all by square metre. Handles by piece.';
+
+  @override
+  String get csMetre =>
+      'Everything by metre';
+
+  @override
+  String get csMetreAbout =>
+      'PVC, aluminium, panel and glass all by metre. Handles by piece.';
+
+  @override
+  String get csWholeArea =>
+      'One price for a square metre, all included';
+
+  @override
+  String get csWholeAreaAbout =>
+      'One price for each square metre of the whole door or window. Only a special colour, installation and extras are added.';
+
+  @override
+  String get csWholeEach =>
+      'One price for each door or window';
+
+  @override
+  String get csWholeEachAbout =>
+      'The same price whatever its size. Only a special colour, installation and extras are added.';
+
+  @override
+  String lineProfileAll(String what) =>
+      '$what — Frame and lines';
+
+  @override
+  String get linePanelAll =>
+      'All panels';
+
+  @override
+  String get lineGlassAll =>
+      'All glass';
+
+  @override
+  String get lineHardwareAll =>
+      'All handles, hinges and locks';
+
+  @override
+  String get lineHardwareSet =>
+      'Handles, hinges and locks, a set for each opening';
+
+  @override
+  String get groupWhole =>
+      'Whole door or window';
+
+  @override
+  String missCounted(String what, String way) =>
+      '$what ($way)';
+
+  @override
+  String get engineNoCharge =>
+      'The factory prices do not charge for anything. Choose how at least one part is counted.';
+
+  @override
+  String get glassIncluded =>
+      'Included';
 
 }

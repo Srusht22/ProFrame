@@ -14,6 +14,31 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.7.0 — 24 December 2026
+
+**Each factory counts its prices its own way.**
+
+- Factory defaults → Default prices has a new card at the top: **How this
+  factory counts**. Choose the ready way that is closest to yours:
+  each part by its own measure (as before), everything by square metre,
+  everything by metre, one price for a square metre with everything in it, or
+  one price for each door or window.
+- **Change each part** sets every part on its own: the frame and lines, the
+  opening profile, the panel, the glass, the handles, the sliding track and
+  the labour — by metre, by square metre, by piece, one fixed price, or
+  included in another price. They can be mixed in one design.
+- The app measures it all from the drawing. You only write the prices.
+- Each way keeps its own prices. A price for a metre never becomes a price
+  for a square metre, and if you change back the old prices are still there.
+- Until you choose another way, nothing changes: every price is what it was.
+  Old quotations stay as they were.
+- Repaired: in Kurdish, a price and its unit were in the wrong order in the
+  factory's prices, and two buttons did not fit on a small phone.
+
+If you go back to an older version after choosing another way, that version
+counts each part by its own measure, as it always did, and cannot open a
+quotation made with one price for the whole door or window.
+
 ## v1.6.0 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/f9b9a835ba5a79d830091aec48a7b608c187701e) (`f9b9a83`)

@@ -1652,4 +1652,148 @@ class ArbWords implements Words {
   @override
   String get requestAlreadyDecided => l.requestAlreadyDecided;
 
+  @override
+  String get cbMetre => l.cbMetre;
+
+  @override
+  String get cbSquareMetre => l.cbSquareMetre;
+
+  @override
+  String get cbPiece => l.cbPiece;
+
+  @override
+  String get cbOpening => l.cbOpening;
+
+  @override
+  String get cbDesign => l.cbDesign;
+
+  @override
+  String get cbOwn => l.cbOwn;
+
+  @override
+  String get cbIncluded => l.cbIncluded;
+
+  @override
+  String get cbNotUsed => l.cbNotUsed;
+
+  @override
+  String get cpWhole => l.cpWhole;
+
+  @override
+  String get cpBorder => l.cpBorder;
+
+  @override
+  String get cpOpening => l.cpOpening;
+
+  @override
+  String get cpPanel => l.cpPanel;
+
+  @override
+  String get cpGlass => l.cpGlass;
+
+  @override
+  String get cpHardware => l.cpHardware;
+
+  @override
+  String get cpSliding => l.cpSliding;
+
+  @override
+  String get cpLabour => l.cpLabour;
+
+  @override
+  String get cbAboutWholeArea => l.cbAboutWholeArea;
+
+  @override
+  String get cbAboutWholeDesign => l.cbAboutWholeDesign;
+
+  @override
+  String get cbAboutBorderArea => l.cbAboutBorderArea;
+
+  @override
+  String get cbAboutBorderPiece => l.cbAboutBorderPiece;
+
+  @override
+  String get cbAboutBorderDesign => l.cbAboutBorderDesign;
+
+  @override
+  String get cbAboutOpeningArea => l.cbAboutOpeningArea;
+
+  @override
+  String get cbAboutOpeningPiece => l.cbAboutOpeningPiece;
+
+  @override
+  String get cbAboutRound => l.cbAboutRound;
+
+  @override
+  String get cbAboutPieces => l.cbAboutPieces;
+
+  @override
+  String get cbAboutDesign => l.cbAboutDesign;
+
+  @override
+  String get cbAboutSet => l.cbAboutSet;
+
+  @override
+  String get cbAll => l.cbAll;
+
+  @override
+  String cbInWhole(String product, String profile) => l.cbInWhole(product, profile);
+
+  @override
+  String get csParts => l.csParts;
+
+  @override
+  String get csPartsAbout => l.csPartsAbout;
+
+  @override
+  String get csArea => l.csArea;
+
+  @override
+  String get csAreaAbout => l.csAreaAbout;
+
+  @override
+  String get csMetre => l.csMetre;
+
+  @override
+  String get csMetreAbout => l.csMetreAbout;
+
+  @override
+  String get csWholeArea => l.csWholeArea;
+
+  @override
+  String get csWholeAreaAbout => l.csWholeAreaAbout;
+
+  @override
+  String get csWholeEach => l.csWholeEach;
+
+  @override
+  String get csWholeEachAbout => l.csWholeEachAbout;
+
+  @override
+  String lineProfileAll(String what) => l.lineProfileAll(what);
+
+  @override
+  String get linePanelAll => l.linePanelAll;
+
+  @override
+  String get lineGlassAll => l.lineGlassAll;
+
+  @override
+  String get lineHardwareAll => l.lineHardwareAll;
+
+  @override
+  String get lineHardwareSet => l.lineHardwareSet;
+
+  @override
+  String get groupWhole => l.groupWhole;
+
+  @override
+  String missCounted(String what, String way) => l.missCounted(what, way);
+
+  @override
+  String get engineNoCharge => l.engineNoCharge;
+
+  @override
+  String get glassIncluded => l.glassIncluded;
+
 }

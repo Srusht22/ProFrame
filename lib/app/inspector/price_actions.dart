@@ -5,6 +5,7 @@ import '../../domain/model/customer_discount.dart';
 import '../../domain/model/design.dart';
 import '../../domain/model/design_completion.dart';
 import '../../domain/model/materials.dart';
+import '../../domain/pricing/counted_by.dart';
 import '../../domain/pricing/design_price_state.dart';
 import '../../domain/pricing/design_pricing.dart';
 import '../../domain/pricing/extra_catalog.dart';
@@ -438,6 +439,8 @@ class _DesignPriceSheetState extends ConsumerState<DesignPriceSheet> {
             child: PricingOptions(
               design: design,
               factoryChargesGlass: list?.chargesGlass ?? true,
+              glassInAnotherPrice:
+                  list?.wayOf(PricedPart.glass) == CountedBy.included,
               onChange: !may(Capability.designsEdit) || _working
                   ? null
                   : (change) =>

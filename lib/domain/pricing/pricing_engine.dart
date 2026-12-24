@@ -3,6 +3,7 @@ import '../model/materials.dart';
 import '../text/line_name.dart';
 import '../text/names.dart';
 import '../text/words.dart';
+import 'counted_by.dart';
 import 'extra_charge.dart';
 import 'measurement.dart';
 import 'price_list.dart';
@@ -63,17 +64,15 @@ class PricingEngine {
   PriceResult price(Design design, PriceList list, {PricingChoices? choices}) {
     final said = choices ?? design.pricing;
     final category = categoryOf(design);
-    PriceResult unavailable(
-      PriceStatus status,
-      String Function(Words w) why,
-    ) => PriceResult.unavailable(
-      status,
-      why(const EnglishWords()),
-      currency: list.currency,
-      category: category,
-      priceListVersion: list.version,
-      say: why,
-    );
+    PriceResult unavailable(PriceStatus status, String Function(Words w) why) =>
+        PriceResult.unavailable(
+          status,
+          why(const EnglishWords()),
+          currency: list.currency,
+          category: category,
+          priceListVersion: list.version,
+          say: why,
+        );
 
     final strategy = design.isUnsupported ? null : strategies[category];
     if (strategy == null) {
@@ -89,22 +88,22 @@ class PricingEngine {
         (w) => w.engineNoCategory(design.kind.labelIn(w)),
       );
     }
+    if (list.chargesNothing) {
+      return unavailable(PriceStatus.notConfigured, (w) => w.engineNoCharge);
+    }
     // Nothing is priced that is not complete: the one answer every screen
     // reads, so the engine cannot price what a button says cannot be.
     final readiness = PriceReadiness.of(design);
     if (!readiness.isPriceCalculable) {
-      return unavailable(
-        switch (readiness.missing.first.kind) {
-          PriceRequirementKind.unsupportedCategory =>
-            PriceStatus.unsupportedCategory,
-          PriceRequirementKind.notRead => PriceStatus.notRead,
-          PriceRequirementKind.frame => PriceStatus.nothingToPrice,
-          PriceRequirementKind.geometry => PriceStatus.invalid,
-          PriceRequirementKind.sizes => PriceStatus.needsSizes,
-          _ => PriceStatus.incomplete,
-        },
-        readiness.messageIn,
-      );
+      return unavailable(switch (readiness.missing.first.kind) {
+        PriceRequirementKind.unsupportedCategory =>
+          PriceStatus.unsupportedCategory,
+        PriceRequirementKind.notRead => PriceStatus.notRead,
+        PriceRequirementKind.frame => PriceStatus.nothingToPrice,
+        PriceRequirementKind.geometry => PriceStatus.invalid,
+        PriceRequirementKind.sizes => PriceStatus.needsSizes,
+        _ => PriceStatus.incomplete,
+      }, readiness.messageIn);
     }
 
     // The profile's colour, by material and colour together: a colour that
@@ -113,10 +112,7 @@ class PricingEngine {
     // colour is charged, below, with everything else the list lacks.
     final chosen = ProfileSelection.of(design);
     if (chosen.colourIn(list) case final colour? when colour.needsSelection) {
-      return unavailable(
-        PriceStatus.incomplete,
-        (w) => colour.problemIn(w)!,
-      );
+      return unavailable(PriceStatus.incomplete, (w) => colour.problemIn(w)!);
     }
 
     final takeoff = PricingTakeoff.of(design);
@@ -125,12 +121,16 @@ class PricingEngine {
       profile: chosen,
       glassPriced: said.glassPriced && list.chargesGlass,
       categoryFor: said.categoryFor,
+      category: category,
     );
     strategy.price(takeoff, sheet);
 
-    // Labour, by the category's own rate.
+    // Labour, by the category's own rate — unless the factory counts it
+    // inside another price.
     final made = sheet.lines.fold<double>(0, (sum, l) => sum + l.amount);
-    final labour = rate.labour;
+    final labour = list.wayOf(PricedPart.labour) == CountedBy.included
+        ? const LabourRate()
+        : rate.labour;
     sheet
       ..addNamed(
         PriceGroup.labour,
@@ -197,6 +197,10 @@ class PricingEngine {
       measurements: takeoff.summary,
       glassPriced: said.glassPriced,
       glassCharging: list.chargesGlass,
+      included: {
+        for (final part in PricedPart.values)
+          if (list.wayOf(part) == CountedBy.included && takeoff.has(part)) part,
+      },
       profile: switch (chosen) {
         ProfileSelection(:final material?, :final colour?) && final p =>
           PricedProfile(
@@ -235,8 +239,12 @@ class PriceSheet {
   /// null where nobody said — see `ProfileAllocation`.
   final ProfileCategory? Function(String key) categoryFor;
 
+  /// The design's category, by name.
+  final String category;
+
   PriceSheet(
     this.list, {
+    this.category = '',
     this.profile = ProfileSelection.notChosen,
     this.glassPriced = false,
     this.categoryFor = _nobodySaid,
@@ -363,6 +371,11 @@ abstract class CategoryPricing {
 ///   metre as cut.
 /// - **Hardware**, every piece the design carries, counted.
 /// - **Other profile** — a sliding track — by the metre.
+///
+/// That is the usual way, and how every list counts until its factory says
+/// otherwise ([PriceList.countedBy], [PricedPart]): any part can be counted
+/// by another measure of the same geometry, at a rate of its own, or be
+/// inside another price; and the whole product can have one price.
 class FramedPricing extends CategoryPricing {
   const FramedPricing();
 
@@ -370,15 +383,28 @@ class FramedPricing extends CategoryPricing {
   void price(PricingTakeoff takeoff, PriceSheet sheet) {
     final list = sheet.list;
 
+    // How the factory counts each part. The measurements are the same
+    // whichever it is; only what a rate is multiplied by differs.
+    final wholeWay = list.wayOf(PricedPart.whole);
+    final borderWay = list.wayOf(PricedPart.borderLines);
+    final openingWay = list.wayOf(PricedPart.openingProfile);
+
     // Profile, by material and use; and by material and colour for what
     // the colour adds.
     // Lengths are added as the millimetres they are kept in, so every sum
     // is exact; a length becomes metres only where it is multiplied.
     // Border and lines by material, by category where the material is
     // sold by category, and by which of the two they are.
-    final normal = <(MaterialKind, ProfileCategory?, ProfilePart), Metres>{};
+    final normal =
+        <
+          (MaterialKind, ProfileCategory?, ProfilePart),
+          ({Metres metres, int pieces})
+        >{};
     final opening = <MaterialKind, Metres>{};
     final byColour = <(MaterialKind, int), ({Metres metres, double cost})>{};
+    // Which colours each profile is in, by length: how a price that is not
+    // by the metre is shared among them, for a colour's percentage.
+    final coloursOf = <_Profile, Map<int, Metres>>{};
     var track = Metres.zero;
     for (final run in takeoff.runs) {
       final metres = run.length;
@@ -393,10 +419,11 @@ class FramedPricing extends CategoryPricing {
         continue;
       }
       final isOpening = run.use == ProfileUse.opening;
-      final double rate;
+      // What a metre of it costs, where it is charged by the metre.
+      var rate = 0.0;
       if (isOpening) {
         opening[material] = (opening[material] ?? Metres.zero) + metres;
-        rate = profile.openingPerMetre;
+        if (openingWay == CountedBy.metre) rate = profile.openingPerMetre;
       } else {
         ProfileCategory? category;
         if (ProfileCategory.divides(material)) {
@@ -409,29 +436,33 @@ class FramedPricing extends CategoryPricing {
             sheet.unavailable(
               (w) => w.reqCategoryAll(
                 material.labelIn(w).toLowerCase(),
-                [
-                  for (final c in ProfileCategory.of(material)) c.labelIn(w),
-                ].reduce(w.joinOr),
+                [for (final c in ProfileCategory.of(material)) c.labelIn(w)]
+                    .reduce(w.joinOr),
               ),
             );
             continue;
           }
         }
-        final perMetre = profile.normalRateFor(category);
-        if (perMetre == null) {
-          sheet.missing(
-            (w) => w.missBorderLines(
-              category == null ? material.labelIn(w) : category.labelIn(w),
-            ),
-          );
-          continue;
+        if (borderWay == CountedBy.metre) {
+          final perMetre = profile.normalRateFor(category);
+          if (perMetre == null) {
+            sheet.missing(
+              (w) => w.missBorderLines(
+                category == null ? material.labelIn(w) : category.labelIn(w),
+              ),
+            );
+            continue;
+          }
+          rate = perMetre;
         }
-        rate = perMetre;
         final part = run.use == ProfileUse.border
             ? ProfilePart.border
             : ProfilePart.lines;
         final key = (material, category, part);
-        normal[key] = (normal[key] ?? Metres.zero) + metres;
+        final was = normal[key] ?? (metres: Metres.zero, pieces: 0);
+        normal[key] = (metres: was.metres + metres, pieces: was.pieces + 1);
+        final of = coloursOf[(material, category)] ??= {};
+        of[run.finish.colour] = (of[run.finish.colour] ?? Metres.zero) + metres;
       }
       final key = (material, run.finish.colour);
       final was = byColour[key] ?? (metres: Metres.zero, cost: 0.0);
@@ -449,29 +480,171 @@ class FramedPricing extends CategoryPricing {
         final c = (a.$2?.index ?? -1).compareTo(b.$2?.index ?? -1);
         return c != 0 ? c : a.$3.index.compareTo(b.$3.index);
       });
-    for (final key in keys) {
-      final (m, category, part) = key;
-      sheet.addNamed(
-        PriceGroup.normalProfile,
-        LineName('profile', [
-          category == null ? 'mat:${m.name}' : 'cat:${category.name}',
-          part.name,
+    // Every profile the frame and the lines are in, with its length.
+    final lengths = <_Profile, Metres>{};
+    for (final (m, category, part) in keys) {
+      final of = (m, category);
+      lengths[of] =
+          (lengths[of] ?? Metres.zero) + normal[(m, category, part)]!.metres;
+    }
+    // The one most of the frame's border is made of.
+    _Profile? main;
+    for (final (m, category, part) in keys) {
+      if (part != ProfilePart.border && main != null) continue;
+      final of = (m, category);
+      final best = main == null
+          ? null
+          : normal[(main.$1, main.$2, ProfilePart.border)]?.metres;
+      if (best == null ||
+          normal[(m, category, part)]!.metres.compareTo(best) > 0) {
+        main = of;
+      }
+    }
+    // [amount] of [of]'s price, put to the colours it is in.
+    void spread(_Profile of, double amount) {
+      final total = lengths[of]!.mm;
+      if (total <= 0) return;
+      for (final MapEntry(key: colour, value: metres)
+          in coloursOf[of]!.entries) {
+        final was = byColour[(of.$1, colour)]!;
+        byColour[(of.$1, colour)] = (
+          metres: was.metres,
+          cost: was.cost + amount * metres.mm / total,
+        );
+      }
+    }
+
+    // A figure for [of] counted [way]: the whole design's area, shared
+    // where it has more than one profile, or once for the design.
+    void charge(
+      PriceGroup group,
+      CountedBy way, {
+      required String Function(_Profile of) id,
+      required LineName Function(_Profile of) name,
+    }) {
+      final by = switch (way) {
+        CountedBy.squareMetre => _shared(takeoff.area, lengths),
+        _ => {?main: null},
+      };
+      for (final MapEntry(key: of, value: area) in by.entries) {
+        final rate = list.rateBy(id(of), way);
+        if (rate == null) {
+          sheet.missing(
+            (w) =>
+                w.missCounted(name(of).sayIn(w)!, way.labelIn(w).toLowerCase()),
+          );
+          continue;
+        }
+        final quantity = area?.value ?? 1;
+        sheet.addNamed(
+          group,
+          name(of),
+          quantity,
+          area == null ? PriceUnit.fixed : PriceUnit.squareMetre,
+          rate,
+        );
+        spread(of, quantity * rate);
+      }
+    }
+
+    if (wholeWay.charges) {
+      charge(
+        PriceGroup.whole,
+        wholeWay,
+        id: (of) => RateIds.whole(sheet.category, of.$1, of.$2),
+        name: (of) => LineName('whole', [
+          sheet.category,
+          LineName.profileArg(of.$1, of.$2),
         ]),
-        normal[key]!.value,
-        PriceUnit.metre,
-        list.profiles[m]!.normalRateFor(category)!,
-        part: part,
-        category: category,
       );
     }
-    for (final MapEntry(key: m, value: metres) in opening.entries) {
-      sheet.addNamed(
-        PriceGroup.openingProfile,
-        LineName('opening', [m.name]),
-        metres.value,
-        PriceUnit.metre,
-        list.profiles[m]!.openingPerMetre,
-      );
+    switch (borderWay) {
+      case CountedBy.metre || CountedBy.piece:
+        for (final key in keys) {
+          final (m, category, part) = key;
+          final used = normal[key]!;
+          final name = LineName('profile', [
+            LineName.profileArg(m, category),
+            part.name,
+          ]);
+          final byPiece = borderWay == CountedBy.piece;
+          final rate = byPiece
+              ? list.rateBy(RateIds.profile(m, category), borderWay)
+              : list.profiles[m]!.normalRateFor(category);
+          if (rate == null) {
+            sheet.missing(
+              (w) => w.missCounted(
+                LineName('profileAll', [
+                  LineName.profileArg(m, category),
+                ]).sayIn(w)!,
+                borderWay.labelIn(w).toLowerCase(),
+              ),
+            );
+            continue;
+          }
+          sheet.addNamed(
+            PriceGroup.normalProfile,
+            name,
+            byPiece ? used.pieces.toDouble() : used.metres.value,
+            byPiece ? PriceUnit.each : PriceUnit.metre,
+            rate,
+            part: part,
+            category: category,
+          );
+          if (byPiece) spread((m, category), used.pieces * rate);
+        }
+      case CountedBy.squareMetre || CountedBy.design:
+        charge(
+          PriceGroup.normalProfile,
+          borderWay,
+          id: (of) => RateIds.profile(of.$1, of.$2),
+          name: (of) =>
+              LineName('profileAll', [LineName.profileArg(of.$1, of.$2)]),
+        );
+      default:
+    }
+    if (openingWay == CountedBy.metre) {
+      for (final MapEntry(key: m, value: metres) in opening.entries) {
+        sheet.addNamed(
+          PriceGroup.openingProfile,
+          LineName('opening', [m.name]),
+          metres.value,
+          PriceUnit.metre,
+          list.profiles[m]!.openingPerMetre,
+        );
+      }
+    } else if (openingWay.charges) {
+      // Every leaf is made in the frame's own profile, so there is one.
+      for (final m in opening.keys) {
+        final rate = list.rateBy(RateIds.opening(m), openingWay);
+        final name = LineName('opening', [m.name]);
+        if (rate == null) {
+          sheet.missing(
+            (w) => w.missCounted(
+              name.sayIn(w)!,
+              openingWay.labelIn(w).toLowerCase(),
+            ),
+          );
+          continue;
+        }
+        final (quantity, unit) = switch (openingWay) {
+          CountedBy.squareMetre => (
+            takeoff.openings
+                .fold(SquareMetres.zero, (sum, o) => sum + o.area)
+                .value,
+            PriceUnit.squareMetre,
+          ),
+          CountedBy.piece => (
+            takeoff.openings.length.toDouble(),
+            PriceUnit.each,
+          ),
+          _ => (1.0, PriceUnit.fixed),
+        };
+        sheet.addNamed(PriceGroup.openingProfile, name, quantity, unit, rate);
+        final key = (m, takeoff.frameFinish.colour);
+        final was = byColour[key]!;
+        byColour[key] = (metres: was.metres, cost: was.cost + quantity * rate);
+      }
     }
     // Each colour is looked up by material and colour together, and what
     // it adds is charged once, on all the profile in it: so much a metre
@@ -507,20 +680,24 @@ class FramedPricing extends CategoryPricing {
           name: what,
         );
     }
-    sheet.addNamed(
-      PriceGroup.otherProfile,
-      const LineName('track'),
-      track.value,
-      PriceUnit.metre,
-      list.trackPerMetre,
-    );
+    if (list.wayOf(PricedPart.sliding).charges) {
+      sheet.addNamed(
+        PriceGroup.otherProfile,
+        const LineName('track'),
+        track.value,
+        PriceUnit.metre,
+        list.trackPerMetre,
+      );
+    }
 
     // Glass by look and panel by colour, each by its whole area. Glass the
     // solid builds as a sealed unit — two sheets and a cavity — is priced
     // at the sealed unit's own rate for its look, and a single sheet at the
     // glass rate: one is never priced as the other.
-    final glass = <LineName, ({SquareMetres area, double? rate})>{};
-    final panel = <LineName, ({SquareMetres area, double? rate})>{};
+    final glassWay = list.wayOf(PricedPart.glass);
+    final panelWay = list.wayOf(PricedPart.panel);
+    final glass = <LineName, _Infill>{};
+    final panel = <LineName, _Infill>{};
     for (final region in takeoff.regions) {
       // Glass is charged only where the user included it: the area is
       // still measured, and said, but not charged.
@@ -531,43 +708,78 @@ class FramedPricing extends CategoryPricing {
           look?.name ?? 'custom',
           if (region.sealed) 'sealed',
         ]);
-        final rate = switch ((region.sealed, look)) {
+        (glass[name] ??= _Infill(switch ((region.sealed, look)) {
+          _ when glassWay != CountedBy.squareMetre => list.rateBy(
+            RateIds.glass(look, sealed: region.sealed),
+            glassWay,
+          ),
           (true, null) => list.customSealedGlassPerM2,
           (true, final look?) => list.sealedGlassPerM2[look],
           (false, null) => list.customGlassPerM2,
           (false, final look?) => list.glassPerM2[look],
-        };
-        final was = glass[name]?.area ?? SquareMetres.zero;
-        glass[name] = (area: was + region.area, rate: rate);
+        })).add(region);
       } else if (region.isPanel) {
         final colour = PanelColour.of(region.finish);
         final name = LineName('panel', [colour?.name ?? 'custom']);
-        final rate = colour == null
-            ? list.customPanelPerM2
-            : list.panelPerM2[colour];
-        final was = panel[name]?.area ?? SquareMetres.zero;
-        panel[name] = (area: was + region.area, rate: rate);
+        (panel[name] ??= _Infill(
+          panelWay != CountedBy.squareMetre
+              ? list.rateBy(RateIds.panel(colour), panelWay)
+              : colour == null
+              ? list.customPanelPerM2
+              : list.panelPerM2[colour],
+        )).add(region);
       } else {
         sheet.missing(
           (w) => w.missInfill(region.finish.material.labelIn(w).toLowerCase()),
         );
       }
     }
-    for (final (group, by) in [
-      (PriceGroup.glass, glass),
-      (PriceGroup.panel, panel),
+    for (final (group, by, way, all, id) in [
+      (PriceGroup.glass, glass, glassWay, 'glassAll', RateIds.allGlass),
+      (PriceGroup.panel, panel, panelWay, 'panelAll', RateIds.allPanel),
     ]) {
+      if (by.isEmpty || !way.charges) continue;
+      if (way == CountedBy.design) {
+        _once(sheet, group, LineName(all), way, id, 1);
+        continue;
+      }
       for (final MapEntry(key: name, value: v) in by.entries) {
         final rate = v.rate;
         if (rate == null) {
-          sheet.missing((w) => name.sayIn(w)!.toLowerCase());
+          sheet.missing(
+            (w) => way == CountedBy.squareMetre
+                ? name.sayIn(w)!.toLowerCase()
+                : w.missCounted(
+                    name.sayIn(w)!.toLowerCase(),
+                    way.labelIn(w).toLowerCase(),
+                  ),
+          );
           continue;
         }
-        sheet.addNamed(group, name, v.area.value, PriceUnit.squareMetre, rate);
+        final (quantity, unit) = switch (way) {
+          CountedBy.metre => (v.perimeter.value, PriceUnit.metre),
+          CountedBy.piece => (v.pieces.toDouble(), PriceUnit.each),
+          _ => (v.area.value, PriceUnit.squareMetre),
+        };
+        sheet.addNamed(group, name, quantity, unit, rate);
       }
     }
 
     // Every piece of ironmongery it carries, counted.
+    final hardwareWay = list.wayOf(PricedPart.hardware);
+    if (hardwareWay != CountedBy.piece) {
+      if (!hardwareWay.charges || takeoff.pieces.isEmpty) return;
+      final sets = hardwareWay == CountedBy.opening;
+      _once(
+        sheet,
+        PriceGroup.hardware,
+        LineName(sets ? 'hardwareSet' : 'hardwareAll'),
+        hardwareWay,
+        RateIds.allHardware,
+        sets ? takeoff.openings.length : 1,
+      );
+      return;
+    }
     for (final MapEntry(key: kind, value: count)
         in takeoff.hardwareCounts.entries) {
       final each = list.hardwareEach[kind];
@@ -584,6 +796,74 @@ class FramedPricing extends CategoryPricing {
       );
     }
   }
+
+  /// One figure for all of a part — once for the design, or for each
+  /// opening — from the list's one rate for it.
+  static void _once(
+    PriceSheet sheet,
+    PriceGroup group,
+    LineName name,
+    CountedBy way,
+    String id,
+    int count,
+  ) {
+    final rate = sheet.list.rateBy(id, way);
+    if (rate == null) {
+      sheet.missing(
+        (w) => w.missCounted(
+          name.sayIn(w)!.toLowerCase(),
+          way.labelIn(w).toLowerCase(),
+        ),
+      );
+      return;
+    }
+    sheet.addNamed(
+      group,
+      name,
+      count.toDouble(),
+      way == CountedBy.design ? PriceUnit.fixed : PriceUnit.each,
+      rate,
+    );
+  }
+
+  /// [area] shared among the profiles by their [lengths], to the square
+  /// millimetre: the shares always add up to the whole.
+  static Map<_Profile, SquareMetres> _shared(
+    SquareMetres area,
+    Map<_Profile, Metres> lengths,
+  ) {
+    final total = lengths.values.fold(0, (sum, l) => sum + l.mm);
+    final out = <_Profile, SquareMetres>{};
+    var run = 0, given = 0;
+    for (final MapEntry(key: of, value: length) in lengths.entries) {
+      run += length.mm;
+      final upTo = total == 0 ? 0 : (area.mm2 * (run / total)).round();
+      out[of] = SquareMetres.ofMm2((upTo - given).toDouble());
+      given = upTo;
+    }
+    return out;
+  }
+}
+
+/// A profile as it is sold: its material, and its category where the
+/// material has them.
+typedef _Profile = (MaterialKind, ProfileCategory?);
+
+/// All the glass of one look, or the panel of one colour, however it is
+/// counted.
+class _Infill {
+  final double? rate;
+  SquareMetres area = SquareMetres.zero;
+  Metres perimeter = Metres.zero;
+  int pieces = 0;
+
+  _Infill(this.rate);
+
+  void add(RegionTakeoff region) {
+    area += region.area;
+    perimeter += region.perimeter;
+    pieces++;
+  }
 }
 
 /// A sliding design: framed like the rest, its track priced as other
@@ -595,6 +875,7 @@ class SlidingPricing extends FramedPricing {
   void price(PricingTakeoff takeoff, PriceSheet sheet) {
     super.price(takeoff, sheet);
     final list = sheet.list;
+    if (!list.wayOf(PricedPart.sliding).charges) return;
     // The roller rule: every panel that slides runs on the price list's
     // number of rollers (`rollersPerSlidingPanel`); a fixed panel stands in
     // its track on none.

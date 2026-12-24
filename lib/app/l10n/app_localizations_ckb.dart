@@ -5552,4 +5552,211 @@ class AppLocalizationsCkb extends AppLocalizations {
   String phNumber(String number) {
     return 'وێنەی $number';
   }
+
+  @override
+  String get cbMetre => 'بە مەتر';
+
+  @override
+  String get cbSquareMetre => 'بە مەتری چوارگۆشە';
+
+  @override
+  String get cbPiece => 'بە دانە';
+
+  @override
+  String get cbOpening => 'یەک سێت بۆ هەر بەشێکی کراوە';
+
+  @override
+  String get cbDesign => 'یەک نرخی جێگیر بۆ هەر دیزاینێک';
+
+  @override
+  String get cbOwn => 'بە نرخەکانی خۆی';
+
+  @override
+  String get cbIncluded => 'لەناو نرخێکی تردایە';
+
+  @override
+  String get cbNotUsed => 'بەکارنایەت';
+
+  @override
+  String get cpWhole => 'هەموو دەرگا یان پەنجەرەکە';
+
+  @override
+  String get cpBorder => 'چوارچێوە و هێڵەکان';
+
+  @override
+  String get cpOpening => 'پرۆفایلی بەشی کراوە';
+
+  @override
+  String get cpPanel => 'پانێڵ';
+
+  @override
+  String get cpGlass => 'شووشە';
+
+  @override
+  String get cpHardware => 'دەسک، لولاو و قوفڵ';
+
+  @override
+  String get cpSliding => 'ڕێڕەو و تەگەرەی سلایدینگ';
+
+  @override
+  String get cpLabour => 'کرێی کار';
+
+  @override
+  String get cbAboutWholeArea =>
+      'یەک مەتری چوارگۆشەی هەموو دەرگا یان پەنجەرەکە، لە دەرەوەی چوارچێوەکەوە پێوراوە، بە هەموو شتێکەوە.';
+
+  @override
+  String get cbAboutWholeDesign =>
+      'یەک دەرگا یان پەنجەرە بە هەموو شتێکەوە، هەر ئەندازەیەکی هەبێت.';
+
+  @override
+  String get cbAboutBorderArea =>
+      'یەک مەتری چوارگۆشەی هەموو دیزاینەکە، لە دەرەوەی چوارچێوەکەوە پێوراوە. ئەگەر دیزاینێک دوو جۆر پرۆفایلی تێدا بێت، ڕووبەرەکەی بەپێی درێژییان دابەش دەکرێت.';
+
+  @override
+  String get cbAboutBorderPiece =>
+      'هەر لایەکی چوارچێوە و هەر هێڵێکی ناوەوە یەک دانەیە.';
+
+  @override
+  String get cbAboutBorderDesign =>
+      'یەک نرخ بۆ دیزاینێک، بەپێی ئەو پرۆفایلەی زۆربەی چوارچێوەکەی لێ دروستکراوە.';
+
+  @override
+  String get cbAboutOpeningArea =>
+      'یەک مەتری چوارگۆشە لە هەر بەشێک کە دەکرێتەوە.';
+
+  @override
+  String get cbAboutOpeningPiece => 'هەر بەشێک کە دەکرێتەوە یەک دانەیە.';
+
+  @override
+  String get cbAboutRound => 'مەترەکانی دەوری هەر یەکێکیان، وەک چۆن دەبڕدرێت.';
+
+  @override
+  String get cbAboutPieces => 'هەر یەکێکیان یەک دانەیە، هەر ئەندازەیەکی هەبێت.';
+
+  @override
+  String get cbAboutDesign =>
+      'یەک نرخ بۆ دیزاینێک کە تێیدا بێت، ژمارەیان هەرچەندێک بێت.';
+
+  @override
+  String get cbAboutSet =>
+      'یەک نرخ بۆ هەر بەشێک کە دەکرێتەوە، بۆ هەموو دەسک و لولاو و قوفڵەکانی.';
+
+  @override
+  String get cbAll => 'هەمووی';
+
+  @override
+  String cbInWhole(String product, String profile) {
+    return '$product — $profile';
+  }
+
+  @override
+  String get csParts => 'هەر بەشێک بە پێوانی خۆی';
+
+  @override
+  String get csPartsAbout =>
+      'PVC و ئەلەمنیۆم بە مەتر، پانێڵ و شووشە بە مەتری چوارگۆشە، دەسک بە دانە.';
+
+  @override
+  String get csArea => 'هەموو شتێک بە مەتری چوارگۆشە';
+
+  @override
+  String get csAreaAbout =>
+      'PVC، ئەلەمنیۆم، پانێڵ و شووشە هەموویان بە مەتری چوارگۆشە. دەسک بە دانە.';
+
+  @override
+  String get csMetre => 'هەموو شتێک بە مەتر';
+
+  @override
+  String get csMetreAbout =>
+      'PVC، ئەلەمنیۆم، پانێڵ و شووشە هەموویان بە مەتر. دەسک بە دانە.';
+
+  @override
+  String get csWholeArea => 'یەک نرخ بۆ مەتری چوارگۆشە، هەمووی تێدایە';
+
+  @override
+  String get csWholeAreaAbout =>
+      'یەک نرخ بۆ هەر مەترێکی چوارگۆشەی هەموو دەرگا یان پەنجەرەکە. تەنها ڕەنگی تایبەت، دامەزراندن و زیادەکان دەخرێنە سەری.';
+
+  @override
+  String get csWholeEach => 'یەک نرخ بۆ هەر دەرگا یان پەنجەرەیەک';
+
+  @override
+  String get csWholeEachAbout =>
+      'هەمان نرخ، هەر ئەندازەیەکی هەبێت. تەنها ڕەنگی تایبەت، دامەزراندن و زیادەکان دەخرێنە سەری.';
+
+  @override
+  String lineProfileAll(String what) {
+    return '$what — چوارچێوە و هێڵەکان';
+  }
+
+  @override
+  String get linePanelAll => 'هەموو پانێڵەکان';
+
+  @override
+  String get lineGlassAll => 'هەموو شووشەکان';
+
+  @override
+  String get lineHardwareAll => 'هەموو دەسک، لولاو و قوفڵەکان';
+
+  @override
+  String get lineHardwareSet => 'دەسک، لولاو و قوفڵ، سێتێک بۆ هەر بەشێکی کراوە';
+
+  @override
+  String get groupWhole => 'هەموو دەرگا یان پەنجەرەکە';
+
+  @override
+  String missCounted(String what, String way) {
+    return '$what ($way)';
+  }
+
+  @override
+  String get engineNoCharge =>
+      'نرخەکانی کارگە بۆ هیچ شتێک نرخ وەرناگرن. دیاری بکە لانیکەم یەک بەش چۆن هەژمار دەکرێت.';
+
+  @override
+  String get glassIncluded => 'تێدایە';
+
+  @override
+  String get fpCountTitle => 'ئەم کارگەیە چۆن هەژمار دەکات';
+
+  @override
+  String get fpCountAbout =>
+      'ئەو شێوازە هەڵبژێرە کە لە هی تۆ نزیکترە. دواتر هەر بەشێکی خوارەوە بگۆڕە.';
+
+  @override
+  String get fpCountOwn => 'شێوازی خۆت';
+
+  @override
+  String get fpCountedBy => 'هەژمارکردن بەپێی';
+
+  @override
+  String fpCountEmpty(int count) {
+    return 'نرخە بەتاڵەکان بۆ ئەم شێوازی هەژمارکردنە: $count. دیزاینێک کە پێویستی بە یەکێکیان بێت نرخی نابێت تا نەینووسیت.';
+  }
+
+  @override
+  String get fpCountKept =>
+      'هەر شێوازێک نرخەکانی خۆی دەهێڵێتەوە. ئەگەر بگەڕێیتەوە، نرخە کۆنەکان هێشتا لەوێن.';
+
+  @override
+  String get psWhole => 'هەموو دەرگا یان پەنجەرەکە';
+
+  @override
+  String get psIncluded => 'تێدایە';
+
+  @override
+  String get psIncludedNote =>
+      'ئەمە پێشتر لەناو نرخێکی تردایە، بۆیە دووبارە نرخی لێ وەرناگیرێت.';
+
+  @override
+  String get poGlassInPrice => 'نرخی کارگە پێشتر شووشەی تێدایە.';
+
+  @override
+  String get fpCountEach => 'گۆڕینی هەر بەشێک';
+
+  @override
+  String psIncludedList(String parts) {
+    return 'لەم نرخەدایە: $parts.';
+  }
 }

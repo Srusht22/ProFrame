@@ -1678,3 +1678,63 @@ Messages of the first-open welcome page. None is verified.
 | `phBad` | This picture could not be opened. | Error on the photo screen | ئەم وێنەیە نەکرایەوە. | Medium | Plain wording — awaiting review |  |
 | `phNotKept` | The photo could not be kept. The device may be out of room. | Error on the photo screen | وێنەکە هەڵنەگیرا. لەوانەیە ئامێرەکە جێی تێدا نەمابێت. | Medium | Plain wording — awaiting review |  |
 | `phNumber` | Photo {number} | Name of one of several photos | وێنەی {number} | Medium | Plain wording — awaiting review |  |
+| `cbMetre` | By metre | A way of counting a part of the price. | بە مەتر | Medium | Plain wording — awaiting review |  |
+| `cbSquareMetre` | By square metre | A way of counting a part of the price. | بە مەتری چوارگۆشە | Medium | Plain wording — awaiting review |  |
+| `cbPiece` | By piece | A way of counting a part of the price. | بە دانە | Medium | Plain wording — awaiting review |  |
+| `cbOpening` | One set for each opening | A way of counting hardware. | یەک سێت بۆ هەر بەشێکی کراوە | Medium | Plain wording — awaiting review |  |
+| `cbDesign` | One fixed price for a design | A way of counting a part of the price. | یەک نرخی جێگیر بۆ هەر دیزاینێک | Medium | Plain wording — awaiting review |  |
+| `cbOwn` | By its own prices | Sliding track and rollers, or labour, charged by its own prices. | بە نرخەکانی خۆی | Medium | Plain wording — awaiting review |  |
+| `cbIncluded` | Included in another price | A part of the price not charged by itself. | لەناو نرخێکی تردایە | Medium | Plain wording — awaiting review |  |
+| `cbNotUsed` | Not used | No price for the whole door or window is charged. | بەکارنایەت | Medium | Plain wording — awaiting review |  |
+| `cpWhole` | The whole door or window | A part of the price: one price with everything in it. | هەموو دەرگا یان پەنجەرەکە | Medium | Plain wording — awaiting review |  |
+| `cpBorder` | Frame and lines | A part of the price: the border and internal lines. | چوارچێوە و هێڵەکان | Medium | Plain wording — awaiting review |  |
+| `cpOpening` | Opening profile | A part of the price. | پرۆفایلی بەشی کراوە | Medium | Plain wording — awaiting review |  |
+| `cpPanel` | Panel | A part of the price. | پانێڵ | Medium | Plain wording — awaiting review |  |
+| `cpGlass` | Glass | A part of the price. | شووشە | Medium | Plain wording — awaiting review |  |
+| `cpHardware` | Handles, hinges and locks | A part of the price: the hardware. | دەسک، لولاو و قوفڵ | Medium | Plain wording — awaiting review |  |
+| `cpSliding` | Sliding track and rollers | A part of the price. | ڕێڕەو و تەگەرەی سلایدینگ | Medium | Plain wording — awaiting review |  |
+| `cpLabour` | Labour | A part of the price. | کرێی کار | Medium | Plain wording — awaiting review |  |
+| `cbAboutWholeArea` | One square metre of the whole door or window, measured on the outside of the frame, with everything in it. | Factory prices: what this price counts. | یەک مەتری چوارگۆشەی هەموو دەرگا یان پەنجەرەکە، لە دەرەوەی چوارچێوەکەوە پێوراوە، بە هەموو شتێکەوە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutWholeDesign` | One door or window with everything in it, whatever its size. | Factory prices: what this price counts. | یەک دەرگا یان پەنجەرە بە هەموو شتێکەوە، هەر ئەندازەیەکی هەبێت. | Medium | Plain wording — awaiting review |  |
+| `cbAboutBorderArea` | One square metre of the whole design, measured on the outside of the frame. If a design has two kinds of profile, its area is shared between them by their lengths. | Factory prices: what this price counts. | یەک مەتری چوارگۆشەی هەموو دیزاینەکە، لە دەرەوەی چوارچێوەکەوە پێوراوە. ئەگەر دیزاینێک دوو جۆر پرۆفایلی تێدا بێت، ڕووبەرەکەی بەپێی درێژییان دابەش دەکرێت. | Medium | Plain wording — awaiting review |  |
+| `cbAboutBorderPiece` | Each side of the frame and each line inside is one piece. | Factory prices: what this price counts. | هەر لایەکی چوارچێوە و هەر هێڵێکی ناوەوە یەک دانەیە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutBorderDesign` | One price for a design, by the profile most of its frame is made of. | Factory prices: what this price counts. | یەک نرخ بۆ دیزاینێک، بەپێی ئەو پرۆفایلەی زۆربەی چوارچێوەکەی لێ دروستکراوە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutOpeningArea` | One square metre of each part that opens. | Factory prices: what this price counts. | یەک مەتری چوارگۆشە لە هەر بەشێک کە دەکرێتەوە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutOpeningPiece` | Each part that opens is one piece. | Factory prices: what this price counts. | هەر بەشێک کە دەکرێتەوە یەک دانەیە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutRound` | The metres around each one, as it is cut. | Factory prices: what this price counts, for panel and glass. | مەترەکانی دەوری هەر یەکێکیان، وەک چۆن دەبڕدرێت. | Medium | Plain wording — awaiting review |  |
+| `cbAboutPieces` | Each one is one piece, whatever its size. | Factory prices: what this price counts, for panel and glass. | هەر یەکێکیان یەک دانەیە، هەر ئەندازەیەکی هەبێت. | Medium | Plain wording — awaiting review |  |
+| `cbAboutDesign` | One price for a design that has it, however many there are. | Factory prices: what this price counts. | یەک نرخ بۆ دیزاینێک کە تێیدا بێت، ژمارەیان هەرچەندێک بێت. | Medium | Plain wording — awaiting review |  |
+| `cbAboutSet` | One price for each part that opens, for all of its handles, hinges and locks. | Factory prices: what this price counts. | یەک نرخ بۆ هەر بەشێک کە دەکرێتەوە، بۆ هەموو دەسک و لولاو و قوفڵەکانی. | Medium | Plain wording — awaiting review |  |
+| `cbAll` | All of it | Price field: one price for all the panel, glass or hardware. | هەمووی | Medium | Plain wording — awaiting review |  |
+| `cbInWhole` | {product} — {profile} | Price of a whole product: the category and what its frame is made of. | {product} — {profile} | Medium | Plain wording — awaiting review |  |
+| `csParts` | Each part by its own measure | A ready way of counting prices. | هەر بەشێک بە پێوانی خۆی | Medium | Plain wording — awaiting review |  |
+| `csPartsAbout` | PVC and aluminium by metre, panel and glass by square metre, handles by piece. | What a ready way of counting does. | PVC و ئەلەمنیۆم بە مەتر، پانێڵ و شووشە بە مەتری چوارگۆشە، دەسک بە دانە. | Medium | Plain wording — awaiting review |  |
+| `csArea` | Everything by square metre | A ready way of counting prices. | هەموو شتێک بە مەتری چوارگۆشە | Medium | Plain wording — awaiting review |  |
+| `csAreaAbout` | PVC, aluminium, panel and glass all by square metre. Handles by piece. | What a ready way of counting does. | PVC، ئەلەمنیۆم، پانێڵ و شووشە هەموویان بە مەتری چوارگۆشە. دەسک بە دانە. | Medium | Plain wording — awaiting review |  |
+| `csMetre` | Everything by metre | A ready way of counting prices. | هەموو شتێک بە مەتر | Medium | Plain wording — awaiting review |  |
+| `csMetreAbout` | PVC, aluminium, panel and glass all by metre. Handles by piece. | What a ready way of counting does. | PVC، ئەلەمنیۆم، پانێڵ و شووشە هەموویان بە مەتر. دەسک بە دانە. | Medium | Plain wording — awaiting review |  |
+| `csWholeArea` | One price for a square metre, all included | A ready way of counting prices. | یەک نرخ بۆ مەتری چوارگۆشە، هەمووی تێدایە | Medium | Plain wording — awaiting review |  |
+| `csWholeAreaAbout` | One price for each square metre of the whole door or window. Only a special colour, installation and extras are added. | What a ready way of counting does. | یەک نرخ بۆ هەر مەترێکی چوارگۆشەی هەموو دەرگا یان پەنجەرەکە. تەنها ڕەنگی تایبەت، دامەزراندن و زیادەکان دەخرێنە سەری. | Medium | Plain wording — awaiting review |  |
+| `csWholeEach` | One price for each door or window | A ready way of counting prices. | یەک نرخ بۆ هەر دەرگا یان پەنجەرەیەک | Medium | Plain wording — awaiting review |  |
+| `csWholeEachAbout` | The same price whatever its size. Only a special colour, installation and extras are added. | What a ready way of counting does. | هەمان نرخ، هەر ئەندازەیەکی هەبێت. تەنها ڕەنگی تایبەت، دامەزراندن و زیادەکان دەخرێنە سەری. | Medium | Plain wording — awaiting review |  |
+| `lineProfileAll` | {what} — Frame and lines | Price line: the border and lines together. | {what} — چوارچێوە و هێڵەکان | Medium | Plain wording — awaiting review |  |
+| `linePanelAll` | All panels | Price line: one price for all the panel. | هەموو پانێڵەکان | Medium | Plain wording — awaiting review |  |
+| `lineGlassAll` | All glass | Price line: one price for all the glass. | هەموو شووشەکان | Medium | Plain wording — awaiting review |  |
+| `lineHardwareAll` | All handles, hinges and locks | Price line: one price for all the hardware. | هەموو دەسک، لولاو و قوفڵەکان | Medium | Plain wording — awaiting review |  |
+| `lineHardwareSet` | Handles, hinges and locks, a set for each opening | Price line: hardware by the opening. | دەسک، لولاو و قوفڵ، سێتێک بۆ هەر بەشێکی کراوە | Medium | Plain wording — awaiting review |  |
+| `groupWhole` | Whole door or window | Part of a price breakdown. | هەموو دەرگا یان پەنجەرەکە | Medium | Plain wording — awaiting review |  |
+| `missCounted` | {what} ({way}) | What the price list has no price for, and how it is counted. | {what} ({way}) | Medium | Plain wording — awaiting review |  |
+| `engineNoCharge` | The factory prices do not charge for anything. Choose how at least one part is counted. | Why nothing can be priced. | نرخەکانی کارگە بۆ هیچ شتێک نرخ وەرناگرن. دیاری بکە لانیکەم یەک بەش چۆن هەژمار دەکرێت. | Medium | Plain wording — awaiting review |  |
+| `glassIncluded` | Included | Glass is part of another price. | تێدایە | Medium | Plain wording — awaiting review |  |
+| `fpCountTitle` | How this factory counts | Factory prices: heading of how prices are counted | ئەم کارگەیە چۆن هەژمار دەکات | Medium | Plain wording — awaiting review |  |
+| `fpCountAbout` | Choose the way that is closest to yours. Then change any part below it. | Factory prices: under that heading | ئەو شێوازە هەڵبژێرە کە لە هی تۆ نزیکترە. دواتر هەر بەشێکی خوارەوە بگۆڕە. | Medium | Plain wording — awaiting review |  |
+| `fpCountOwn` | Your own way | Factory prices: the parts match no ready way | شێوازی خۆت | Medium | Plain wording — awaiting review |  |
+| `fpCountedBy` | Counted by | Factory prices: heading over how each part is counted | هەژمارکردن بەپێی | Medium | Plain wording — awaiting review |  |
+| `fpCountEmpty` | Prices still empty for this way of counting: {count}. A design that needs one of them has no price until you write it. | Factory prices: warning before keeping | نرخە بەتاڵەکان بۆ ئەم شێوازی هەژمارکردنە: {count}. دیزاینێک کە پێویستی بە یەکێکیان بێت نرخی نابێت تا نەینووسیت. | Medium | Plain wording — awaiting review |  |
+| `fpCountKept` | Each way keeps its own prices. If you change back, the old prices are still there. | Factory prices: note | هەر شێوازێک نرخەکانی خۆی دەهێڵێتەوە. ئەگەر بگەڕێیتەوە، نرخە کۆنەکان هێشتا لەوێن. | Medium | Plain wording — awaiting review |  |
+| `psWhole` | Whole door or window | Price summary: section heading | هەموو دەرگا یان پەنجەرەکە | Medium | Plain wording — awaiting review |  |
+| `psIncluded` | Included | Price summary: a part that is inside another price | تێدایە | Medium | Plain wording — awaiting review |  |
+| `psIncludedNote` | This is already inside another price, so it is not charged again. | Price summary: note under an included part | ئەمە پێشتر لەناو نرخێکی تردایە، بۆیە دووبارە نرخی لێ وەرناگیرێت. | Medium | Plain wording — awaiting review |  |
+| `poGlassInPrice` | The factory's price already includes the glass. | Price options: glass is part of another price | نرخی کارگە پێشتر شووشەی تێدایە. | Medium | Plain wording — awaiting review |  |
+| `fpCountEach` | Change each part | Factory prices: opens how each part is counted | گۆڕینی هەر بەشێک | Medium | Plain wording — awaiting review |  |
+| `psIncludedList` | In this price: {parts}. | Price summary: the parts inside the price of the whole door or window | لەم نرخەدایە: {parts}. | Medium | Plain wording — awaiting review |  |

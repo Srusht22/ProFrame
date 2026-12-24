@@ -5556,4 +5556,212 @@ class AppLocalizationsEn extends AppLocalizations {
   String phNumber(String number) {
     return 'Photo $number';
   }
+
+  @override
+  String get cbMetre => 'By metre';
+
+  @override
+  String get cbSquareMetre => 'By square metre';
+
+  @override
+  String get cbPiece => 'By piece';
+
+  @override
+  String get cbOpening => 'One set for each opening';
+
+  @override
+  String get cbDesign => 'One fixed price for a design';
+
+  @override
+  String get cbOwn => 'By its own prices';
+
+  @override
+  String get cbIncluded => 'Included in another price';
+
+  @override
+  String get cbNotUsed => 'Not used';
+
+  @override
+  String get cpWhole => 'The whole door or window';
+
+  @override
+  String get cpBorder => 'Frame and lines';
+
+  @override
+  String get cpOpening => 'Opening profile';
+
+  @override
+  String get cpPanel => 'Panel';
+
+  @override
+  String get cpGlass => 'Glass';
+
+  @override
+  String get cpHardware => 'Handles, hinges and locks';
+
+  @override
+  String get cpSliding => 'Sliding track and rollers';
+
+  @override
+  String get cpLabour => 'Labour';
+
+  @override
+  String get cbAboutWholeArea =>
+      'One square metre of the whole door or window, measured on the outside of the frame, with everything in it.';
+
+  @override
+  String get cbAboutWholeDesign =>
+      'One door or window with everything in it, whatever its size.';
+
+  @override
+  String get cbAboutBorderArea =>
+      'One square metre of the whole design, measured on the outside of the frame. If a design has two kinds of profile, its area is shared between them by their lengths.';
+
+  @override
+  String get cbAboutBorderPiece =>
+      'Each side of the frame and each line inside is one piece.';
+
+  @override
+  String get cbAboutBorderDesign =>
+      'One price for a design, by the profile most of its frame is made of.';
+
+  @override
+  String get cbAboutOpeningArea => 'One square metre of each part that opens.';
+
+  @override
+  String get cbAboutOpeningPiece => 'Each part that opens is one piece.';
+
+  @override
+  String get cbAboutRound => 'The metres around each one, as it is cut.';
+
+  @override
+  String get cbAboutPieces => 'Each one is one piece, whatever its size.';
+
+  @override
+  String get cbAboutDesign =>
+      'One price for a design that has it, however many there are.';
+
+  @override
+  String get cbAboutSet =>
+      'One price for each part that opens, for all of its handles, hinges and locks.';
+
+  @override
+  String get cbAll => 'All of it';
+
+  @override
+  String cbInWhole(String product, String profile) {
+    return '$product — $profile';
+  }
+
+  @override
+  String get csParts => 'Each part by its own measure';
+
+  @override
+  String get csPartsAbout =>
+      'PVC and aluminium by metre, panel and glass by square metre, handles by piece.';
+
+  @override
+  String get csArea => 'Everything by square metre';
+
+  @override
+  String get csAreaAbout =>
+      'PVC, aluminium, panel and glass all by square metre. Handles by piece.';
+
+  @override
+  String get csMetre => 'Everything by metre';
+
+  @override
+  String get csMetreAbout =>
+      'PVC, aluminium, panel and glass all by metre. Handles by piece.';
+
+  @override
+  String get csWholeArea => 'One price for a square metre, all included';
+
+  @override
+  String get csWholeAreaAbout =>
+      'One price for each square metre of the whole door or window. Only a special colour, installation and extras are added.';
+
+  @override
+  String get csWholeEach => 'One price for each door or window';
+
+  @override
+  String get csWholeEachAbout =>
+      'The same price whatever its size. Only a special colour, installation and extras are added.';
+
+  @override
+  String lineProfileAll(String what) {
+    return '$what — Frame and lines';
+  }
+
+  @override
+  String get linePanelAll => 'All panels';
+
+  @override
+  String get lineGlassAll => 'All glass';
+
+  @override
+  String get lineHardwareAll => 'All handles, hinges and locks';
+
+  @override
+  String get lineHardwareSet =>
+      'Handles, hinges and locks, a set for each opening';
+
+  @override
+  String get groupWhole => 'Whole door or window';
+
+  @override
+  String missCounted(String what, String way) {
+    return '$what ($way)';
+  }
+
+  @override
+  String get engineNoCharge =>
+      'The factory prices do not charge for anything. Choose how at least one part is counted.';
+
+  @override
+  String get glassIncluded => 'Included';
+
+  @override
+  String get fpCountTitle => 'How this factory counts';
+
+  @override
+  String get fpCountAbout =>
+      'Choose the way that is closest to yours. Then change any part below it.';
+
+  @override
+  String get fpCountOwn => 'Your own way';
+
+  @override
+  String get fpCountedBy => 'Counted by';
+
+  @override
+  String fpCountEmpty(int count) {
+    return 'Prices still empty for this way of counting: $count. A design that needs one of them has no price until you write it.';
+  }
+
+  @override
+  String get fpCountKept =>
+      'Each way keeps its own prices. If you change back, the old prices are still there.';
+
+  @override
+  String get psWhole => 'Whole door or window';
+
+  @override
+  String get psIncluded => 'Included';
+
+  @override
+  String get psIncludedNote =>
+      'This is already inside another price, so it is not charged again.';
+
+  @override
+  String get poGlassInPrice =>
+      'The factory\'s price already includes the glass.';
+
+  @override
+  String get fpCountEach => 'Change each part';
+
+  @override
+  String psIncludedList(String parts) {
+    return 'In this price: $parts.';
+  }
 }

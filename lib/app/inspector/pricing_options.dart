@@ -33,11 +33,16 @@ class PricingOptions extends StatefulWidget {
   /// turned on, with the reason.
   final bool factoryChargesGlass;
 
+  /// Whether the factory counts glass inside another price, so there is
+  /// nothing to include or leave out.
+  final bool glassInAnotherPrice;
+
   const PricingOptions({
     super.key,
     required this.design,
     this.onChange,
     this.factoryChargesGlass = true,
+    this.glassInAnotherPrice = false,
   });
 
   static const glassKey = ValueKey('pricing-options-glass');
@@ -77,7 +82,8 @@ class _PricingOptionsState extends State<PricingOptions> {
     final hasGlass = Infill.partsOf(design)
         .any((x) => Infill.isGlass(x.finish));
     final factory = widget.factoryChargesGlass;
-    final glassOn = design.pricing.glassPriced && factory;
+    final inPrice = widget.glassInAnotherPrice;
+    final glassOn = inPrice || design.pricing.glassPriced && factory;
     final l = context.l10n;
     final w = context.words;
 
@@ -189,7 +195,7 @@ class _PricingOptionsState extends State<PricingOptions> {
             Switch(
               key: PricingOptions.glassKey,
               value: glassOn,
-              onChanged: change == null || !factory
+              onChanged: change == null || !factory || inPrice
                   ? null
                   : (on) => change(
                       (by) => DesignPricing.setGlassPriced(design, on, by: by),
@@ -198,14 +204,16 @@ class _PricingOptionsState extends State<PricingOptions> {
           ],
         ),
         Text(
-          !factory
+          inPrice
+              ? l.poGlassInPrice
+              : !factory
               ? l.poGlassFactoryOff
               : switch ((glassOn, hasGlass)) {
-            (false, true) => l.poGlassMeasured,
-            (false, false) => l.poGlassOff,
-            (true, true) => l.poGlassCharged,
-            (true, false) => l.poNoGlass,
-          },
+                  (false, true) => l.poGlassMeasured,
+                  (false, false) => l.poGlassOff,
+                  (true, true) => l.poGlassCharged,
+                  (true, false) => l.poNoGlass,
+                },
           key: PricingOptions.glassNoteKey,
           style: text.bodySmall?.copyWith(color: p.muted),
         ),

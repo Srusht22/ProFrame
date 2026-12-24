@@ -9517,6 +9517,366 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Photo {number}'**
   String phNumber(String number);
+
+  /// [domain] A way of counting a part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'By metre'**
+  String get cbMetre;
+
+  /// [domain] A way of counting a part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'By square metre'**
+  String get cbSquareMetre;
+
+  /// [domain] A way of counting a part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'By piece'**
+  String get cbPiece;
+
+  /// [domain] A way of counting hardware.
+  ///
+  /// In en, this message translates to:
+  /// **'One set for each opening'**
+  String get cbOpening;
+
+  /// [domain] A way of counting a part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'One fixed price for a design'**
+  String get cbDesign;
+
+  /// [domain] Sliding track and rollers, or labour, charged by its own prices.
+  ///
+  /// In en, this message translates to:
+  /// **'By its own prices'**
+  String get cbOwn;
+
+  /// [domain] A part of the price not charged by itself.
+  ///
+  /// In en, this message translates to:
+  /// **'Included in another price'**
+  String get cbIncluded;
+
+  /// [domain] No price for the whole door or window is charged.
+  ///
+  /// In en, this message translates to:
+  /// **'Not used'**
+  String get cbNotUsed;
+
+  /// [domain] A part of the price: one price with everything in it.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole door or window'**
+  String get cpWhole;
+
+  /// [domain] A part of the price: the border and internal lines.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame and lines'**
+  String get cpBorder;
+
+  /// [domain] A part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening profile'**
+  String get cpOpening;
+
+  /// [domain] A part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel'**
+  String get cpPanel;
+
+  /// [domain] A part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'Glass'**
+  String get cpGlass;
+
+  /// [domain] A part of the price: the hardware.
+  ///
+  /// In en, this message translates to:
+  /// **'Handles, hinges and locks'**
+  String get cpHardware;
+
+  /// [domain] A part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'Sliding track and rollers'**
+  String get cpSliding;
+
+  /// [domain] A part of the price.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour'**
+  String get cpLabour;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'One square metre of the whole door or window, measured on the outside of the frame, with everything in it.'**
+  String get cbAboutWholeArea;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'One door or window with everything in it, whatever its size.'**
+  String get cbAboutWholeDesign;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'One square metre of the whole design, measured on the outside of the frame. If a design has two kinds of profile, its area is shared between them by their lengths.'**
+  String get cbAboutBorderArea;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Each side of the frame and each line inside is one piece.'**
+  String get cbAboutBorderPiece;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'One price for a design, by the profile most of its frame is made of.'**
+  String get cbAboutBorderDesign;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'One square metre of each part that opens.'**
+  String get cbAboutOpeningArea;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Each part that opens is one piece.'**
+  String get cbAboutOpeningPiece;
+
+  /// [domain] Factory prices: what this price counts, for panel and glass.
+  ///
+  /// In en, this message translates to:
+  /// **'The metres around each one, as it is cut.'**
+  String get cbAboutRound;
+
+  /// [domain] Factory prices: what this price counts, for panel and glass.
+  ///
+  /// In en, this message translates to:
+  /// **'Each one is one piece, whatever its size.'**
+  String get cbAboutPieces;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'One price for a design that has it, however many there are.'**
+  String get cbAboutDesign;
+
+  /// [domain] Factory prices: what this price counts.
+  ///
+  /// In en, this message translates to:
+  /// **'One price for each part that opens, for all of its handles, hinges and locks.'**
+  String get cbAboutSet;
+
+  /// [domain] Price field: one price for all the panel, glass or hardware.
+  ///
+  /// In en, this message translates to:
+  /// **'All of it'**
+  String get cbAll;
+
+  /// [domain] Price of a whole product: the category and what its frame is made of.
+  ///
+  /// In en, this message translates to:
+  /// **'{product} — {profile}'**
+  String cbInWhole(String product, String profile);
+
+  /// [domain] A ready way of counting prices.
+  ///
+  /// In en, this message translates to:
+  /// **'Each part by its own measure'**
+  String get csParts;
+
+  /// [domain] What a ready way of counting does.
+  ///
+  /// In en, this message translates to:
+  /// **'PVC and aluminium by metre, panel and glass by square metre, handles by piece.'**
+  String get csPartsAbout;
+
+  /// [domain] A ready way of counting prices.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything by square metre'**
+  String get csArea;
+
+  /// [domain] What a ready way of counting does.
+  ///
+  /// In en, this message translates to:
+  /// **'PVC, aluminium, panel and glass all by square metre. Handles by piece.'**
+  String get csAreaAbout;
+
+  /// [domain] A ready way of counting prices.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything by metre'**
+  String get csMetre;
+
+  /// [domain] What a ready way of counting does.
+  ///
+  /// In en, this message translates to:
+  /// **'PVC, aluminium, panel and glass all by metre. Handles by piece.'**
+  String get csMetreAbout;
+
+  /// [domain] A ready way of counting prices.
+  ///
+  /// In en, this message translates to:
+  /// **'One price for a square metre, all included'**
+  String get csWholeArea;
+
+  /// [domain] What a ready way of counting does.
+  ///
+  /// In en, this message translates to:
+  /// **'One price for each square metre of the whole door or window. Only a special colour, installation and extras are added.'**
+  String get csWholeAreaAbout;
+
+  /// [domain] A ready way of counting prices.
+  ///
+  /// In en, this message translates to:
+  /// **'One price for each door or window'**
+  String get csWholeEach;
+
+  /// [domain] What a ready way of counting does.
+  ///
+  /// In en, this message translates to:
+  /// **'The same price whatever its size. Only a special colour, installation and extras are added.'**
+  String get csWholeEachAbout;
+
+  /// [domain] Price line: the border and lines together.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} — Frame and lines'**
+  String lineProfileAll(String what);
+
+  /// [domain] Price line: one price for all the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'All panels'**
+  String get linePanelAll;
+
+  /// [domain] Price line: one price for all the glass.
+  ///
+  /// In en, this message translates to:
+  /// **'All glass'**
+  String get lineGlassAll;
+
+  /// [domain] Price line: one price for all the hardware.
+  ///
+  /// In en, this message translates to:
+  /// **'All handles, hinges and locks'**
+  String get lineHardwareAll;
+
+  /// [domain] Price line: hardware by the opening.
+  ///
+  /// In en, this message translates to:
+  /// **'Handles, hinges and locks, a set for each opening'**
+  String get lineHardwareSet;
+
+  /// [domain] Part of a price breakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole door or window'**
+  String get groupWhole;
+
+  /// [domain] What the price list has no price for, and how it is counted.
+  ///
+  /// In en, this message translates to:
+  /// **'{what} ({way})'**
+  String missCounted(String what, String way);
+
+  /// [domain] Why nothing can be priced.
+  ///
+  /// In en, this message translates to:
+  /// **'The factory prices do not charge for anything. Choose how at least one part is counted.'**
+  String get engineNoCharge;
+
+  /// [domain] Glass is part of another price.
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get glassIncluded;
+
+  /// Factory prices: heading of how prices are counted
+  ///
+  /// In en, this message translates to:
+  /// **'How this factory counts'**
+  String get fpCountTitle;
+
+  /// Factory prices: under that heading
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the way that is closest to yours. Then change any part below it.'**
+  String get fpCountAbout;
+
+  /// Factory prices: the parts match no ready way
+  ///
+  /// In en, this message translates to:
+  /// **'Your own way'**
+  String get fpCountOwn;
+
+  /// Factory prices: heading over how each part is counted
+  ///
+  /// In en, this message translates to:
+  /// **'Counted by'**
+  String get fpCountedBy;
+
+  /// Factory prices: warning before keeping
+  ///
+  /// In en, this message translates to:
+  /// **'Prices still empty for this way of counting: {count}. A design that needs one of them has no price until you write it.'**
+  String fpCountEmpty(int count);
+
+  /// Factory prices: note
+  ///
+  /// In en, this message translates to:
+  /// **'Each way keeps its own prices. If you change back, the old prices are still there.'**
+  String get fpCountKept;
+
+  /// Price summary: section heading
+  ///
+  /// In en, this message translates to:
+  /// **'Whole door or window'**
+  String get psWhole;
+
+  /// Price summary: a part that is inside another price
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get psIncluded;
+
+  /// Price summary: note under an included part
+  ///
+  /// In en, this message translates to:
+  /// **'This is already inside another price, so it is not charged again.'**
+  String get psIncludedNote;
+
+  /// Price options: glass is part of another price
+  ///
+  /// In en, this message translates to:
+  /// **'The factory\'s price already includes the glass.'**
+  String get poGlassInPrice;
+
+  /// Factory prices: opens how each part is counted
+  ///
+  /// In en, this message translates to:
+  /// **'Change each part'**
+  String get fpCountEach;
+
+  /// Price summary: the parts inside the price of the whole door or window
+  ///
+  /// In en, this message translates to:
+  /// **'In this price: {parts}.'**
+  String psIncludedList(String parts);
 }
 
 class _AppLocalizationsDelegate

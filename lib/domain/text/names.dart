@@ -209,6 +209,7 @@ extension ProjectionNames on Projection {
 
 extension PriceGroupNames on PriceGroup {
   String labelIn(Words w) => switch (this) {
+    PriceGroup.whole => w.groupWhole,
     PriceGroup.normalProfile => w.groupNormalProfile,
     PriceGroup.openingProfile => w.groupOpeningProfile,
     PriceGroup.otherProfile => w.groupOtherProfile,
@@ -234,6 +235,7 @@ extension GlassStateNames on GlassState {
     GlassState.notIncluded => w.glassNotIncluded,
     GlassState.nothingToCharge => w.glassNothingToCharge,
     GlassState.disabled => w.glassDisabled,
+    GlassState.included => w.glassIncluded,
     GlassState.notUsed => w.glassNotUsed,
   };
 }

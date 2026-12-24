@@ -11,6 +11,7 @@ import '../solid/depth_layout.dart';
 import '../solid/mesh.dart';
 import '../solid/mesh_builder.dart';
 import '../text/words.dart';
+import 'counted_by.dart';
 import 'measurement.dart';
 
 /// What a design is made of, measured the way the factory measures it.
@@ -96,6 +97,16 @@ class PricingTakeoff {
     }
     return counts;
   }
+
+  /// Whether the design has any of [part] to charge for.
+  bool has(PricedPart part) => switch (part) {
+    PricedPart.openingProfile => openings.isNotEmpty,
+    PricedPart.panel => panelRegions > 0,
+    PricedPart.glass => glassRegions > 0,
+    PricedPart.hardware => pieces.isNotEmpty,
+    PricedPart.sliding => openings.any((o) => o.slides),
+    _ => true,
+  };
 
   MeasurementSummary get summary => MeasurementSummary(
     normalProfile: normalProfile,
@@ -216,6 +227,7 @@ class PricingTakeoff {
         RegionTakeoff(
           id: part.id,
           name: Infill.nameOf(design, part),
+          perimeter: Metres.ofMm(_perimeter(geometry.fillOf(part))),
           // What it is cut to: the fill, stopping at the sash or the bar.
           area: SquareMetres.ofMm2(geometry.fillOf(part).area),
           finish: part.finish,
@@ -325,6 +337,9 @@ class RegionTakeoff {
   final String id;
   final String name;
   final SquareMetres area;
+
+  /// The metres round it, as it is cut.
+  final Metres perimeter;
   final Finish finish;
   final String? openingId;
 
@@ -335,6 +350,7 @@ class RegionTakeoff {
     required this.id,
     required this.name,
     required this.area,
+    required this.perimeter,
     required this.finish,
     this.openingId,
     this.sealed = false,

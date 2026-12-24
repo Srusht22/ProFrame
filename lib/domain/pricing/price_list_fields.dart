@@ -2,6 +2,7 @@ import '../model/elements.dart';
 import '../model/materials.dart';
 import '../text/names.dart';
 import '../text/words.dart';
+import 'counted_by.dart';
 import 'price_list.dart';
 import 'profile_category.dart';
 
@@ -73,140 +74,257 @@ class RateField {
   ///
   /// Its sections and labels are in [w]: they are how a figure is shown,
   /// never how it is kept, which is [id].
-  static List<RateField> of(PriceList list, [Words w = const EnglishWords()]) =>
-      [
-        // Every material's normal profile together, then every opening profile:
-        // the two are read as a pair of columns, not one material at a time.
-        for (final m in list.profiles.keys) ..._normal(m, w),
-        for (final m in list.profiles.keys) _profile(m, w).last,
-        for (final m in list.profiles.keys) ..._colours(list, m, w),
-        ..._looks(
-          w,
-          w.rfGlassSingle,
-          w.rfAboutGlassSingle,
-          'glass.single',
-          (l) => l.glassPerM2,
-          (l, map) => l.copyWith(glassPerM2: map),
-          read: (l) => l.customGlassPerM2,
-          write: (l, v) => v == null
-              ? l.copyWith(clearCustomGlass: true)
-              : l.copyWith(customGlassPerM2: v),
+  /// A part the factory counts another way than usual has that way's own
+  /// figures here ([RateIds.by]) in place of the usual ones, and a part
+  /// inside another price has none; the figures not shown are kept as they
+  /// are.
+  static List<RateField> of(
+    PriceList list, [
+    Words w = const EnglishWords(),
+  ]) => [
+    ..._whole(list, w),
+    // Every material's normal profile together, then every opening profile:
+    // the two are read as a pair of columns, not one material at a time.
+    ..._counted(list, w, PricedPart.borderLines, [
+      for (final m in list.profiles.keys) ..._normal(m, w),
+    ]),
+    ..._counted(list, w, PricedPart.openingProfile, [
+      for (final m in list.profiles.keys) _profile(m, w).last,
+    ]),
+    for (final m in list.profiles.keys) ..._colours(list, m, w),
+    ..._counted(list, w, PricedPart.glass, all: RateIds.allGlass, [
+      ..._looks(
+        w,
+        w.rfGlassSingle,
+        w.rfAboutGlassSingle,
+        'glass.single',
+        (l) => l.glassPerM2,
+        (l, map) => l.copyWith(glassPerM2: map),
+        read: (l) => l.customGlassPerM2,
+        write: (l, v) => v == null
+            ? l.copyWith(clearCustomGlass: true)
+            : l.copyWith(customGlassPerM2: v),
+      ),
+      ..._looks(
+        w,
+        w.rfSealed,
+        w.rfAboutSealed,
+        'glass.sealed',
+        (l) => l.sealedGlassPerM2,
+        (l, map) => l.copyWith(sealedGlassPerM2: map),
+        read: (l) => l.customSealedGlassPerM2,
+        write: (l, v) => v == null
+            ? l.copyWith(clearCustomSealedGlass: true)
+            : l.copyWith(customSealedGlassPerM2: v),
+      ),
+    ]),
+    ..._counted(list, w, PricedPart.panel, _panels(w), all: RateIds.allPanel),
+    ..._counted(
+      list,
+      w,
+      PricedPart.hardware,
+      _hardware(w),
+      all: RateIds.allHardware,
+    ),
+    if (list.wayOf(PricedPart.sliding).charges) ..._sliding(w),
+    ..._installation(w),
+    if (list.wayOf(PricedPart.labour).charges)
+      for (final MapEntry(key: name, value: rate) in list.categories.entries)
+        ..._labour(name, rate.label, w, _productIn(name, rate, w)),
+  ];
+
+  static List<RateField> _panels(Words w) => [
+    for (final c in PanelColour.values)
+      RateField(
+        id: 'panel.${c.name}',
+        section: w.rfPanel,
+        about: w.rfAboutPanel,
+        label: c.labelIn(w),
+        unit: '/ m²',
+        optional: true,
+        read: (l) => l.panelPerM2[c],
+        write: (l, v) => l.copyWith(panelPerM2: _put(l.panelPerM2, c, v)),
+      ),
+    RateField(
+      id: 'panel.custom',
+      section: w.rfPanel,
+      about: w.rfAboutPanel,
+      label: w.rfAnyOtherColour,
+      unit: '/ m²',
+      optional: true,
+      read: (l) => l.customPanelPerM2,
+      write: (l, v) => v == null
+          ? l.copyWith(clearCustomPanel: true)
+          : l.copyWith(customPanelPerM2: v),
+    ),
+  ];
+
+  static List<RateField> _hardware(Words w) => [
+    for (final k in HardwareKind.values)
+      RateField(
+        id: 'hardware.${k.name}',
+        section: w.rfHardware,
+        about: w.rfAboutHardware,
+        label: k.labelIn(w),
+        unit: w.rfUnitEach,
+        optional: true,
+        read: (l) => l.hardwareEach[k],
+        write: (l, v) => l.copyWith(hardwareEach: _put(l.hardwareEach, k, v)),
+      ),
+  ];
+
+  static List<RateField> _sliding(Words w) => [
+    RateField(
+      id: 'sliding.track',
+      section: w.rfSliding,
+      about: w.rfAboutSliding,
+      label: w.rfTrack,
+      unit: '/ m',
+      read: (l) => l.trackPerMetre,
+      write: (l, v) => l.copyWith(trackPerMetre: v),
+    ),
+    RateField(
+      id: 'sliding.roller',
+      section: w.rfSliding,
+      about: w.rfAboutSliding,
+      label: w.rfRoller,
+      unit: w.rfUnitEach,
+      read: (l) => l.rollerEach,
+      write: (l, v) => l.copyWith(rollerEach: v),
+    ),
+    RateField(
+      id: 'sliding.rollersPerPanel',
+      section: w.rfSliding,
+      about: w.rfAboutSliding,
+      label: w.rfRollersPerPanel,
+      unit: w.rfUnitRollers,
+      whole: true,
+      read: (l) => l.rollersPerSlidingPanel.toDouble(),
+      write: (l, v) => l.copyWith(rollersPerSlidingPanel: v?.round()),
+    ),
+  ];
+
+  static List<RateField> _installation(Words w) => [
+    RateField(
+      id: 'installation.fixed',
+      section: w.rfInstallation,
+      about: w.rfAboutInstallation,
+      label: w.rfEachDesign,
+      unit: w.rfUnitFixed,
+      read: (l) => l.installation.fixed,
+      write: (l, v) => l.copyWith(
+        installation: InstallationRate(
+          fixed: v ?? 0,
+          perSquareMetre: l.installation.perSquareMetre,
         ),
-        ..._looks(
-          w,
-          w.rfSealed,
-          w.rfAboutSealed,
-          'glass.sealed',
-          (l) => l.sealedGlassPerM2,
-          (l, map) => l.copyWith(sealedGlassPerM2: map),
-          read: (l) => l.customSealedGlassPerM2,
-          write: (l, v) => v == null
-              ? l.copyWith(clearCustomSealedGlass: true)
-              : l.copyWith(customSealedGlassPerM2: v),
+      ),
+    ),
+    RateField(
+      id: 'installation.area',
+      section: w.rfInstallation,
+      about: w.rfAboutInstallation,
+      label: w.rfByArea,
+      unit: '/ m²',
+      read: (l) => l.installation.perSquareMetre,
+      write: (l, v) => l.copyWith(
+        installation: InstallationRate(
+          fixed: l.installation.fixed,
+          perSquareMetre: v ?? 0,
         ),
-        for (final c in PanelColour.values)
-          RateField(
-            id: 'panel.${c.name}',
-            section: w.rfPanel,
-            about: w.rfAboutPanel,
-            label: c.labelIn(w),
-            unit: '/ m²',
-            optional: true,
-            read: (l) => l.panelPerM2[c],
-            write: (l, v) => l.copyWith(panelPerM2: _put(l.panelPerM2, c, v)),
-          ),
-        RateField(
-          id: 'panel.custom',
-          section: w.rfPanel,
-          about: w.rfAboutPanel,
-          label: w.rfAnyOtherColour,
-          unit: '/ m²',
-          optional: true,
-          read: (l) => l.customPanelPerM2,
-          write: (l, v) => v == null
-              ? l.copyWith(clearCustomPanel: true)
-              : l.copyWith(customPanelPerM2: v),
-        ),
-        for (final k in HardwareKind.values)
-          RateField(
-            id: 'hardware.${k.name}',
-            section: w.rfHardware,
-            about: w.rfAboutHardware,
-            label: k.labelIn(w),
-            unit: w.rfUnitEach,
-            optional: true,
-            read: (l) => l.hardwareEach[k],
-            write: (l, v) =>
-                l.copyWith(hardwareEach: _put(l.hardwareEach, k, v)),
-          ),
-        RateField(
-          id: 'sliding.track',
-          section: w.rfSliding,
-          about: w.rfAboutSliding,
-          label: w.rfTrack,
-          unit: '/ m',
-          read: (l) => l.trackPerMetre,
-          write: (l, v) => l.copyWith(trackPerMetre: v),
-        ),
-        RateField(
-          id: 'sliding.roller',
-          section: w.rfSliding,
-          about: w.rfAboutSliding,
-          label: w.rfRoller,
-          unit: w.rfUnitEach,
-          read: (l) => l.rollerEach,
-          write: (l, v) => l.copyWith(rollerEach: v),
-        ),
-        RateField(
-          id: 'sliding.rollersPerPanel',
-          section: w.rfSliding,
-          about: w.rfAboutSliding,
-          label: w.rfRollersPerPanel,
-          unit: w.rfUnitRollers,
-          whole: true,
-          read: (l) => l.rollersPerSlidingPanel.toDouble(),
-          write: (l, v) => l.copyWith(rollersPerSlidingPanel: v?.round()),
-        ),
-        RateField(
-          id: 'installation.fixed',
-          section: w.rfInstallation,
-          about: w.rfAboutInstallation,
-          label: w.rfEachDesign,
-          unit: w.rfUnitFixed,
-          read: (l) => l.installation.fixed,
-          write: (l, v) => l.copyWith(
-            installation: InstallationRate(
-              fixed: v ?? 0,
-              perSquareMetre: l.installation.perSquareMetre,
+      ),
+    ),
+  ];
+
+  static String _productIn(String name, CategoryRate rate, Words w) =>
+      DesignKind.values.where((k) => k.name == name).firstOrNull?.labelIn(w) ??
+      rate.label;
+
+  /// One price for the whole product, where the factory has one: a figure
+  /// for each category in each profile it is framed in.
+  static List<RateField> _whole(PriceList list, Words w) {
+    final way = list.wayOf(PricedPart.whole);
+    if (!way.charges) return const [];
+    return [
+      for (final MapEntry(key: name, value: rate) in list.categories.entries)
+        for (final m in list.profiles.keys)
+          for (final c
+              in ProfileCategory.divides(m)
+                  ? ProfileCategory.of(m)
+                  : const [null])
+            _by(
+              RateIds.whole(name, m, c),
+              way,
+              section: PricedPart.whole.labelIn(w),
+              about: PricedPart.whole.aboutIn(w, way),
+              label: w.cbInWhole(
+                _productIn(name, rate, w),
+                c == null ? m.labelIn(w) : c.labelIn(w),
+              ),
+              w: w,
             ),
-          ),
+    ];
+  }
+
+  /// [usual], the figures of [part] counted the usual way, or the figures
+  /// of the way [list] counts it: the same things, each with a rate of its
+  /// own for that way — or one figure, [all], for a part charged once.
+  static List<RateField> _counted(
+    PriceList list,
+    Words w,
+    PricedPart part,
+    List<RateField> usual, {
+    String? all,
+  }) {
+    final way = list.wayOf(part);
+    if (way == part.usual) return usual;
+    if (!way.charges || usual.isEmpty) return const [];
+    final about = part.aboutIn(w, way);
+    final once = way == CountedBy.design || way == CountedBy.opening;
+    if (all != null && once) {
+      return [
+        _by(
+          all,
+          way,
+          section: part.labelIn(w),
+          about: about,
+          label: w.cbAll,
+          w: w,
         ),
-        RateField(
-          id: 'installation.area',
-          section: w.rfInstallation,
-          about: w.rfAboutInstallation,
-          label: w.rfByArea,
-          unit: '/ m²',
-          read: (l) => l.installation.perSquareMetre,
-          write: (l, v) => l.copyWith(
-            installation: InstallationRate(
-              fixed: l.installation.fixed,
-              perSquareMetre: v ?? 0,
-            ),
-          ),
-        ),
-        for (final MapEntry(key: name, value: rate) in list.categories.entries)
-          ..._labour(
-            name,
-            rate.label,
-            w,
-            DesignKind.values
-                    .where((k) => k.name == name)
-                    .firstOrNull
-                    ?.labelIn(w) ??
-                rate.label,
-          ),
       ];
+    }
+    return [
+      for (final f in usual)
+        _by(f.id, way, section: f.section, about: about, label: f.label, w: w),
+    ];
+  }
+
+  /// The figure kept under [id] for [way]. Always optional: a way of
+  /// counting just chosen has no figures yet, and a design that needs one
+  /// says so rather than being priced at another way's.
+  static RateField _by(
+    String id,
+    CountedBy way, {
+    required String section,
+    required String? about,
+    required String label,
+    required Words w,
+  }) {
+    final key = RateIds.by(id, way);
+    return RateField(
+      id: key,
+      section: section,
+      about: about,
+      label: label,
+      unit: switch (way) {
+        CountedBy.metre => '/ m',
+        CountedBy.squareMetre => '/ m²',
+        _ => w.rfUnitEach,
+      },
+      optional: true,
+      read: (l) => l.ratesBy[key],
+      write: (l, v) => l.copyWith(ratesBy: _put(l.ratesBy, key, v)),
+    );
+  }
 
   /// A metre of [m]'s border and lines: one figure, or — for a material
   /// sold by profile category — one figure a category, each its own and

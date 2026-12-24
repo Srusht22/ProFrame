@@ -7890,5 +7890,276 @@
         "type": "String"
       }
     }
+  },
+  "cbMetre": "By metre",
+  "@cbMetre": {
+    "description": "[domain] A way of counting a part of the price."
+  },
+  "cbSquareMetre": "By square metre",
+  "@cbSquareMetre": {
+    "description": "[domain] A way of counting a part of the price."
+  },
+  "cbPiece": "By piece",
+  "@cbPiece": {
+    "description": "[domain] A way of counting a part of the price."
+  },
+  "cbOpening": "One set for each opening",
+  "@cbOpening": {
+    "description": "[domain] A way of counting hardware."
+  },
+  "cbDesign": "One fixed price for a design",
+  "@cbDesign": {
+    "description": "[domain] A way of counting a part of the price."
+  },
+  "cbOwn": "By its own prices",
+  "@cbOwn": {
+    "description": "[domain] Sliding track and rollers, or labour, charged by its own prices."
+  },
+  "cbIncluded": "Included in another price",
+  "@cbIncluded": {
+    "description": "[domain] A part of the price not charged by itself."
+  },
+  "cbNotUsed": "Not used",
+  "@cbNotUsed": {
+    "description": "[domain] No price for the whole door or window is charged."
+  },
+  "cpWhole": "The whole door or window",
+  "@cpWhole": {
+    "description": "[domain] A part of the price: one price with everything in it."
+  },
+  "cpBorder": "Frame and lines",
+  "@cpBorder": {
+    "description": "[domain] A part of the price: the border and internal lines."
+  },
+  "cpOpening": "Opening profile",
+  "@cpOpening": {
+    "description": "[domain] A part of the price."
+  },
+  "cpPanel": "Panel",
+  "@cpPanel": {
+    "description": "[domain] A part of the price."
+  },
+  "cpGlass": "Glass",
+  "@cpGlass": {
+    "description": "[domain] A part of the price."
+  },
+  "cpHardware": "Handles, hinges and locks",
+  "@cpHardware": {
+    "description": "[domain] A part of the price: the hardware."
+  },
+  "cpSliding": "Sliding track and rollers",
+  "@cpSliding": {
+    "description": "[domain] A part of the price."
+  },
+  "cpLabour": "Labour",
+  "@cpLabour": {
+    "description": "[domain] A part of the price."
+  },
+  "cbAboutWholeArea": "One square metre of the whole door or window, measured on the outside of the frame, with everything in it.",
+  "@cbAboutWholeArea": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutWholeDesign": "One door or window with everything in it, whatever its size.",
+  "@cbAboutWholeDesign": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutBorderArea": "One square metre of the whole design, measured on the outside of the frame. If a design has two kinds of profile, its area is shared between them by their lengths.",
+  "@cbAboutBorderArea": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutBorderPiece": "Each side of the frame and each line inside is one piece.",
+  "@cbAboutBorderPiece": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutBorderDesign": "One price for a design, by the profile most of its frame is made of.",
+  "@cbAboutBorderDesign": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutOpeningArea": "One square metre of each part that opens.",
+  "@cbAboutOpeningArea": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutOpeningPiece": "Each part that opens is one piece.",
+  "@cbAboutOpeningPiece": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutRound": "The metres around each one, as it is cut.",
+  "@cbAboutRound": {
+    "description": "[domain] Factory prices: what this price counts, for panel and glass."
+  },
+  "cbAboutPieces": "Each one is one piece, whatever its size.",
+  "@cbAboutPieces": {
+    "description": "[domain] Factory prices: what this price counts, for panel and glass."
+  },
+  "cbAboutDesign": "One price for a design that has it, however many there are.",
+  "@cbAboutDesign": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAboutSet": "One price for each part that opens, for all of its handles, hinges and locks.",
+  "@cbAboutSet": {
+    "description": "[domain] Factory prices: what this price counts."
+  },
+  "cbAll": "All of it",
+  "@cbAll": {
+    "description": "[domain] Price field: one price for all the panel, glass or hardware."
+  },
+  "cbInWhole": "{product} — {profile}",
+  "@cbInWhole": {
+    "description": "[domain] Price of a whole product: the category and what its frame is made of.",
+    "placeholders": {
+      "product": {
+        "type": "String"
+      },
+      "profile": {
+        "type": "String"
+      }
+    }
+  },
+  "csParts": "Each part by its own measure",
+  "@csParts": {
+    "description": "[domain] A ready way of counting prices."
+  },
+  "csPartsAbout": "PVC and aluminium by metre, panel and glass by square metre, handles by piece.",
+  "@csPartsAbout": {
+    "description": "[domain] What a ready way of counting does."
+  },
+  "csArea": "Everything by square metre",
+  "@csArea": {
+    "description": "[domain] A ready way of counting prices."
+  },
+  "csAreaAbout": "PVC, aluminium, panel and glass all by square metre. Handles by piece.",
+  "@csAreaAbout": {
+    "description": "[domain] What a ready way of counting does."
+  },
+  "csMetre": "Everything by metre",
+  "@csMetre": {
+    "description": "[domain] A ready way of counting prices."
+  },
+  "csMetreAbout": "PVC, aluminium, panel and glass all by metre. Handles by piece.",
+  "@csMetreAbout": {
+    "description": "[domain] What a ready way of counting does."
+  },
+  "csWholeArea": "One price for a square metre, all included",
+  "@csWholeArea": {
+    "description": "[domain] A ready way of counting prices."
+  },
+  "csWholeAreaAbout": "One price for each square metre of the whole door or window. Only a special colour, installation and extras are added.",
+  "@csWholeAreaAbout": {
+    "description": "[domain] What a ready way of counting does."
+  },
+  "csWholeEach": "One price for each door or window",
+  "@csWholeEach": {
+    "description": "[domain] A ready way of counting prices."
+  },
+  "csWholeEachAbout": "The same price whatever its size. Only a special colour, installation and extras are added.",
+  "@csWholeEachAbout": {
+    "description": "[domain] What a ready way of counting does."
+  },
+  "lineProfileAll": "{what} — Frame and lines",
+  "@lineProfileAll": {
+    "description": "[domain] Price line: the border and lines together.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "linePanelAll": "All panels",
+  "@linePanelAll": {
+    "description": "[domain] Price line: one price for all the panel."
+  },
+  "lineGlassAll": "All glass",
+  "@lineGlassAll": {
+    "description": "[domain] Price line: one price for all the glass."
+  },
+  "lineHardwareAll": "All handles, hinges and locks",
+  "@lineHardwareAll": {
+    "description": "[domain] Price line: one price for all the hardware."
+  },
+  "lineHardwareSet": "Handles, hinges and locks, a set for each opening",
+  "@lineHardwareSet": {
+    "description": "[domain] Price line: hardware by the opening."
+  },
+  "groupWhole": "Whole door or window",
+  "@groupWhole": {
+    "description": "[domain] Part of a price breakdown."
+  },
+  "missCounted": "{what} ({way})",
+  "@missCounted": {
+    "description": "[domain] What the price list has no price for, and how it is counted.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "way": {
+        "type": "String"
+      }
+    }
+  },
+  "engineNoCharge": "The factory prices do not charge for anything. Choose how at least one part is counted.",
+  "@engineNoCharge": {
+    "description": "[domain] Why nothing can be priced."
+  },
+  "glassIncluded": "Included",
+  "@glassIncluded": {
+    "description": "[domain] Glass is part of another price."
+  },
+  "fpCountTitle": "How this factory counts",
+  "@fpCountTitle": {
+    "description": "Factory prices: heading of how prices are counted"
+  },
+  "fpCountAbout": "Choose the way that is closest to yours. Then change any part below it.",
+  "@fpCountAbout": {
+    "description": "Factory prices: under that heading"
+  },
+  "fpCountOwn": "Your own way",
+  "@fpCountOwn": {
+    "description": "Factory prices: the parts match no ready way"
+  },
+  "fpCountedBy": "Counted by",
+  "@fpCountedBy": {
+    "description": "Factory prices: heading over how each part is counted"
+  },
+  "fpCountEmpty": "Prices still empty for this way of counting: {count}. A design that needs one of them has no price until you write it.",
+  "@fpCountEmpty": {
+    "description": "Factory prices: warning before keeping",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fpCountKept": "Each way keeps its own prices. If you change back, the old prices are still there.",
+  "@fpCountKept": {
+    "description": "Factory prices: note"
+  },
+  "psWhole": "Whole door or window",
+  "@psWhole": {
+    "description": "Price summary: section heading"
+  },
+  "psIncluded": "Included",
+  "@psIncluded": {
+    "description": "Price summary: a part that is inside another price"
+  },
+  "psIncludedNote": "This is already inside another price, so it is not charged again.",
+  "@psIncludedNote": {
+    "description": "Price summary: note under an included part"
+  },
+  "poGlassInPrice": "The factory's price already includes the glass.",
+  "@poGlassInPrice": {
+    "description": "Price options: glass is part of another price"
+  },
+  "fpCountEach": "Change each part",
+  "@fpCountEach": {
+    "description": "Factory prices: opens how each part is counted"
+  },
+  "psIncludedList": "In this price: {parts}.",
+  "@psIncludedList": {
+    "description": "Price summary: the parts inside the price of the whole door or window",
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
   }
 }

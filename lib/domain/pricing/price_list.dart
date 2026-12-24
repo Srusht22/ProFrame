@@ -2,6 +2,7 @@ import '../model/elements.dart';
 import '../model/materials.dart';
 import '../text/names.dart';
 import '../text/words.dart';
+import 'counted_by.dart';
 import 'default_factory_pricing.dart';
 import 'price_list_migration.dart';
 import 'profile_category.dart';
@@ -103,6 +104,41 @@ class PriceList {
   /// geometry and its area are the design's, and are measured either way.
   final bool chargesGlass;
 
+  /// How each part is counted, for the parts the factory counts another way
+  /// than usual ([PricedPart.usual]); a part not here is counted as usual.
+  /// Read through [wayOf].
+  final Map<PricedPart, CountedBy> countedBy;
+
+  /// The rates of the parts counted another way than usual, by
+  /// [RateIds.by]: each way of counting has rates of its own, kept here
+  /// whether or not the part is counted that way now, so changing back
+  /// loses nothing. The usual way's rates are the fields above.
+  final Map<String, double> ratesBy;
+
+  /// How [part] is counted.
+  CountedBy wayOf(PricedPart part) => countedBy[part] ?? part.usual;
+
+  /// The rate kept under [id] for [way], or null where the factory has not
+  /// written one — which is no price, never another way's figure.
+  double? rateBy(String id, CountedBy way) => ratesBy[RateIds.by(id, way)];
+
+  /// Whether the list charges for nothing at all: every part is said to be
+  /// inside another price, and there is no other price.
+  bool get chargesNothing => PricedPart.values
+      .where(
+        (p) =>
+            p != PricedPart.sliding && (p != PricedPart.glass || chargesGlass),
+      )
+      .every((p) => !wayOf(p).charges);
+
+  /// This list with [part] counted [way].
+  PriceList counting(PricedPart part, CountedBy way) =>
+      copyWith(countedBy: {...countedBy, part: way});
+
+  /// This list counting as [style] says. Its rates are untouched.
+  PriceList countingAs(CountingStyle style) =>
+      copyWith(countedBy: style.counts);
+
   /// What an older list held that the current schema has no place for, said
   /// in words, where it was migrated. Nothing is invented in its stead.
   List<String> get migrationNotes => migrationNotesIn(const EnglishWords());
@@ -145,6 +181,8 @@ class PriceList {
     this.migratedFrom,
     this.migrationSays = const [],
     this.chargesGlass = false,
+    this.countedBy = const {},
+    this.ratesBy = const {},
   });
 
   /// The example list the application starts with, until the owner keeps
@@ -173,6 +211,8 @@ class PriceList {
     int? migratedFrom,
     List<MigrationNote>? migrationSays,
     bool? chargesGlass,
+    Map<PricedPart, CountedBy>? countedBy,
+    Map<String, double>? ratesBy,
     bool clearCustomGlass = false,
     bool clearCustomSealedGlass = false,
     bool clearCustomPanel = false,
@@ -204,6 +244,8 @@ class PriceList {
     migratedFrom: migratedFrom ?? this.migratedFrom,
     migrationSays: migrationSays ?? this.migrationSays,
     chargesGlass: chargesGlass ?? this.chargesGlass,
+    countedBy: countedBy ?? this.countedBy,
+    ratesBy: ratesBy ?? this.ratesBy,
   );
 
   Map<String, Object?> toJson() => {
@@ -234,6 +276,18 @@ class PriceList {
     // such key and reads as on, so its JSON — and so every price kept
     // against it — is the same as it was.
     if (!chargesGlass) 'chargesGlass': false,
+    // Written only where something is counted another way than usual, or
+    // has a rate for one, for the same reason. In a steady order, so the
+    // same choices are the same list.
+    if (PricedPart.values.any((p) => wayOf(p) != p.usual))
+      'countedBy': {
+        for (final p in PricedPart.values)
+          if (wayOf(p) != p.usual) p.name: wayOf(p).name,
+      },
+    if (ratesBy.isNotEmpty)
+      'ratesBy': {
+        for (final k in ratesBy.keys.toList()..sort()) k: ratesBy[k],
+      },
   };
 
   /// The list kept as [json]. **A figure that is not a price is left out
@@ -273,6 +327,11 @@ class PriceList {
       version: (json['version'] as num?)?.toInt() ?? 1,
       isStarter: json['isStarter'] == true,
       chargesGlass: json['chargesGlass'] != false,
+      countedBy: {
+        if (json['countedBy'] case final Map<String, Object?> raw)
+          for (final p in PricedPart.values) p: ?p.wayNamed(raw[p.name]),
+      },
+      ratesBy: rates(json['ratesBy'], (k) => k),
       currency: currency,
       profiles: {
         if (json['profiles'] case final Map<String, Object?> raw)

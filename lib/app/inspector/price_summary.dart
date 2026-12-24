@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../domain/pricing/counted_by.dart';
 import '../../domain/pricing/extra_charge.dart';
 import '../../domain/pricing/measurement.dart';
 import '../../domain/pricing/price_result.dart';
@@ -178,12 +179,7 @@ class _CostSectionState extends State<CostSection> {
                 borderRadius: BorderRadius.circular(14),
                 onTap: () => setState(() => _open = !_open),
                 child: Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(
-                    14,
-                    12,
-                    8,
-                    12,
-                  ),
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 8, 12),
                   child: Row(
                     children: [
                       Icon(widget.icon, size: 20, color: p.primary),
@@ -212,9 +208,7 @@ class _CostSectionState extends State<CostSection> {
                           textDirection: context.directionOf(widget.value),
                           style: text.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
-                            fontFeatures: const [
-                              FontFeature.tabularFigures(),
-                            ],
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
                       ),
@@ -261,9 +255,8 @@ class CostNote extends StatelessWidget {
     child: Text(
       words,
       key: noteKey,
-      style: Theme.of(
-        context,
-      ).textTheme.bodySmall?.copyWith(color: context.palette.muted),
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: context.palette.muted),
     ),
   );
 }
@@ -291,6 +284,10 @@ class PriceBreakdown extends StatelessWidget {
     this.onDiscount,
   });
 
+  static const wholeKey = ValueKey('summary-whole');
+  static const includedListKey = ValueKey('summary-included');
+  static ValueKey<String> includedKey(PricedPart part) =>
+      ValueKey('summary-included-${part.name}');
   static const profilesKey = ValueKey('summary-profiles');
   static const hardwareKey = ValueKey('summary-hardware');
   static const labourKey = ValueKey('summary-labour');
@@ -325,6 +322,21 @@ class PriceBreakdown extends StatelessWidget {
       amountKey: key,
     );
 
+    final whole = linesOf({PriceGroup.whole});
+    bool isIncluded(PricedPart part) => result.included.contains(part);
+    // The whole product's price names what is in it, once; anything else a
+    // part is inside is said where the part would be.
+    bool isNamed(PricedPart part) => whole.isNotEmpty && isIncluded(part);
+    // A part inside another price says so: it is not a part the design
+    // does not have, and it is not free.
+    Widget included(PricedPart part, String title, IconData icon) =>
+        CostSection(
+          title: title,
+          icon: icon,
+          value: l.psIncluded,
+          valueKey: includedKey(part),
+          children: [CostNote(l.psIncludedNote)],
+        );
     final profiles = linesOf(profileGroups);
     final normal = linesOf({PriceGroup.normalProfile});
     final panels = linesOf({PriceGroup.panel});
@@ -338,7 +350,29 @@ class PriceBreakdown extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (profiles.isNotEmpty)
+        if (whole.isNotEmpty)
+          CostSection(
+            key: wholeKey,
+            title: l.psWhole,
+            icon: Icons.door_front_door_outlined,
+            value: money(centsOf(whole)),
+            children: [
+              for (final line in whole) row(line),
+              if (result.included.isNotEmpty)
+                CostNote(
+                  l.psIncludedList(
+                    [for (final part in result.included) part.labelIn(w)]
+                        .join(w.listComma),
+                  ),
+                  noteKey: includedListKey,
+                ),
+            ],
+          ),
+        if (profiles.isEmpty && isNamed(PricedPart.borderLines))
+          ...const []
+        else if (profiles.isEmpty && isIncluded(PricedPart.borderLines))
+          included(PricedPart.borderLines, l.psProfiles, Icons.border_outer)
+        else if (profiles.isNotEmpty)
           CostSection(
             key: profilesKey,
             title: l.psProfiles,
@@ -368,32 +402,37 @@ class PriceBreakdown extends StatelessWidget {
               ],
             ],
           ),
-        CostSection(
-          title: l.psPanels,
-          icon: Icons.crop_square,
-          value: panels.isEmpty ? l.pbNotUsed : money(centsOf(panels)),
-          valueKey: ExtraKeys.panel,
-          children: [
-            for (final line in panels) row(line),
-            if (panels.isEmpty) CostNote(l.psNoPanel),
-          ],
-        ),
-        CostSection(
-          title: l.psGlass,
-          icon: Icons.window_outlined,
-          value: switch (glassState) {
-            GlassState.charged => money(centsOf(glass)),
-            GlassState.notUsed => l.pbNotUsed,
-            final state => state.wordsIn(w),
-          },
-          valueKey: ExtraKeys.glass,
-          children: [
-            for (final line in glass) row(line),
-            // Where nothing is charged it says why, and how much glass
-            // there is: the glass is still the design's.
-            if (glassState != GlassState.charged)
-              CostNote(
-                switch (glassState) {
+        if (isNamed(PricedPart.panel))
+          ...const []
+        else if (isIncluded(PricedPart.panel))
+          included(PricedPart.panel, l.psPanels, Icons.crop_square)
+        else
+          CostSection(
+            title: l.psPanels,
+            icon: Icons.crop_square,
+            value: panels.isEmpty ? l.pbNotUsed : money(centsOf(panels)),
+            valueKey: ExtraKeys.panel,
+            children: [
+              for (final line in panels) row(line),
+              if (panels.isEmpty) CostNote(l.psNoPanel),
+            ],
+          ),
+        if (!isNamed(PricedPart.glass))
+          CostSection(
+            title: l.psGlass,
+            icon: Icons.window_outlined,
+            value: switch (glassState) {
+              GlassState.charged => money(centsOf(glass)),
+              GlassState.notUsed => l.pbNotUsed,
+              final state => state.wordsIn(w),
+            },
+            valueKey: ExtraKeys.glass,
+            children: [
+              for (final line in glass) row(line),
+              // Where nothing is charged it says why, and how much glass
+              // there is: the glass is still the design's.
+              if (glassState != GlassState.charged)
+                CostNote(switch (glassState) {
                   GlassState.notIncluded => l.psGlassNotIncluded(
                     context.figure(area.label),
                   ),
@@ -401,13 +440,16 @@ class PriceBreakdown extends StatelessWidget {
                     context.figure(area.label),
                   ),
                   GlassState.nothingToCharge => l.psGlassNothing,
+                  GlassState.included => l.psIncludedNote,
                   _ => l.psNoGlass,
-                },
-                noteKey: glassNoteKey,
-              ),
-          ],
-        ),
-        if (hardware.isNotEmpty)
+                }, noteKey: glassNoteKey),
+            ],
+          ),
+        if (isNamed(PricedPart.hardware))
+          ...const []
+        else if (hardware.isEmpty && isIncluded(PricedPart.hardware))
+          included(PricedPart.hardware, l.psHardware, Icons.hardware_outlined)
+        else if (hardware.isNotEmpty)
           CostSection(
             key: hardwareKey,
             title: l.psHardware,
@@ -488,7 +530,10 @@ class PriceBreakdown extends StatelessWidget {
               amount: money(result.designCostCents),
               amountKey: ExtraKeys.designCost,
             ),
-            CostRow(title: l.pbExtrasCost, amount: '+ ${money(result.extrasCents)}'),
+            CostRow(
+              title: l.pbExtrasCost,
+              amount: '+ ${money(result.extrasCents)}',
+            ),
             CostRow(
               title: l.finSubtotal,
               amount: money(result.subtotalCents),

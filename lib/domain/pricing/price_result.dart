@@ -8,6 +8,7 @@ library;
 
 import '../text/line_name.dart';
 import '../text/words.dart';
+import 'counted_by.dart';
 import 'extra_charge.dart';
 import 'measurement.dart';
 import 'price_list.dart';
@@ -47,6 +48,9 @@ enum PriceStatus {
 
 /// Which part of the breakdown a line belongs to.
 enum PriceGroup {
+  /// The whole door or window at one price, for a factory that counts so.
+  whole('Whole door or window'),
+
   /// The frame's border and every line cut from the same profile — each a
   /// line of its own, the border apart from the lines ([PriceLine.part]),
   /// at the one rate they share.
@@ -306,6 +310,11 @@ class PriceResult {
   /// before the factory's switch reads as on, which is how it priced.
   final bool glassCharging;
 
+  /// The parts the design has that the factory counts inside another price
+  /// (`CountedBy.included`): said as included, never as not used. Kept with
+  /// the price, so a quotation says so too.
+  final Set<PricedPart> included;
+
   const PriceResult({
     required this.status,
     required this.currency,
@@ -319,6 +328,7 @@ class PriceResult {
     this.extras = const [],
     this.glassPriced,
     this.glassCharging = true,
+    this.included = const {},
   });
 
   /// A result with no price, for [status], saying why.
@@ -395,12 +405,14 @@ class PriceResult {
     if (extras.isNotEmpty) 'extras': [for (final e in extras) e.toJson()],
     if (glassPriced != null) 'glassPriced': glassPriced,
     if (!glassCharging) 'glassCharging': false,
+    if (included.isNotEmpty) 'included': [for (final p in included) p.name],
   };
 
   /// What the result says about glass, for a breakdown to show.
   GlassState get glassState {
     final charged = lines.any((l) => l.group == PriceGroup.glass);
     if (charged) return GlassState.charged;
+    if (included.contains(PricedPart.glass)) return GlassState.included;
     final has = measurements.glassArea.value > 0;
     if (has && !glassCharging) return GlassState.disabled;
     return switch ((glassPriced, has)) {
@@ -435,6 +447,10 @@ class PriceResult {
       _ => null,
     },
     glassCharging: map['glassCharging'] != false,
+    included: {
+      if (map['included'] case final List<Object?> kept)
+        for (final p in kept) ?PricedPart.byName(p),
+    },
   );
 }
 
@@ -454,6 +470,9 @@ enum GlassState {
   /// all (`PriceList.chargesGlass` off).
   disabled,
 
+  /// The design has glass, and it is inside another price.
+  included,
+
   /// The design has no glass.
   notUsed;
 
@@ -463,6 +482,7 @@ enum GlassState {
     GlassState.notIncluded => 'Not included',
     GlassState.nothingToCharge => 'No measurable glass to price',
     GlassState.disabled => 'Glass charging is turned off',
+    GlassState.included => 'Included',
     GlassState.notUsed => 'Not used',
   };
 }

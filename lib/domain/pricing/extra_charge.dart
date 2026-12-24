@@ -437,6 +437,10 @@ class ExtraCharge {
           says(['install', 'fitting', 'دامەزراندن']))
         PriceGroup.installation,
     };
+    // One price for the whole product has all of these in it already.
+    if (groups.any((g) => g != PriceGroup.installation)) {
+      groups.add(PriceGroup.whole);
+    }
     return [
       for (final l in lines)
         if (groups.contains(l.group) && l.amountCents > 0) l,

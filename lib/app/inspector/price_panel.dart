@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/model/design.dart';
+import '../../domain/pricing/counted_by.dart';
 import '../../domain/pricing/design_price_state.dart';
 import '../../domain/pricing/measurement.dart';
 import '../../domain/pricing/price_readiness.dart';
@@ -212,6 +213,8 @@ class _PricePanelState extends ConsumerState<PricePanel> {
           PricingOptions(
             design: design,
             factoryChargesGlass: list.chargesGlass,
+            glassInAnotherPrice:
+                list.wayOf(PricedPart.glass) == CountedBy.included,
             onChange: !ref.offers(Capability.designsEdit)
                 ? null
                 : (change) async {

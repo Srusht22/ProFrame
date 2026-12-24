@@ -59,13 +59,29 @@ class LineName {
     String arg(int i) => i < args.length ? args[i] : '';
     switch (key) {
       case 'profile':
-        final what = arg(0);
-        final named = what.startsWith('cat:')
-            ? ProfileCategory.byName(what.substring(4))?.labelIn(w)
-            : material(what.replaceFirst('mat:', ''));
+        final named = _profileIn(arg(0), w);
         final part = ProfilePart.byName(arg(1))?.labelIn(w);
         if (named == null || part == null) return null;
         return w.lineProfile(named, part);
+      case 'profileAll':
+        final what = _profileIn(arg(0), w);
+        return what == null ? null : w.lineProfileAll(what);
+      case 'whole':
+        final what = _profileIn(arg(1), w);
+        final product = DesignKind.values
+            .where((k) => k.name == arg(0))
+            .firstOrNull
+            ?.labelIn(w);
+        if (what == null || product == null) return null;
+        return w.cbInWhole(product, what);
+      case 'panelAll':
+        return w.linePanelAll;
+      case 'glassAll':
+        return w.lineGlassAll;
+      case 'hardwareAll':
+        return w.lineHardwareAll;
+      case 'hardwareSet':
+        return w.lineHardwareSet;
       case 'opening':
         final m = material(arg(0));
         return m == null ? null : w.lineOpeningProfile(m);
@@ -119,6 +135,17 @@ class LineName {
     }
     return null;
   }
+
+  /// How a profile is named in a line: `mat:upvc`, `cat:systemAluminium`.
+  static String profileArg(MaterialKind m, ProfileCategory? category) =>
+      category == null ? 'mat:${m.name}' : 'cat:${category.name}';
+
+  static String? _profileIn(String what, Words w) => what.startsWith('cat:')
+      ? ProfileCategory.byName(what.substring(4))?.labelIn(w)
+      : MaterialKind.values
+            .where((m) => m.name == what.replaceFirst('mat:', ''))
+            .firstOrNull
+            ?.labelIn(w);
 
   /// The line in English — what is kept as its label.
   String get english => sayIn(const EnglishWords())!;
