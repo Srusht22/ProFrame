@@ -3570,8 +3570,10 @@ the name, five designs one after another, then **Sign in**, **Sign up** and
 ### Versions
 
 Every push of new work is a version: the number in `pubspec.yaml`, an entry
-in `CHANGELOG.md` in plain words, and an annotated tag `vX.Y.Z` on the commit
-with the same comment, so the user can go back to any of them.
+in `CHANGELOG.md` in plain words, and beside it a link to the commit it is, so
+the user can go back to any of them. (The commit is known only once it is
+made, so the link goes in the commit after it. Tags would do as well, but the
+cloud sessions this is written in are refused when they push one.)
 
 `docs/cad_and_3d_audit.md` is the audit written before the visual work on
 the technical drawing and the model began: where every piece of geometry,

@@ -1,22 +1,22 @@
 # Versions
 
 Every version pushed to GitHub is written here in plain words, newest first,
-and carries a tag of the same name on GitHub, so any of them can be gone back
-to.
+each with a link to exactly that version, so any of them can be gone back to.
 
 ## Going back to an older version
 
 - **Ask for it**: "go back to v1.0.0" is enough.
-- **Look at it on GitHub**: open the repository, press the branch menu (it
-  says `S.branch`), choose **Tags**, and pick the version.
-- **By hand**: `git revert --no-edit v1.0.0..S.branch`, then push. That puts
-  the older version back as a new step and loses nothing: the newer one is
-  still there under its own tag.
+- **Look at it on GitHub**: press the link beside the version below.
+- **By hand**: `git revert --no-edit 70c98cf..S.branch`, then push. That
+  puts version 1.0.0 back as a new step and loses nothing: the newer one is
+  still there at its own link.
 
 What people have saved on their devices — customers, designs, prices — is
 read by both versions below, in either direction.
 
 ## v1.1.0 — 24 December 2026
+
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/07c7c400aa6998abfac72a37bb467d42314bf878) (`07c7c40`)
 
 **A new look, a welcome page, and a faster app.**
 
@@ -41,6 +41,8 @@ read by both versions below, in either direction.
   and keep nothing.
 
 ## v1.0.0 — before this list began
+
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/70c98cfa02dae98200e4d80542c5b87b1434821b) (`70c98cf`)
 
 Everything up to and including one Edit button in place of the two icons:
 drawing, technical drawing and 3D, customers and designs, prices, payments
