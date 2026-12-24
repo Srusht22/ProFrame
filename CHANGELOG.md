@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.4.0 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/e4e8cf54ddf0b8ebdfa1374af83c726f5c91bdcf) (`e4e8cf5`)
+
 **A new logo: the measuring tool, the door and the window, and the drill.**
 
 - The logo is now a calliper — the tool that measures — in pearl white, holding
