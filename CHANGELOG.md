@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.3.0 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/aeca30ada0c98ef88442e1db1871eadfece102c3) (`aeca30a`)
+
 **A new logo, and it builds itself while the page loads.**
 
 - The logo is now a drill press standing over a frame with a door, a window
