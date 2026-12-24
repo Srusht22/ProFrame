@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.5.0 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/0f8477ad9a449fbbc660301a0ac7059c440211b3) (`0f8477a`)
+
 **A new bar at the very top of a design, and an icon for the customer's other
 designs.**
 
