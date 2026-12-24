@@ -544,7 +544,9 @@ class Camera {
   /// stile. A sheet is flat, and so is its edge, so its own plane settles
   /// it exactly: a face painted before it that lies wholly on the eye's side
   /// of that plane is in front of it wherever the two overlap, and the glass
-  /// is kept off it.
+  /// is kept off it. The dark seal round a unit's edge lies in the same
+  /// rebate and is settled the same way: by depth alone it was painted down
+  /// the side of a mullion that runs on past the light it closes.
   static List<ProjectedFacet> _glassBehindWhatIsInFront(
     List<_Seen> order,
     Vec3? eye,
@@ -553,7 +555,9 @@ class Camera {
     for (var i = 0; i < order.length; i++) {
       final sheet = order[i];
       final source = sheet.facet.source;
-      if (!source.surface.isTransparent) continue;
+      if (!source.surface.isTransparent && source.role != FacetRole.glazing) {
+        continue;
+      }
       final hiders = <List<Vec2>>[];
       for (var j = 0; j < i; j++) {
         final face = order[j];

@@ -25,7 +25,7 @@
       ]
     },
     {
-      "source": "/(index.html|flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
+      "source": "/(flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -39,6 +39,24 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/index.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     }

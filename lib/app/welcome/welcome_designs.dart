@@ -2,6 +2,7 @@ import '../../domain/dimensions/measurements.dart';
 import '../../domain/editing/design_edits.dart';
 import '../../domain/geometry/vec2.dart';
 import '../../domain/model/design.dart';
+import '../../domain/model/elements.dart';
 import '../../domain/model/infill.dart';
 import '../../domain/model/materials.dart';
 import '../../domain/recognition/interpreter.dart';
@@ -73,26 +74,32 @@ abstract final class WelcomeDesigns {
     frame: _white,
   );
 
-  /// A window under a stair: a slope up to a level head.
+  /// The glazed end of a room under a pitched roof: two slopes meeting at a
+  /// peak, a pair of doors in the middle standing open, and glass cut to the
+  /// slopes above them.
   static final Design angled = _made(
     DesignKind.angled,
-    2600,
-    2200,
+    3800,
+    3300,
     outline: const [
-      Vec2(0, 1000),
-      Vec2(1300, 0),
-      Vec2(2600, 0),
-      Vec2(2600, 2200),
-      Vec2(0, 2200),
-      Vec2(0, 1000),
+      Vec2(0, 1150),
+      Vec2(1900, 0),
+      Vec2(3800, 1150),
+      Vec2(3800, 3300),
+      Vec2(0, 3300),
+      Vec2(0, 1150),
     ],
     lines: const [
-      [Vec2(1300, 0), Vec2(1300, 2200)],
+      [Vec2(0, 1330), Vec2(3800, 1330)],
+      [Vec2(950, 575), Vec2(950, 3300)],
+      [Vec2(2850, 575), Vec2(2850, 3300)],
+      [Vec2(1900, 1330), Vec2(1900, 3300)],
     ],
-    marks: const [(700, 1400, true)],
-    kinds: const [DesignKind.window],
+    marks: const [(1425, 2300, true), (2375, 2300, false)],
+    kinds: const [DesignKind.door],
+    outward: true,
     frame: _white,
-    hardware: HardwareColour.silver,
+    hardware: HardwareColour.black,
   );
 
   // Finishes that stand out on the welcome page's green.
@@ -128,6 +135,7 @@ abstract final class WelcomeDesigns {
     int? panel,
     required Finish frame,
     HardwareColour hardware = HardwareColour.silver,
+    bool outward = false,
   }) {
     final drawn = [
       _pen(
@@ -164,7 +172,10 @@ abstract final class WelcomeDesigns {
         design.copyWith(
           openings: [
             for (final (i, o) in order.indexed)
-              o.copyWith(kind: kinds[i.clamp(0, kinds.length - 1)]),
+              o.copyWith(
+                kind: kinds[i.clamp(0, kinds.length - 1)],
+                direction: outward ? OpeningDirection.outward : null,
+              ),
           ],
         ),
       );

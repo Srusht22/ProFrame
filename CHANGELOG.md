@@ -14,6 +14,17 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.1.2 — 24 December 2026
+
+**A new design on the welcome page, and no more old black screen.**
+
+- The sloped design on the welcome page is new: the glass front of a house
+  under a pitched roof, with a pair of doors opening in the middle.
+- Phones are told not to keep a copy of the opening page, so the black and
+  orange loading screen of an older version does not come back.
+- In 3D, the black rubber round the glass is no longer drawn over an upright
+  that stands in front of it.
+
 ## v1.1.1 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/56d965a5aed51512101fb26792d8e73d60fe40c8) (`56d965a`)

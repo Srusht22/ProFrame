@@ -14,7 +14,8 @@ import 'package:proframe/app/theme/app_theme.dart';
 import 'package:proframe/app/welcome/assembly.dart';
 import 'package:proframe/app/welcome/welcome_designs.dart';
 import 'package:proframe/app/welcome/welcome_look.dart';
-import 'package:proframe/domain/model/design.dart';
+import 'package:proframe/domain/model/elements.dart';
+import 'package:proframe/domain/solid/camera.dart';
 import 'package:proframe/domain/solid/mesh.dart';
 import 'package:proframe/domain/solid/mesh_builder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -46,7 +47,28 @@ void main() {
         [for (final o in designs[DesignKind.both]!.openingsInOrder) o.kind],
         [DesignKind.door, DesignKind.window],
       );
-      expect(designs[DesignKind.angled]!.frame!.outline.corners, hasLength(5));
+      final angled = designs[DesignKind.angled]!;
+      expect(angled.frame!.outline.corners, hasLength(5));
+      expect(angled.topLevelSections, hasLength(7));
+      expect(
+        [for (final o in angled.openingsInOrder) o.mechanism],
+        [OpeningMechanism.hingedLeft, OpeningMechanism.hingedRight],
+      );
+    });
+
+    test('no glazing seal is painted down the side of the bar before it', () {
+      // The uprights run on below the raked lights they divide, so by average
+      // distance alone each light's seal came out nearer than the upright.
+      final solid = MeshBuilder.build(designs[DesignKind.angled]!);
+      final faces = Camera.presentation.project(solid);
+      final seals = [
+        for (final f in faces)
+          if (f.source.role == FacetRole.glazing &&
+              !f.source.surface.isTransparent)
+            f,
+      ];
+      expect(seals, isNotEmpty);
+      expect(seals.where((f) => f.hiders.isNotEmpty), isNotEmpty);
     });
 
     test('it is put together from its own parts and nothing else', () {
