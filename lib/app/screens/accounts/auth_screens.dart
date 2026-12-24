@@ -49,6 +49,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
 
   Future<void> _submit() async {
     final l = context.l10n;
+    if (!ref.read(cloudModeProvider)) {
+      // Nobody to sign in to: nothing typed goes anywhere.
+      setState(() => _problem = l.wcAccountsOff);
+      return;
+    }
     if (!looksLikeEmail(_email.text)) {
       setState(() => _problem = l.clEmailInvalid);
       return;
@@ -281,6 +286,11 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   Future<void> _submit() async {
     final l = context.l10n;
+    if (!ref.read(cloudModeProvider)) {
+      // Nobody to sign in to: nothing typed goes anywhere.
+      setState(() => _problem = l.wcAccountsOff);
+      return;
+    }
     final problem = _factory.text.trim().isEmpty
         ? l.clFactoryNeeded
         : _fields.problem(l);
@@ -374,6 +384,11 @@ class _JoinScreenState extends ConsumerState<JoinScreen> {
 
   Future<void> _submit() async {
     final l = context.l10n;
+    if (!ref.read(cloudModeProvider)) {
+      // Nobody to sign in to: nothing typed goes anywhere.
+      setState(() => _problem = l.wcAccountsOff);
+      return;
+    }
     final problem = _code.text.trim().isEmpty
         ? l.clCodeNeeded
         : _fields.problem(l);
@@ -468,6 +483,11 @@ class _RecoverScreenState extends ConsumerState<RecoverScreen> {
 
   Future<void> _submit() async {
     final l = context.l10n;
+    if (!ref.read(cloudModeProvider)) {
+      // Nobody to sign in to: nothing typed goes anywhere.
+      setState(() => _problem = l.wcAccountsOff);
+      return;
+    }
     if (!looksLikeEmail(_email.text)) {
       setState(() => _problem = l.clEmailInvalid);
       return;
@@ -553,6 +573,11 @@ class _NewPasswordScreenState extends ConsumerState<NewPasswordScreen> {
 
   Future<void> _submit() async {
     final l = context.l10n;
+    if (!ref.read(cloudModeProvider)) {
+      // Nobody to sign in to: nothing typed goes anywhere.
+      setState(() => _problem = l.wcAccountsOff);
+      return;
+    }
     final problem = _password.text.length < shortestPassword
         ? l.clPasswordShort(shortestPassword)
         : _password.text != _again.text

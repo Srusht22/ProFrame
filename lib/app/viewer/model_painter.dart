@@ -67,6 +67,10 @@ class ModelPainter extends CustomPainter {
   /// The moment it stops it is painted whole.
   final bool moving;
 
+  /// How much of the floor's shadow is there, 0 to 1: a design being put
+  /// together casts none until it is.
+  final double shade;
+
   const ModelPainter({
     required this.faces,
     required this.size,
@@ -79,6 +83,7 @@ class ModelPainter extends CustomPainter {
     this.highlighted = const {},
     this.palette = Palette.light,
     this.moving = false,
+    this.shade = 1,
   });
 
   /// Pixels per view unit.
@@ -89,6 +94,9 @@ class ModelPainter extends CustomPainter {
   }
 
   Offset get _centre => Offset(size.width / 2, size.height / 2);
+
+  /// Where [at], as the camera projects it, is on the view.
+  Offset place(Vec2 at) => _place(at);
 
   Offset _place(Vec2 at) =>
       Offset(_centre.dx + at.x * _scale, _centre.dy + at.y * _scale);
@@ -130,7 +138,9 @@ class ModelPainter extends CustomPainter {
     final light = _Falloff.over(this);
     final solids = _Solids(canvas);
     final creases = mode.isTechnical ? _creasesOf(faces) : null;
-    final picked = lit.isEmpty ? const <int, List<bool>>{} : _outsideOf(faces, lit);
+    final picked = lit.isEmpty
+        ? const <int, List<bool>>{}
+        : _outsideOf(faces, lit);
     for (var i = 0; i < faces.length; i++) {
       final face = faces[i];
       if (face.shadow != null && !face.isFarSide) {
@@ -198,10 +208,8 @@ class ModelPainter extends CustomPainter {
       if (picked[i] case final outside?) _picked(canvas, path, face, outside);
     }
     solids.lay();
-    if (mode.isTechnical) {
-      for (final dimension in dimensions) {
-        _dimension(canvas, dimension);
-      }
+    for (final dimension in dimensions) {
+      _dimension(canvas, dimension);
     }
   }
 
@@ -303,7 +311,10 @@ class ModelPainter extends CustomPainter {
       places[2 * k] = centre.dx + at.x * scale;
       places[2 * k + 1] = centre.dy + at.y * scale;
     }
-    if (ready.triangles.isEmpty) return;
+    if (ready.triangles.isEmpty || shade <= 0) return;
+    if (shade < 1) {
+      canvas.saveLayer(null, Paint()..color = Color.fromRGBO(0, 0, 0, shade));
+    }
     canvas.drawVertices(
       ui.Vertices.raw(
         ui.VertexMode.triangles,
@@ -314,6 +325,7 @@ class ModelPainter extends CustomPainter {
       BlendMode.dst,
       Paint(),
     );
+    if (shade < 1) canvas.restore();
   }
 
   static _FloorShade? _shade;
@@ -487,8 +499,7 @@ class ModelPainter extends CustomPainter {
     if (shaded.opacity > 0) {
       canvas.drawPath(
         path,
-        Paint()
-          ..color = Color(shaded.colour).withValues(alpha: shaded.opacity),
+        Paint()..color = Color(shaded.colour).withValues(alpha: shaded.opacity),
       );
     }
     if (shaded.reflection case final reflection?) {
@@ -706,16 +717,31 @@ class ModelPainter extends CustomPainter {
       }
       final half = length / 2;
       final near = <double>[
-        for (final mm in const [0.0, 0.6, 1.3, 2, 3, 4.5, 6.5, 9, 12, 16, 22,
-            30, 42, 60, 85, 120])
+        for (final mm in const [
+          0.0,
+          0.6,
+          1.3,
+          2,
+          3,
+          4.5,
+          6.5,
+          9,
+          12,
+          16,
+          22,
+          30,
+          42,
+          60,
+          85,
+          120,
+        ])
           if (mm < half) mm / length,
       ];
       return {
         ...near,
         for (var i = 1; i < 8; i++) i / 8,
         for (final t in near) 1 - t,
-      }.toList()
-        ..sort();
+      }.toList()..sort();
     }
 
     final us = spacing((e[1] - e[0]).length);
@@ -756,17 +782,21 @@ class ModelPainter extends CustomPainter {
       }
     }
     final across = us.length;
-    return (points, shades, [
-      for (var j = 0; j + 1 < vs.length; j++)
-        for (var i = 0; i + 1 < across; i++) ...[
-          j * across + i,
-          j * across + i + 1,
-          (j + 1) * across + i + 1,
-          j * across + i,
-          (j + 1) * across + i + 1,
-          (j + 1) * across + i,
-        ],
-    ]);
+    return (
+      points,
+      shades,
+      [
+        for (var j = 0; j + 1 < vs.length; j++)
+          for (var i = 0; i + 1 < across; i++) ...[
+            j * across + i,
+            j * across + i + 1,
+            (j + 1) * across + i + 1,
+            j * across + i,
+            (j + 1) * across + i + 1,
+            (j + 1) * across + i,
+          ],
+      ],
+    );
   }
 
   /// How finely a pane is shaded across: a point every tenth of the way,
@@ -819,14 +849,14 @@ class ModelPainter extends CustomPainter {
     final eye = face.viewer;
 
     Shaded shadeAt(Vec3 where, Vec3 facing) {
-      final view = eye == null
-          ? const Vec3(0, 0, 1)
-          : (eye - where).normalised;
+      final view = eye == null ? const Vec3(0, 0, 1) : (eye - where).normalised;
       // At the silhouette the surface turns away from the eye; what is seen
       // there is the surface edge on, not its far side lit from behind.
       var normal = facing.normalised;
       final towards = normal.dot(view);
-      if (towards < 0.02) normal = (normal + view * (0.02 - towards)).normalised;
+      if (towards < 0.02) {
+        normal = (normal + view * (0.02 - towards)).normalised;
+      }
       return shadeOf(face, view: view, normal: normal);
     }
 
@@ -936,11 +966,10 @@ class ModelPainter extends CustomPainter {
     for (final face in cast) {
       reach += face.shadowReach / cast.length;
     }
-    final soft =
-        (_scale * (_penumbra + reach * environment.keySize / 2)).clamp(
-          0.6,
-          24.0,
-        );
+    final soft = (_scale * (_penumbra + reach * environment.keySize / 2)).clamp(
+      0.6,
+      24.0,
+    );
 
     // The facets of a round part face both ways once flattened, so their
     // shadows are drawn one by one, opaque, into a layer of their own —
@@ -1028,7 +1057,6 @@ class ModelPainter extends CustomPainter {
   /// How soft a shadow's edge is where it touches what casts it, in
   /// millimetres of the model.
   static const _penumbra = 0.8;
-
 
   /// A face of what is picked, outlined only along the outside of the
   /// pick — not round every face it is built from, which drew a sash as a
@@ -1183,7 +1211,12 @@ class ModelPainter extends CustomPainter {
   ///
   /// Filled, so what is behind it is hidden as the eye would find it, and
   /// the drawing is of the faces seen and nothing through them.
-  void _drawn(Canvas canvas, Path path, ProjectedFacet face, List<bool?> edges) {
+  void _drawn(
+    Canvas canvas,
+    Path path,
+    ProjectedFacet face,
+    List<bool?> edges,
+  ) {
     final source = face.source;
     final glass = source.surface.isTransparent && !source.isSide;
     canvas.drawPath(path, Paint()..color = _tone(face));
@@ -1233,9 +1266,15 @@ class ModelPainter extends CustomPainter {
         (Cad.outline * 0.75, ink.heavy),
         (Cad.glazingBar, ink.medium),
       ),
-      FacetRole.sash => ((Cad.profile, ink.heavy), (Cad.glazingBar, ink.medium)),
+      FacetRole.sash => (
+        (Cad.profile, ink.heavy),
+        (Cad.glazingBar, ink.medium),
+      ),
       FacetRole.bar => ((Cad.glazingBar, ink.medium), (Cad.detail, ink.medium)),
-      FacetRole.hardware => ((Cad.detail, ink.medium), (Cad.detail, ink.medium)),
+      FacetRole.hardware => (
+        (Cad.detail, ink.medium),
+        (Cad.detail, ink.medium),
+      ),
       _ => ((Cad.detail, ink.light), (Cad.detail, ink.light)),
     };
   }
@@ -1259,10 +1298,7 @@ class ModelPainter extends CustomPainter {
     // the figure in a pill beside it.
     final known = !dimension.label.startsWith('?');
     final from = a + n * _dimensionOff, to = b + n * _dimensionOff;
-    final witness = Cad.stroke(
-      ink.overall.withValues(alpha: 0.45),
-      Cad.detail,
-    );
+    final witness = Cad.stroke(ink.overall.withValues(alpha: 0.45), Cad.detail);
     canvas
       ..drawLine(a + n * Cad.witnessGap, from, witness)
       ..drawLine(b + n * Cad.witnessGap, to, witness)
@@ -1318,8 +1354,11 @@ class ModelPainter extends CustomPainter {
         // Edges between faces are dark in either appearance, because the
         // faces are the design's own colours — and neutral, because they
         // are the model's and not the application's.
-        ..color = Color.lerp(own, const Color(Studio.edgeInk), darkness)!
-            .withValues(alpha: 0.35 + 0.45 * darkness),
+        ..color = Color.lerp(
+          own,
+          const Color(Studio.edgeInk),
+          darkness,
+        )!.withValues(alpha: 0.35 + 0.45 * darkness),
     );
   }
 
@@ -1385,6 +1424,7 @@ class ModelPainter extends CustomPainter {
       old.palette != palette ||
       old.viewSpan != viewSpan ||
       old.moving != moving ||
+      old.shade != shade ||
       !_samePicture(old.faces, faces);
 
   static bool _samePicture(List<ProjectedFacet> a, List<ProjectedFacet> b) {

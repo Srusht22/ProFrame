@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import '../model/customer_discount.dart';
 import '../model/design.dart';
 import '../model/payment.dart';
+import '../model/steady_json.dart';
 import '../text/words.dart';
 import 'extra_charge.dart';
 import 'measurement.dart';
@@ -105,13 +104,13 @@ abstract final class PriceInputs {
   };
 
   static String of(Design design, PriceList list) =>
-      _key(jsonEncode({'design': _priced(design), 'list': list.toJson()}));
+      _key(steadyJson({'design': _priced(design), 'list': list.toJson()}));
 
   /// The design alone, without the price list: what changes when the
   /// design is edited and never when the workshop's rates are — so a
   /// quotation can say *the design changed* apart from *the prices did*.
   static String ofDesign(Design design) =>
-      _key(jsonEncode({'design': _priced(design)}));
+      _key(steadyJson({'design': _priced(design)}));
 
   static Map<String, Object?> _priced(Design design) {
     final kept = Map<String, Object?>.of(design.toJson())

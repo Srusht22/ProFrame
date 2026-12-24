@@ -1612,3 +1612,25 @@ Messages added after Phase 36 — the workspace’s one Edit menu — reviewed t
 | `wsEditWhole` | Nothing is picked, so this is for the whole design. | Edit menu: under its heading, when nothing is picked | هیچ شتێک هەڵنەبژێردراوە، بۆیە ئەمە بۆ هەموو دیزاینەکەیە. | Medium | Plain wording; check the word for a picked part — awaiting review |  |
 | `wsGlassOrPanelHint` | Choose glass or panel, and its colour, for each part. | Edit menu: what Glass or panel does | بۆ هەر بەشێک شووشە یان پانێڵ و ڕەنگەکەی هەڵبژێرە. | Medium | Trade term panel kept as پانێڵ, as elsewhere — awaiting review |  |
 | `wsDetailsHint` | Change the settings of the part you picked, or of the whole design. | Edit menu: what Details does | ڕێکخستنەکانی ئەو بەشەی هەڵتبژاردووە، یان هی هەموو دیزاینەکە، بگۆڕە. | Medium | Plain wording; check the word for settings — awaiting review |  |
+
+## Added with the welcome page
+
+Messages of the first-open welcome page. None is verified.
+
+| Key | English | Context | Proposed Sorani | Confidence | Reason / status | Approved Sorani |
+| --- | --- | --- | --- | --- | --- | --- |
+| `wcDoorTitle` | Draw your door | Welcome page: title over a door being put together | دەرگاکەت بکێشە | Medium | Plain wording — awaiting review |  |
+| `wcDoorBody` | Draw it with your finger. ProFrame builds exactly what you drew, part by part. | Welcome page: line under the door | بە پەنجەت بیکێشە. ProFrame ڕێک ئەوە دروست دەکات کە کێشاوتە، پارچە بە پارچە. | Medium | Plain wording — awaiting review |  |
+| `wcWindowTitle` | Mark what opens | Welcome page: title over a window whose sashes open | دیاری بکە چی دەکرێتەوە | Medium | Plain wording — awaiting review |  |
+| `wcWindowBody` | Put a < or > in a part and it opens that way, with its own hinges and handle. | Welcome page: line under the window | نیشانەی < یان > لە بەشێکدا دابنێ، بەو لایەدا دەکرێتەوە، بە مەفسەل و دەستگیرەی خۆیەوە. | Low | Trade wording — hinges, sliding, stair or slope — awaiting review |  |
+| `wcSlidingTitle` | Slide it open | Welcome page: title over a sliding set | بیخلیسکێنە و بیکەرەوە | Low | Trade wording — hinges, sliding, stair or slope — awaiting review |  |
+| `wcSlidingBody` | Sliding panels run on their own tracks, just as they will on site. | Welcome page: line under the sliding set | پانێڵە سلایدینگەکان لەسەر ڕێڕەوی خۆیان دەڕۆن، ڕێک وەک شوێنی کارەکە. | Low | Trade wording — hinges, sliding, stair or slope — awaiting review |  |
+| `wcBothTitle` | Doors and windows together | Welcome page: title over a door and a window in one frame | دەرگا و پەنجەرە پێکەوە | Medium | Plain wording — awaiting review |  |
+| `wcBothBody` | Any mix in one frame. Choose glass or panel and the colour for every part. | Welcome page: line under the door and window | هەر تێکەڵەیەک لە یەک چوارچێوەدا. بۆ هەر بەشێک شووشە یان پانێڵ و ڕەنگەکەی هەڵبژێرە. | Medium | Plain wording — awaiting review |  |
+| `wcAngledTitle` | Any shape, any slope | Welcome page: title over a window under a stair | هەر شێوەیەک، هەر لارییەک | Medium | Plain wording — awaiting review |  |
+| `wcAngledBody` | Under a stair or a sloped roof: your angles stay exactly as you drew them. | Welcome page: line under the sloped window | لەژێر پلیکانە یان بنمیچی لار: گۆشەکانت ڕێک وەک خۆی دەمێننەوە کە کێشاوتن. | Low | Trade wording — hinges, sliding, stair or slope — awaiting review |  |
+| `wcSignUp` | Sign up | Button: make a new account | دروستکردنی هەژمار | Medium | Plain wording — awaiting review |  |
+| `wcTest` | Test the app | Button: open the application on this device with no account, while accounts are not switched on | تاقیکردنەوەی ئەپەکە | Medium | Plain wording — awaiting review |  |
+| `wcTestHint` | For now, while the app is being finished. No account needed. | Under the Test the app button | بۆ ئێستا، تا ئەپەکە تەواو دەبێت. پێویست بە هەژمار ناکات. | Medium | Plain wording — awaiting review |  |
+| `wcAccountsOff` | Accounts are not switched on yet. Nothing you type here is sent or kept. Use “Test the app” for now. | Notice on the sign-in and sign-up screens while this build has no accounts | هێشتا هەژمارەکان چالاک نەکراون. هیچ شتێک کە لێرە دەینووسیت نانێردرێت و هەڵناگیرێت. بۆ ئێستا «تاقیکردنەوەی ئەپەکە» بەکاربهێنە. | Medium | Plain wording — awaiting review |  |
+| `wcWelcomePage` | Welcome page | Account menu: show the welcome page again | پەڕەی بەخێرهاتن | Medium | Plain wording — awaiting review |  |

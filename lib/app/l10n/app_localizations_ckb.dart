@@ -5355,4 +5355,56 @@ class AppLocalizationsCkb extends AppLocalizations {
   @override
   String get wsDetailsHint =>
       'ڕێکخستنەکانی ئەو بەشەی هەڵتبژاردووە، یان هی هەموو دیزاینەکە، بگۆڕە.';
+
+  @override
+  String get wcDoorTitle => 'دەرگاکەت بکێشە';
+
+  @override
+  String get wcDoorBody =>
+      'بە پەنجەت بیکێشە. ProFrame ڕێک ئەوە دروست دەکات کە کێشاوتە، پارچە بە پارچە.';
+
+  @override
+  String get wcWindowTitle => 'دیاری بکە چی دەکرێتەوە';
+
+  @override
+  String get wcWindowBody =>
+      'نیشانەی < یان > لە بەشێکدا دابنێ، بەو لایەدا دەکرێتەوە، بە مەفسەل و دەستگیرەی خۆیەوە.';
+
+  @override
+  String get wcSlidingTitle => 'بیخلیسکێنە و بیکەرەوە';
+
+  @override
+  String get wcSlidingBody =>
+      'پانێڵە سلایدینگەکان لەسەر ڕێڕەوی خۆیان دەڕۆن، ڕێک وەک شوێنی کارەکە.';
+
+  @override
+  String get wcBothTitle => 'دەرگا و پەنجەرە پێکەوە';
+
+  @override
+  String get wcBothBody =>
+      'هەر تێکەڵەیەک لە یەک چوارچێوەدا. بۆ هەر بەشێک شووشە یان پانێڵ و ڕەنگەکەی هەڵبژێرە.';
+
+  @override
+  String get wcAngledTitle => 'هەر شێوەیەک، هەر لارییەک';
+
+  @override
+  String get wcAngledBody =>
+      'لەژێر پلیکانە یان بنمیچی لار: گۆشەکانت ڕێک وەک خۆی دەمێننەوە کە کێشاوتن.';
+
+  @override
+  String get wcSignUp => 'دروستکردنی هەژمار';
+
+  @override
+  String get wcTest => 'تاقیکردنەوەی ئەپەکە';
+
+  @override
+  String get wcTestHint =>
+      'بۆ ئێستا، تا ئەپەکە تەواو دەبێت. پێویست بە هەژمار ناکات.';
+
+  @override
+  String get wcAccountsOff =>
+      'هێشتا هەژمارەکان چالاک نەکراون. هیچ شتێک کە لێرە دەینووسیت نانێردرێت و هەڵناگیرێت. بۆ ئێستا «تاقیکردنەوەی ئەپەکە» بەکاربهێنە.';
+
+  @override
+  String get wcWelcomePage => 'پەڕەی بەخێرهاتن';
 }

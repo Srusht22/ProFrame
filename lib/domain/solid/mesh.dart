@@ -20,11 +20,8 @@ class Vec3 {
 
   double dot(Vec3 o) => x * o.x + y * o.y + z * o.z;
 
-  Vec3 cross(Vec3 o) => Vec3(
-        y * o.z - z * o.y,
-        z * o.x - x * o.z,
-        x * o.y - y * o.x,
-      );
+  Vec3 cross(Vec3 o) =>
+      Vec3(y * o.z - z * o.y, z * o.x - x * o.z, x * o.y - y * o.x);
 
   double get length => math.sqrt(x * x + y * y + z * z);
 
@@ -144,6 +141,7 @@ class Facet {
   });
 
   Facet _with({
+    List<Vec3>? corners,
     String? part,
     Vec3? mountAt,
     Vec3? mountNormal,
@@ -151,7 +149,7 @@ class Facet {
     Surface? surface,
     int? facing,
   }) => Facet(
-    corners: corners,
+    corners: corners ?? this.corners,
     elementId: elementId,
     colour: colour,
     surface: surface ?? this.surface,
@@ -174,6 +172,12 @@ class Facet {
   /// The same face, fixed to the face of a leaf at [at], facing [normal].
   Facet mountedOn(Vec3 at, Vec3 normal) =>
       _with(mountAt: at, mountNormal: normal);
+
+  /// The same face, carried [by] whole, with whatever it is fixed to.
+  Facet moved(Vec3 by) => _with(
+    corners: [for (final c in corners) c + by],
+    mountAt: mountAt == null ? null : mountAt! + by,
+  );
 
   /// The same face, one of [faces] faces of glass a line of sight crosses.
   Facet throughFaces(int faces) => _with(glassFaces: faces);

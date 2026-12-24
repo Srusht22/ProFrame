@@ -1,0 +1,48 @@
+# Versions
+
+Every version pushed to GitHub is written here in plain words, newest first,
+and carries a tag of the same name on GitHub, so any of them can be gone back
+to.
+
+## Going back to an older version
+
+- **Ask for it**: "go back to v1.0.0" is enough.
+- **Look at it on GitHub**: open the repository, press the branch menu (it
+  says `S.branch`), choose **Tags**, and pick the version.
+- **By hand**: `git revert --no-edit v1.0.0..S.branch`, then push. That puts
+  the older version back as a new step and loses nothing: the newer one is
+  still there under its own tag.
+
+What people have saved on their devices — customers, designs, prices — is
+read by both versions below, in either direction.
+
+## v1.1.0 — 24 December 2026
+
+**A new look, a welcome page, and a faster app.**
+
+- **3D**: a studio with a soft glow behind the model, a polished floor that
+  reflects it, brighter glass with a slanting sheen, and a camera that glides
+  between views instead of jumping. The buttons float in rounded bars.
+- **Technical drawing (CAD)**: rounded colour chips for the sizes with a dot
+  at each end — blue for the overall size, violet for openings, green for the
+  divisions inside a part, slate for the daylight — a dotted sheet, glass
+  that shines, and panels with their colour shown as a dot beside the name.
+- **Welcome page**, the first time the app is opened: a door, a window, a
+  sliding set, a door and window together and a window under a stair, each
+  drawn by a pen, put together part by part and opened. Below them **Sign
+  in**, **Sign up** and, for now, **Test the app**, which opens the app with
+  no account. It can be seen again from the account button.
+- **Faster**: the 3D model is drawn about four times faster while it is
+  turned; the web app is built with WebAssembly for browsers that can run it;
+  something is on the screen at once while the app loads; and the opening
+  animation plays in full only the first time (2.6 seconds after that, and a
+  tap skips it).
+- Accounts are still not switched on: Sign in and Sign up say so, and send
+  and keep nothing.
+
+## v1.0.0 — before this list began
+
+Everything up to and including one Edit button in place of the two icons:
+drawing, technical drawing and 3D, customers and designs, prices, payments
+and quotations, English and Central Kurdish, and accounts ready to be
+switched on.

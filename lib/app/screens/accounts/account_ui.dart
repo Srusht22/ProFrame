@@ -13,7 +13,7 @@ import '../language_button.dart';
 /// A screen of the accounts: the house band across the top with the
 /// language and the appearance, and its content in a column no wider than
 /// reads well.
-class AccountScaffold extends StatelessWidget {
+class AccountScaffold extends ConsumerWidget {
   final String title;
   final Widget child;
   final List<Widget> actions;
@@ -29,8 +29,11 @@ class AccountScaffold extends StatelessWidget {
     this.scroll = true,
   });
 
+  /// Said at the head of every such screen in a build with no accounts.
+  static const accountsOffKey = ValueKey('accounts-off');
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final palette = context.palette;
     final body = Align(
       alignment: Alignment.topCenter,
@@ -38,7 +41,27 @@ class AccountScaffold extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 720),
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 24),
-          child: child,
+          child: ref.watch(cloudModeProvider)
+              ? child
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      key: accountsOffKey,
+                      padding: const EdgeInsets.all(14),
+                      margin: const EdgeInsets.only(bottom: 18),
+                      decoration: BoxDecoration(
+                        color: palette.notice,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        context.l10n.wcAccountsOff,
+                        style: TextStyle(color: palette.onNotice),
+                      ),
+                    ),
+                    child,
+                  ],
+                ),
         ),
       ),
     );

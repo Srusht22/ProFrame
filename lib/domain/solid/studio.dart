@@ -537,20 +537,26 @@ class Floor {
   /// The model as the polished floor gives it back: [mesh] upside down
   /// beneath it. Its solid members and panes, not its ironmongery, which is
   /// too small to be read in a floor.
-  Mesh reflectionOf(Mesh mesh) => _reflection ??= Mesh([
-    for (final facet in mesh.facets)
-      if (facet.role != FacetRole.hardware && !(facet.isSide &&
-          facet.surface.isTransparent))
-        facet.mirroredIn(level),
-  ]);
-  Mesh? _reflection;
+  Mesh reflectionOf(Mesh mesh) {
+    if (identical(_reflected, mesh)) return _reflection!;
+    _reflected = mesh;
+    return _reflection = Mesh([
+      for (final facet in mesh.facets)
+        if (facet.role != FacetRole.hardware &&
+            !(facet.isSide && facet.surface.isTransparent))
+          facet.mirroredIn(level),
+    ]);
+  }
+
+  Mesh? _reflection, _reflected;
 
   /// The floor as it is seen by [camera], lit by [environment]; null where
   /// the eye is level with the floor or below it, where there is no floor to
   /// show — a floor seen from beneath would stand in front of the model.
   ///
   /// [grid] asks for its squares; [polished] for the model's reflection in
-  /// it; [quick] for a shadow of fewer rays, while a leaf is moving.
+  /// it; [quick] for a shadow of fewer rays, while a leaf is moving. [from]
+  /// is the space to see it in where that is not [mesh]'s own.
   ProjectedFloor? seenBy(
     Camera camera,
     Mesh mesh, {
@@ -558,9 +564,10 @@ class Floor {
     bool grid = true,
     bool polished = false,
     bool quick = false,
+    EyeSpace? from,
   }) {
     final env = environment ?? Environment.daylight;
-    final space = camera.eyeSpaceFor(mesh);
+    final space = from ?? camera.eyeSpaceFor(mesh);
     final foot = Vec3((minX + maxX) / 2, level, (minZ + maxZ) / 2);
     final looking = space.lookingAt(foot);
     // Looking down onto the floor is looking along +y.

@@ -10,6 +10,10 @@ import 'state/appearance.dart';
 import 'state/language.dart';
 import 'theme/app_theme.dart';
 
+/// How long the workshop's mark plays: all of it the first time the
+/// application is opened on a device, and quicker after that.
+final launchLengthProvider = Provider<Duration>((_) => LaunchScreen.duration);
+
 /// The application.
 class ProFrameApp extends ConsumerWidget {
   const ProFrameApp({super.key});
@@ -37,6 +41,9 @@ class ProFrameApp extends ConsumerWidget {
     // The workshop's mark plays once as the app opens, and then hands
     // over to the customers: a customer, then their designs — or, with
     // accounts, to whoever is signed in (`AccountGate`).
-    home: LaunchScreen(next: (_) => const AccountGate()),
+    home: LaunchScreen(
+      length: ref.read(launchLengthProvider),
+      next: (_) => const AccountGate(),
+    ),
   );
 }

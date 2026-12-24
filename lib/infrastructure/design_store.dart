@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/dimensions/measurements.dart';
 import '../domain/model/design.dart';
+import '../domain/model/steady_json.dart';
 import '../domain/pricing/pricing_access.dart';
 import '../domain/text/words.dart';
 import 'customer_store.dart';
@@ -87,11 +88,13 @@ class DesignSummary {
     savedCategory: design.savedCategory,
     // Only a size the user has given: one read off the sketch is a guess,
     // and the list does not write guesses down.
-    widthMm: design.frame == null ||
+    widthMm:
+        design.frame == null ||
             !Measurements.knowsOverall(design, MeasureAxis.across)
         ? null
         : design.widthMm,
-    heightMm: design.frame == null ||
+    heightMm:
+        design.frame == null ||
             !Measurements.knowsOverall(design, MeasureAxis.down)
         ? null
         : design.heightMm,
@@ -427,10 +430,12 @@ class DesignStore {
     }
     index.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     if (unread.isNotEmpty) {
-      writes.add(prefs.setStringList(legacyUnreadKey, [
-        ...?prefs.getStringList(legacyUnreadKey),
-        ...unread,
-      ]));
+      writes.add(
+        prefs.setStringList(legacyUnreadKey, [
+          ...?prefs.getStringList(legacyUnreadKey),
+          ...unread,
+        ]),
+      );
     }
     writes
       ..add(_write(prefs, index))
@@ -594,13 +599,14 @@ class DesignStore {
   static bool _onlyPricing(String kept, Design design) {
     try {
       final was = jsonDecode(kept) as Map<String, Object?>;
-      final now = jsonDecode(jsonEncode(design.toJson())) as Map<String, Object?>;
+      final now =
+          jsonDecode(jsonEncode(design.toJson())) as Map<String, Object?>;
       for (final m in [was, now]) {
         m
           ..remove('pricing')
           ..remove('updatedAt');
       }
-      return jsonEncode(was) == jsonEncode(now);
+      return steadyJson(was) == steadyJson(now);
     } on Object {
       return false;
     }
@@ -655,13 +661,14 @@ class DesignStore {
       }
     }
     final kept = {for (final s in _indexNow(prefs)) s.id};
-    final orphans = [
-      for (final key in prefs.getKeys())
-        if (key.startsWith(PriceRecordStore.keyPrefix))
-          key.substring(PriceRecordStore.keyPrefix.length),
-    ]..removeWhere(
-        (id) => kept.contains(id) || prefs.containsKey(_designKey(id)),
-      );
+    final orphans =
+        [
+          for (final key in prefs.getKeys())
+            if (key.startsWith(PriceRecordStore.keyPrefix))
+              key.substring(PriceRecordStore.keyPrefix.length),
+        ]..removeWhere(
+          (id) => kept.contains(id) || prefs.containsKey(_designKey(id)),
+        );
     await Future.wait([
       for (final id in orphans) prefs.remove(PriceRecordStore.keyOf(id)),
     ]);
@@ -709,7 +716,10 @@ class DesignStore {
     final who = customer.trim();
     if (design == null || who.isEmpty || design.isUnsupported) return null;
     final owner = await customers.obtain(who, by: by);
-    return save(design.copyWith(customer: who, customerId: owner.id), by: by);
+    return save(
+      design.copyWith(customer: who, customerId: owner.id),
+      by: by,
+    );
   }
 
   /// The design kept as [id], now called [name] — trimmed — and nothing

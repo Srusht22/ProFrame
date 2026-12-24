@@ -3476,6 +3476,101 @@ nothing else moves at all.
 
 ## The look of CAD and 3D
 
+### The look since version 1.1.0
+
+The user's words: *we do not like the visualizing of 3D and CAD, it is like
+outdated; look in a very modern and good way.* **Where a section below
+describes how the drawing or the studio looks and this one says otherwise,
+this one is how it is.** Nothing about geometry changed: the pinned solids
+and designs are what they were.
+
+**The technical drawing** (`cad_style.dart`, `cad_painter.dart`,
+`dimension_layout.dart`):
+
+- **Figures are pills** (`Cad.pill`), one colour a kind
+  (`CadColours.measuring`): overall blue, openings violet, divisions green,
+  daylight slate, a size not given its own. The dimension line ends in dots,
+  not slashes. This replaces *one ink for measuring* and *no boxes*. A pill
+  is taller than the bare figure was, so rows stand 54 apart and narrow runs
+  stagger on both sides of the line.
+- The sheet is a **dot grid**, and the frame lies on it with a soft shadow,
+  both on the grid layer.
+- Glass carries two pale bands of shine; a panel is a quiet flat tone with a
+  set-in line — **not hatched** — and a dot of its colour beside its name.
+  It is still never flooded with its colour.
+- What opens is violet: its triangle and its round badge.
+- Names and sizes are written only where they fit inside their pane, shrunk
+  a little first, and clear of the badge.
+
+**The model** (`studio.dart`, `shading.dart`, `model_painter.dart`):
+
+- A radial glow behind the model, and in Realistic a **polished floor**
+  that reflects it, fading with depth (`Floor.reflectionOf`). The grid is in
+  the modes with no shadow.
+- The strip lights lean (`Environment.stripLean`), so the sheen on glass
+  slants.
+- **The camera glides** to a view, a fit or a reset (`ModelView._glide`); a
+  drag is taken as it is, at once.
+- Controls float in one kind of bar (`FloatingBar`).
+
+**What made it fast**, 77 ms a frame to about 20 while moving, on 2,081
+facets: a facet's facing and extent are worked out once with the mesh; far
+sides are laid down flat first and never sorted; flat faces of one tone are
+painted as one batch; a sealed unit is lit once for all its faces; the
+floor's shadow is kept; and `ModelPainter.moving` takes a coarser grid on
+curved metal and glass until the model is still. The far sides are painted,
+not skipped: without them hairline gaps between thin faces show the floor.
+
+### The welcome page
+
+The first time the application is opened on a device — `welcomedProvider`,
+`proframe.welcomed`, read in `main` — `AccountGate` shows `WelcomeScreen`:
+the name, five designs one after another, then **Sign in**, **Sign up** and
+**Test the app**.
+
+- **The designs are designs.** `WelcomeDesigns` holds strokes, read by the
+  interpreter and built by `MeshBuilder`. No picture and no model file.
+- **`Assembly`** says where each part is at a moment: the frame's sides in
+  from their own sides, bars along themselves, sashes, then glass and panels
+  from the front, beads, ironmongery; then the leaves open. At the end it is
+  exactly the solid, and a test holds that facet for facet.
+- The pages turn by themselves once and stop, so nothing loops; a swipe or a
+  dot stops that. Asked for less motion, each design stands finished.
+- **Test the app is there only in a build with no accounts.** With a backend
+  the button does not exist and the welcome leads to signing in: what
+  anybody may see stays the backend's answer. **Take the button out when the
+  user says the application is finished.** Without a backend, Sign in and
+  Sign up open their real screens under a note that accounts are not
+  switched on, and every submit stops there: nothing is sent or kept.
+- Every other test opens past it: `savedWelcomedProvider` is true unless
+  `main` says otherwise.
+
+`test/app/the_welcome_page_test.dart` holds it.
+
+### Opening quickly, and WebAssembly
+
+- `web/index.html` shows the mark, drawn in SVG, until Flutter's first frame.
+- The launch plays its six seconds the first time only
+  (`launchLengthProvider`), `LaunchScreen.again` after that, and a tap goes
+  straight on.
+- **The web build is `--wasm`**, with the JavaScript build beside it for
+  browsers that cannot run it. `vercel.json` sends `Cross-Origin-Opener-Policy`
+  and `Cross-Origin-Embedder-Policy: credentialless`, which let it draw on a
+  thread of its own: measured in software-rendered Chromium on the welcome
+  page, 54 frames a second against 11 for JavaScript, and 14 for WebAssembly
+  without the headers.
+- **The two builds write a whole double differently** (`100` and `100.0`), so
+  a completed design's fingerprint, a price's inputs and *only the pricing
+  changed* are compared through `steadyJson`. Any new fingerprint of a
+  record must be too, or everything kept by the other build reads as
+  changed.
+
+### Versions
+
+Every push of new work is a version: the number in `pubspec.yaml`, an entry
+in `CHANGELOG.md` in plain words, and an annotated tag `vX.Y.Z` on the commit
+with the same comment, so the user can go back to any of them.
+
 `docs/cad_and_3d_audit.md` is the audit written before the visual work on
 the technical drawing and the model began: where every piece of geometry,
 material and depth lives, how `CadPainter` and `MeshBuilder` → `Camera` →
@@ -4142,6 +4237,9 @@ it falls on glass by the face, not the id.
 
 ### The technical drawing, drawn as one
 
+*Its figures, sheet and panels look different since 1.1.0 — see The look since
+version 1.1.0. The weights and that nothing moves are as here.*
+
 The user's words: *the CAD view must look like a professional technical
 drawing, not a Flutter canvas with some rectangles — geometric accuracy,
 clean lines, hierarchy, dimensions, technical clarity; do not make every
@@ -4191,6 +4289,8 @@ line unbroken under it — putting a box back behind the figures fails it —
 and painting leaving the design as it was.
 
 ### What each part is made of, on the drawing
+
+*A panel is a flat tone with a set-in line since 1.1.0, not hatching.*
 
 The user's words: *CAD should remain technical rather than photorealistic;
 glass by a professional convention — a controlled tint, a hatch, a glass

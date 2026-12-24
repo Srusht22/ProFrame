@@ -3,14 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../state/cloud.dart';
+import '../../state/welcome.dart';
 import '../customers_screen.dart';
+import '../welcome_screen.dart';
 import 'account_ui.dart';
 import 'auth_screens.dart';
 import 'labour_home_screen.dart';
 
 /// Where the application goes once its mark has played.
 ///
-/// Without a backend it is the customers, on one device, as it always was.
+/// Without a backend it is the customers, on one device, as it always was —
+/// after the welcome page, the first time the application is opened.
 /// With one, it is whoever the backend says is signed in: nobody — the
 /// sign-in; an owner — their customers; a worker — their own home, which
 /// holds nothing of the owner's. Which of these is never chosen here: it is
@@ -22,7 +25,10 @@ class AccountGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(cloudModeProvider)) return const CustomersScreen();
+    final welcomed = ref.watch(welcomedProvider);
+    if (!ref.watch(cloudModeProvider)) {
+      return welcomed ? const CustomersScreen() : const WelcomeScreen();
+    }
     final l = context.l10n;
     if (ref.watch(recoveryProvider)) return const NewPasswordScreen();
     final session = ref.watch(sessionProvider);
@@ -45,7 +51,11 @@ class AccountGate extends ConsumerWidget {
       return SignInScreen(notice: problemOf(context, session.error!));
     }
     final account = session.value;
-    if (account == null) return const SignInScreen();
+    // Somebody new is welcomed first; the welcome leads to signing in and
+    // nowhere else.
+    if (account == null) {
+      return welcomed ? const SignInScreen() : const WelcomeScreen();
+    }
     if (!account.isActive) {
       return _Suspended(name: account.name);
     }

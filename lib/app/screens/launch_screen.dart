@@ -56,11 +56,18 @@ class LaunchScreen extends StatefulWidget {
   /// The screen to go on to.
   final WidgetBuilder next;
 
-  const LaunchScreen({super.key, required this.next});
+  const LaunchScreen({super.key, required this.next, this.length = duration});
+
+  /// How long it plays for.
+  final Duration length;
 
   /// How long the whole launch takes. Every part of it is a share of this,
   /// so changing it here changes the pace of all of it together.
   static const duration = Duration(milliseconds: 6000);
+
+  /// The same, played quicker, once the application has been opened on this
+  /// device before: the workshop's mark, and then straight to work.
+  static const again = Duration(milliseconds: 2600);
 
   /// How long the gentle version takes, for a device asking for less
   /// motion.
@@ -136,9 +143,7 @@ class _LaunchScreenState extends State<LaunchScreen>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    _clock.duration = _gentle
-        ? LaunchScreen.reducedDuration
-        : LaunchScreen.duration;
+    _clock.duration = _gentle ? LaunchScreen.reducedDuration : widget.length;
     _clock.forward().whenComplete(_goOn);
   }
 
@@ -166,91 +171,98 @@ class _LaunchScreenState extends State<LaunchScreen>
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppTheme.ink,
-    body: AnimatedBuilder(
-      animation: _clock,
-      builder: (context, _) {
-        final t = _clock.value.clamp(0.0, 1.0);
-        // The gentle version is the finished mark faded in and, at the
-        // end, faded out again: nothing moves, only the light comes and
-        // goes.
-        final gentle = _gentle;
-        final gentleIn = (t / 0.35).clamp(0.0, 1.0);
-        final gentleOut = ((t - 0.75) / 0.25).clamp(0.0, 1.0);
-        double at(Interval part) => part.transform(t);
-        double into(Interval part) => gentle ? gentleIn : at(part);
-        double away(Interval part) => gentle ? gentleOut : at(part);
-        final background = gentle ? 1.0 : at(LaunchTiming.background);
-        final working = gentle ? 1.0 : at(LaunchTiming.working);
-        final markAway = away(LaunchTiming.leaveMark);
+    // A tap goes straight on.
+    body: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _goOn,
+      child: AnimatedBuilder(
+        animation: _clock,
+        builder: (context, _) {
+          final t = _clock.value.clamp(0.0, 1.0);
+          // The gentle version is the finished mark faded in and, at the
+          // end, faded out again: nothing moves, only the light comes and
+          // goes.
+          final gentle = _gentle;
+          final gentleIn = (t / 0.35).clamp(0.0, 1.0);
+          final gentleOut = ((t - 0.75) / 0.25).clamp(0.0, 1.0);
+          double at(Interval part) => part.transform(t);
+          double into(Interval part) => gentle ? gentleIn : at(part);
+          double away(Interval part) => gentle ? gentleOut : at(part);
+          final background = gentle ? 1.0 : at(LaunchTiming.background);
+          final working = gentle ? 1.0 : at(LaunchTiming.working);
+          final markAway = away(LaunchTiming.leaveMark);
 
-        return LayoutBuilder(
-          builder: (context, box) {
-            final shortest = math.min(box.maxWidth, box.maxHeight);
-            // Sized from the screen, so it sits well clear of the edges on
-            // a narrow phone and does not sprawl on a wide one.
-            final mark = math.min(shortest * 0.46, 240.0);
-            final name = _BrandName(
-              size: (mark * 0.2).clamp(24.0, 46.0),
-              moving: !gentle,
-              rules: into(LaunchTiming.rules),
-              first: into(LaunchTiming.firstLine),
-              words: [for (final w in LaunchTiming.mainWords) into(w)],
-              flourish: into(LaunchTiming.flourish),
-              last: into(LaunchTiming.lastLine),
-              shimmer: gentle ? 0 : at(LaunchTiming.shimmer),
-              leaving: [for (final l in LaunchTiming.leaveLines) away(l)],
-            );
+          return LayoutBuilder(
+            builder: (context, box) {
+              final shortest = math.min(box.maxWidth, box.maxHeight);
+              // Sized from the screen, so it sits well clear of the edges on
+              // a narrow phone and does not sprawl on a wide one.
+              final mark = math.min(shortest * 0.46, 240.0);
+              final name = _BrandName(
+                size: (mark * 0.2).clamp(24.0, 46.0),
+                moving: !gentle,
+                rules: into(LaunchTiming.rules),
+                first: into(LaunchTiming.firstLine),
+                words: [for (final w in LaunchTiming.mainWords) into(w)],
+                flourish: into(LaunchTiming.flourish),
+                last: into(LaunchTiming.lastLine),
+                shimmer: gentle ? 0 : at(LaunchTiming.shimmer),
+                leaving: [for (final l in LaunchTiming.leaveLines) away(l)],
+              );
 
-            return DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  radius: 1.1,
-                  colors: [
-                    Color.lerp(AppTheme.ink, _lift, background)!,
-                    Color.lerp(AppTheme.ink, AppTheme.primary, background)!,
-                  ],
+              return DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: 1.1,
+                    colors: [
+                      Color.lerp(AppTheme.ink, _lift, background)!,
+                      Color.lerp(AppTheme.ink, AppTheme.primary, background)!,
+                    ],
+                  ),
                 ),
-              ),
-              child: SafeArea(
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // The mark recedes as it goes: smaller, fainter,
-                        // softening, and drawing back a little way up.
-                        _Passing(
-                          shown: gentle ? gentleIn : 1,
-                          away: markAway,
-                          lift: gentle ? 0 : mark * 0.06,
-                          blur: gentle ? 0 : 6,
-                          shrink: gentle ? 0 : 0.1,
-                          child: SizedBox.square(
-                            dimension: mark,
-                            child: CustomPaint(
-                              painter: LaunchEmblemPainter(
-                                frame: gentle ? 1 : at(LaunchTiming.frame),
-                                door: gentle ? 1 : at(LaunchTiming.door),
-                                window: gentle ? 1 : at(LaunchTiming.window),
-                                sliding: gentle ? 1 : at(LaunchTiming.sliding),
-                                working: working,
-                                gentle: gentle,
+                child: SafeArea(
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // The mark recedes as it goes: smaller, fainter,
+                          // softening, and drawing back a little way up.
+                          _Passing(
+                            shown: gentle ? gentleIn : 1,
+                            away: markAway,
+                            lift: gentle ? 0 : mark * 0.06,
+                            blur: gentle ? 0 : 6,
+                            shrink: gentle ? 0 : 0.1,
+                            child: SizedBox.square(
+                              dimension: mark,
+                              child: CustomPaint(
+                                painter: LaunchEmblemPainter(
+                                  frame: gentle ? 1 : at(LaunchTiming.frame),
+                                  door: gentle ? 1 : at(LaunchTiming.door),
+                                  window: gentle ? 1 : at(LaunchTiming.window),
+                                  sliding: gentle
+                                      ? 1
+                                      : at(LaunchTiming.sliding),
+                                  working: working,
+                                  gentle: gentle,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        SizedBox(height: mark * 0.14),
-                        FittedBox(fit: BoxFit.scaleDown, child: name),
-                      ],
+                          SizedBox(height: mark * 0.14),
+                          FittedBox(fit: BoxFit.scaleDown, child: name),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            );
-          },
-        );
-      },
+              );
+            },
+          );
+        },
+      ),
     ),
   );
 
@@ -604,9 +616,8 @@ class _FlourishPainter extends CustomPainter {
     final reach = size.width / 2 * shown;
     final gold = _BrandName._gold;
     final line = Paint()
-      ..shader = RadialGradient(
-        colors: [gold, gold.withValues(alpha: 0)],
-      ).createShader(Rect.fromCircle(center: middle, radius: size.width / 2))
+      ..shader = RadialGradient(colors: [gold, gold.withValues(alpha: 0)])
+          .createShader(Rect.fromCircle(center: middle, radius: size.width / 2))
       ..strokeWidth = 1.2;
     canvas.drawLine(
       middle.translate(-reach, 0),

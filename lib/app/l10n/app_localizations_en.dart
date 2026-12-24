@@ -5362,4 +5362,56 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wsDetailsHint =>
       'Change the settings of the part you picked, or of the whole design.';
+
+  @override
+  String get wcDoorTitle => 'Draw your door';
+
+  @override
+  String get wcDoorBody =>
+      'Draw it with your finger. ProFrame builds exactly what you drew, part by part.';
+
+  @override
+  String get wcWindowTitle => 'Mark what opens';
+
+  @override
+  String get wcWindowBody =>
+      'Put a < or > in a part and it opens that way, with its own hinges and handle.';
+
+  @override
+  String get wcSlidingTitle => 'Slide it open';
+
+  @override
+  String get wcSlidingBody =>
+      'Sliding panels run on their own tracks, just as they will on site.';
+
+  @override
+  String get wcBothTitle => 'Doors and windows together';
+
+  @override
+  String get wcBothBody =>
+      'Any mix in one frame. Choose glass or panel and the colour for every part.';
+
+  @override
+  String get wcAngledTitle => 'Any shape, any slope';
+
+  @override
+  String get wcAngledBody =>
+      'Under a stair or a sloped roof: your angles stay exactly as you drew them.';
+
+  @override
+  String get wcSignUp => 'Sign up';
+
+  @override
+  String get wcTest => 'Test the app';
+
+  @override
+  String get wcTestHint =>
+      'For now, while the app is being finished. No account needed.';
+
+  @override
+  String get wcAccountsOff =>
+      'Accounts are not switched on yet. Nothing you type here is sent or kept. Use “Test the app” for now.';
+
+  @override
+  String get wcWelcomePage => 'Welcome page';
 }

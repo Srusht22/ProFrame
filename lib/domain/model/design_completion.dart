@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import 'design.dart';
+import 'steady_json.dart';
 
 /// Whether a design is completed: the user pressed **Complete!** on it, and
 /// it is still the design they completed.
@@ -38,7 +37,7 @@ abstract final class DesignCompletion {
   /// [_notTheDesign]. The same design gives the same fingerprint on every
   /// platform.
   static String fingerprintOf(Design design) =>
-      _fingerprints[design] ??= _key(jsonEncode(_content(design)));
+      _fingerprints[design] ??= _key(steadyJson(_content(design)));
 
   static Map<String, Object?> _content(Design design) {
     final json = Map<String, Object?>.of(design.toJson())

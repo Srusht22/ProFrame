@@ -51,6 +51,10 @@ if [ -n "${PROFRAME_SUPABASE_URL:-}" ] && [ -n "${PROFRAME_SUPABASE_ANON_KEY:-}"
 else
   echo "Building without accounts (no PROFRAME_SUPABASE_URL / _ANON_KEY)"
 fi
-flutter build web --release ${DEFINES[@]+"${DEFINES[@]}"}
+# WebAssembly, several times smoother to draw with. A browser that cannot run
+# it is given the JavaScript build, which --wasm makes beside it. The two
+# Cross-Origin headers in vercel.json are what let it draw on a thread of its
+# own; without them it works, and is slower.
+flutter build web --release --wasm ${DEFINES[@]+"${DEFINES[@]}"}
 
 echo "Built build/web"

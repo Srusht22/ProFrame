@@ -13,6 +13,7 @@ import '../state/access.dart';
 import '../state/language.dart';
 import '../theme/app_theme.dart';
 import 'factory_prices_screen.dart' show OwnerPinDialog;
+import 'welcome_screen.dart';
 
 /// Who is at the device, on the customers' header: *Owner*, a member of
 /// staff's name, or *Sign in* — and the way to sign in as the owner or as a
@@ -28,6 +29,7 @@ class AccountButton extends ConsumerWidget {
   static const staffKey = ValueKey('account-staff');
   static const manageKey = ValueKey('account-manage');
   static const signOutKey = ValueKey('account-sign-out');
+  static const welcomeKey = ValueKey('account-welcome');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,6 +55,13 @@ class AccountButton extends ConsumerWidget {
           case 'manage':
             await Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const StaffScreen()),
+            );
+          case 'welcome':
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (page) =>
+                    WelcomeScreen(onTest: () => Navigator.of(page).pop()),
+              ),
             );
           case 'out':
             ref.signOut();
@@ -81,6 +90,11 @@ class AccountButton extends ConsumerWidget {
             value: 'manage',
             child: Text(l.acStaffPermissions),
           ),
+        PopupMenuItem(
+          key: welcomeKey,
+          value: 'welcome',
+          child: Text(l.wcWelcomePage),
+        ),
         if (signedIn)
           PopupMenuItem(
             key: signOutKey,
@@ -194,10 +208,10 @@ class _StaffSignInState extends ConsumerState<StaffSignInDialog> {
                     obscureText: true,
                     keyboardType: TextInputType.number,
                     inputFormatters: [
-           const LatinDigits(),
-            const LatinDigits(),
-            FilteringTextInputFormatter.digitsOnly,
-          ],
+                      const LatinDigits(),
+                      const LatinDigits(),
+                      FilteringTextInputFormatter.digitsOnly,
+                    ],
                     decoration: InputDecoration(labelText: context.l10n.acPin),
                     onSubmitted: (_) => _ok(),
                   ),
@@ -472,10 +486,10 @@ class _AddStaffState extends ConsumerState<AddStaffDialog> {
             obscureText: true,
             keyboardType: TextInputType.number,
             inputFormatters: [
-           const LatinDigits(),
-            const LatinDigits(),
-            FilteringTextInputFormatter.digitsOnly,
-          ],
+              const LatinDigits(),
+              const LatinDigits(),
+              FilteringTextInputFormatter.digitsOnly,
+            ],
             decoration: InputDecoration(labelText: context.l10n.acPin),
           ),
           TextField(
@@ -484,10 +498,10 @@ class _AddStaffState extends ConsumerState<AddStaffDialog> {
             obscureText: true,
             keyboardType: TextInputType.number,
             inputFormatters: [
-           const LatinDigits(),
-            const LatinDigits(),
-            FilteringTextInputFormatter.digitsOnly,
-          ],
+              const LatinDigits(),
+              const LatinDigits(),
+              FilteringTextInputFormatter.digitsOnly,
+            ],
             decoration: InputDecoration(labelText: context.l10n.pinAgain),
             onSubmitted: (_) => _ok(),
           ),

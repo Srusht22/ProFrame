@@ -9163,6 +9163,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change the settings of the part you picked, or of the whole design.'**
   String get wsDetailsHint;
+
+  /// Welcome page: title over a door being put together
+  ///
+  /// In en, this message translates to:
+  /// **'Draw your door'**
+  String get wcDoorTitle;
+
+  /// Welcome page: line under the door
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it with your finger. ProFrame builds exactly what you drew, part by part.'**
+  String get wcDoorBody;
+
+  /// Welcome page: title over a window whose sashes open
+  ///
+  /// In en, this message translates to:
+  /// **'Mark what opens'**
+  String get wcWindowTitle;
+
+  /// Welcome page: line under the window
+  ///
+  /// In en, this message translates to:
+  /// **'Put a < or > in a part and it opens that way, with its own hinges and handle.'**
+  String get wcWindowBody;
+
+  /// Welcome page: title over a sliding set
+  ///
+  /// In en, this message translates to:
+  /// **'Slide it open'**
+  String get wcSlidingTitle;
+
+  /// Welcome page: line under the sliding set
+  ///
+  /// In en, this message translates to:
+  /// **'Sliding panels run on their own tracks, just as they will on site.'**
+  String get wcSlidingBody;
+
+  /// Welcome page: title over a door and a window in one frame
+  ///
+  /// In en, this message translates to:
+  /// **'Doors and windows together'**
+  String get wcBothTitle;
+
+  /// Welcome page: line under the door and window
+  ///
+  /// In en, this message translates to:
+  /// **'Any mix in one frame. Choose glass or panel and the colour for every part.'**
+  String get wcBothBody;
+
+  /// Welcome page: title over a window under a stair
+  ///
+  /// In en, this message translates to:
+  /// **'Any shape, any slope'**
+  String get wcAngledTitle;
+
+  /// Welcome page: line under the sloped window
+  ///
+  /// In en, this message translates to:
+  /// **'Under a stair or a sloped roof: your angles stay exactly as you drew them.'**
+  String get wcAngledBody;
+
+  /// Button: make a new account
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get wcSignUp;
+
+  /// Button: open the application on this device with no account, while accounts are not switched on
+  ///
+  /// In en, this message translates to:
+  /// **'Test the app'**
+  String get wcTest;
+
+  /// Under the Test the app button
+  ///
+  /// In en, this message translates to:
+  /// **'For now, while the app is being finished. No account needed.'**
+  String get wcTestHint;
+
+  /// Notice on the sign-in and sign-up screens while this build has no accounts
+  ///
+  /// In en, this message translates to:
+  /// **'Accounts are not switched on yet. Nothing you type here is sent or kept. Use “Test the app” for now.'**
+  String get wcAccountsOff;
+
+  /// Account menu: show the welcome page again
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome page'**
+  String get wcWelcomePage;
 }
 
 class _AppLocalizationsDelegate
