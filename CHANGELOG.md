@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.7.0 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/da2cc7bc3f508768f3dce231758aec98acb394ab) (`da2cc7b`)
+
 **Each factory counts its prices its own way.**
 
 - Factory defaults → Default prices has a new card at the top: **How this
