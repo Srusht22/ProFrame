@@ -34,6 +34,67 @@ class GoChoice extends MenuChoice {
 
 enum MenuPlace { customer, everyone, newDesign }
 
+/// The button in a design that opens [CustomerDesignsMenu].
+///
+/// Filled, with its name on it at every width: it was the three lines alone,
+/// in the colour of everything round it, and the user looked for it and did
+/// not find it. The word goes under the lines, so the views beside it keep
+/// their room on a phone and a tablet.
+class CustomerDesignsButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const CustomerDesignsButton({super.key, required this.onPressed});
+
+  /// How wide the button is; a word longer than that is drawn smaller.
+  static const width = 62.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Tooltip(
+      message: context.l10n.dmTitle,
+      child: Material(
+        color: p.band,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          key: CustomerDesignsMenu.buttonKey,
+          onTap: onPressed,
+          child: SizedBox(
+            width: width,
+            height: 42,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.menu_rounded, size: 22, color: p.onBand),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        context.l10n.designsTitle,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: p.onBand,
+                          fontSize: 12,
+                          height: 1.2,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The menu a design's own burger button opens: whose design this is, and
 /// every design of theirs with its picture, so the user goes from one to
 /// another without going back through the customer's page.

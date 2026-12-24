@@ -14,6 +14,16 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.4.1 — 24 December 2026
+
+**The button to a customer's other designs is easy to find now.**
+
+- Inside a design, the button beside Draw that opens the customer's other
+  designs was three thin lines. It is now a filled green button with its name
+  on it: Designs, or دیزاینەکان in Kurdish.
+- What it opens is the same: all of that customer's designs with their
+  pictures, to go from one to another.
+
 ## v1.4.0 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/e4e8cf54ddf0b8ebdfa1374af83c726f5c91bdcf) (`e4e8cf5`)

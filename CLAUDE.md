@@ -1621,7 +1621,9 @@ is held:
 I open a customer and go to a specific design, but what if I want to go to
 another design of that customer — a burger button that shows their other
 designs, with showing the design.* The button is first on the bar of views
-(`CustomerDesignsMenu.buttonKey`), and the menu (`CustomerDesignsMenu`,
+(`CustomerDesignsButton`): filled in the house green with *Designs* written
+under its lines, at every width, because as three lines alone the user looked
+for it and did not find it. It is not to go back to a bare icon. The menu (`CustomerDesignsMenu`,
 `customer_designs_menu.dart`) lies over the blurred work: the customer, then
 **Customer page** and **All Customers**, then their designs — by
 `customerId`, a page at a time, each drawn by `DesignPicture`, the open one

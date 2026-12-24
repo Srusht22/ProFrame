@@ -62,8 +62,8 @@ enum WorkspaceLayout {
   static WorkspaceLayout of(double width) => width < 600
       ? phone
       : width < 900
-          ? tablet
-          : desktop;
+      ? tablet
+      : desktop;
 }
 
 /// Where the work happens: the views across the top, the tools along the
@@ -287,8 +287,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           // sliding set is given its glass and its panels. Beside a panel
           // that is always shown there is nothing to choose between, and it
           // is the Material tool itself.
-          if (layout == WorkspaceLayout.desktop &&
-              state.design.frame != null)
+          if (layout == WorkspaceLayout.desktop && state.design.frame != null)
             BarArrival(
               order: 1,
               child: BarIcon(
@@ -581,13 +580,9 @@ class _ViewBar extends StatelessWidget {
         ? null
         : BarArrival(
             order: 0,
-            child: IconButton(
-              key: CustomerDesignsMenu.buttonKey,
-              tooltip: context.l10n.dmTitle,
-              visualDensity: VisualDensity.compact,
-              color: context.palette.primary,
-              onPressed: onDesigns,
-              icon: const Icon(Icons.menu_rounded, size: 26),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: CustomerDesignsButton(onPressed: onDesigns!),
             ),
           );
 
@@ -601,7 +596,7 @@ class _ViewBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
         child: Row(
           children: [
-            ?designs,
+            if (designs != null) ...[designs, const SizedBox(width: 4)],
             Expanded(child: BarArrival(order: 1, child: tabs)),
             more,
             if (canRead)

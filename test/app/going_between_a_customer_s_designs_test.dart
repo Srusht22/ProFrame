@@ -13,6 +13,7 @@ import 'package:proframe/app/screens/design_name_screen.dart';
 import 'package:proframe/app/screens/workspace_screen.dart';
 import 'package:proframe/app/state/language.dart';
 import 'package:proframe/app/state/workspace.dart';
+import 'package:proframe/app/theme/app_theme.dart';
 import 'package:proframe/domain/model/design.dart';
 import 'package:proframe/domain/pricing/pricing_access.dart';
 import 'package:proframe/infrastructure/design_store.dart';
@@ -142,6 +143,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(c.read(workspaceProvider).design.depthMm, depth);
   });
+
+  // The user looked for the button and did not find it: it was three thin
+  // lines with no word. It says what it is now, in colour, at every width
+  // and in either language, with More open as much as not.
+  for (final size in const [Size(360, 740), Size(390, 844), Size(1280, 820)]) {
+    testWidgets('the button is filled and says Designs at '
+        '${size.width.round()}', (tester) async {
+      final kept = await keepAdam();
+      final c = await toAdamIn(tester, kept.door.id, size: size);
+      for (final (language, word) in [
+        (AppLanguage.english, 'Designs'),
+        (AppLanguage.centralKurdish, 'دیزاینەکان'),
+      ]) {
+        await c.read(languageProvider.notifier).choose(language);
+        await tester.pumpAndSettle();
+        final button = find.byType(CustomerDesignsButton);
+        expect(
+          find.descendant(of: button, matching: find.text(word)),
+          findsOneWidget,
+        );
+        final fill = tester.widget<Material>(
+          find.descendant(of: button, matching: find.byType(Material)).first,
+        );
+        expect(fill.color, Palette.light.band);
+        final box = tester.getRect(button);
+        expect(box.height, greaterThanOrEqualTo(40));
+        expect(box.width, greaterThanOrEqualTo(60));
+        expect(
+          (Offset.zero & size).intersect(box),
+          box,
+          reason: 'the whole of it is on the screen',
+        );
+      }
+      await openMenu(tester);
+    });
+  }
 
   testWidgets('a design with sizes to give asks for them once', (tester) async {
     final kept = await keepAdam();
