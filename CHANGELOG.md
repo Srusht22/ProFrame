@@ -14,6 +14,21 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.5.0 — 24 December 2026
+
+**A new bar at the very top of a design, and an icon for the customer's other
+designs.**
+
+- The button to the customer's other designs is an icon now, three lines, in
+  the top corner, above the measurements and above Draw, CAD and 3D.
+- The top bar holds the most important things: that icon, back, the design's
+  name with the customer's name under it, the price and Save.
+- Under it is the line of tools: the measurements, Edit and Undo, with the
+  rest under More.
+- Draw, CAD and 3D have the room they need: their names are no longer cut off.
+- Repaired: a phone kept the icons of the version before, so an icon that was
+  new was not shown at all. That is why the three lines could not be seen.
+
 ## v1.4.1 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/f8a015a0e018926e426822d2cbefc3ba2c14cda2) (`f8a015a`)

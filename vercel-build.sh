@@ -57,4 +57,7 @@ fi
 # own; without them it works, and is slower.
 flutter build web --release --wasm ${DEFINES[@]+"${DEFINES[@]}"}
 
+# So a phone that kept the last version's icons fetches this one's.
+bash tool/stamp_icon_font.sh build/web
+
 echo "Built build/web"

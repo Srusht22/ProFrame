@@ -34,57 +34,55 @@ class GoChoice extends MenuChoice {
 
 enum MenuPlace { customer, everyone, newDesign }
 
-/// The button in a design that opens [CustomerDesignsMenu].
+/// The icon that opens the customer's other designs, first on the bar at the
+/// very top of a design, on a ground of its own so it reads as a button.
 ///
-/// Filled, with its name on it at every width: it was the three lines alone,
-/// in the colour of everything round it, and the user looked for it and did
-/// not find it. The word goes under the lines, so the views beside it keep
-/// their room on a phone and a tablet.
+/// Its three lines are drawn here rather than taken from the icon font: a
+/// phone keeps that font from the version before, and an icon new to it is
+/// not there to be seen, which is how the user came to look for this button
+/// and find nothing.
 class CustomerDesignsButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   const CustomerDesignsButton({super.key, required this.onPressed});
 
-  /// How wide the button is; a word longer than that is drawn smaller.
-  static const width = 62.0;
+  /// One of the three lines.
+  static const lineKey = ValueKey('customer-designs-line');
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return Tooltip(
-      message: context.l10n.dmTitle,
-      child: Material(
-        color: p.band,
-        borderRadius: BorderRadius.circular(12),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: CustomerDesignsMenu.buttonKey,
-          onTap: onPressed,
-          child: SizedBox(
-            width: width,
-            height: 42,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
+    // A button of its own to a screen reader too, not a part of the title.
+    return Semantics(
+      container: true,
+      button: true,
+      label: context.l10n.dmTitle,
+      child: Tooltip(
+        message: context.l10n.dmTitle,
+        excludeFromSemantics: true,
+        child: Material(
+          color: p.onBand.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(12),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: CustomerDesignsMenu.buttonKey,
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: 44,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.menu_rounded, size: 22, color: p.onBand),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        context.l10n.designsTitle,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(
-                          color: p.onBand,
-                          fontSize: 12,
-                          height: 1.2,
-                          fontWeight: FontWeight.w700,
-                        ),
+                  for (var line = 0; line < 3; line++)
+                    Container(
+                      key: line == 0 ? lineKey : null,
+                      width: 21,
+                      height: 2.5,
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      decoration: BoxDecoration(
+                        color: p.onBand,
+                        borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

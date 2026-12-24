@@ -966,6 +966,24 @@ the answer is visible on the drawing and under **Opening types** in the
 design's own panel, which is where it is changed. The notice that repeated
 it was noise and is not to come back.
 
+**Three lines, one above the other**, since 1.5.0. The bar at the top is
+the way about: the customer's other designs, back, the design's name with
+its customer's under it (`_DesignTitle`), its price and Save. Under it, in
+the same green, the tools that work on the design (`_ToolsLine`): Sizes and
+Edit at the start, Undo at the end, and under **More** Redo and Show my
+drawing — and on a phone Read again and Parts, so the views below have the
+whole width and no view's name is cut. Then the views and **More**.
+
+### An icon new in a version
+
+Flutter cuts `MaterialIcons-Regular.otf` down to the icons a build uses and
+always calls it by one name, and `vercel.json` lets a phone keep it for a day
+and more. So an icon that was new in a version was missing on every phone
+that had the version before. `tool/stamp_icon_font.sh`, run by
+`vercel-build.sh` after the build, names the font after its contents in the
+build's `FontManifest.json`: a changed font is another file and is fetched.
+`test/a_new_icon_reaches_every_phone_test.dart` holds it.
+
 ### Simple until More
 
 The user's words, over a phone screenshot of the technical drawing: *it is
@@ -1620,10 +1638,14 @@ is held:
 **From one design to another, by the menu button.** The user's words: *when
 I open a customer and go to a specific design, but what if I want to go to
 another design of that customer — a burger button that shows their other
-designs, with showing the design.* The button is first on the bar of views
-(`CustomerDesignsButton`): filled in the house green with *Designs* written
-under its lines, at every width, because as three lines alone the user looked
-for it and did not find it. It is not to go back to a bare icon. The menu (`CustomerDesignsMenu`,
+designs, with showing the design.* The button
+(`CustomerDesignsButton`) is an icon, first on the bar at the very top of
+the design, above the measurements and the views: with a word on it among
+the views it crowded them, and the user asked for *an icon, on top of both
+lines, in a nav with the crucial things*. **Its three lines are drawn, not
+an icon of the font**: when it was first made the user could not see it at
+all, because their phone still had the icon font of the version before (see
+*An icon new in a version*). The menu (`CustomerDesignsMenu`,
 `customer_designs_menu.dart`) lies over the blurred work: the customer, then
 **Customer page** and **All Customers**, then their designs — by
 `customerId`, a page at a time, each drawn by `DesignPicture`, the open one

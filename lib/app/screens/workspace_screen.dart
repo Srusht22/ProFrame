@@ -239,99 +239,43 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
 
     return Scaffold(
       key: _scaffold,
-      // The bar across the top arrives with the workspace — the name, then
-      // each icon in turn — and every icon answers to the pointer. How it
-      // all moves is `BarMotion`'s, in one place.
+      // Two lines, one above the other. **The top one is the way about**:
+      // the customer's other designs, back, whose design this is, its price
+      // and Save. Under it are the tools that work on the design, its
+      // measurements first. In one line the name had no room left at all.
+      // How they arrive and move is `BarMotion`'s, in one place.
       appBar: AppBar(
-        titleSpacing: phone ? 0 : null,
-        title: BarArrival(
-          order: 0,
-          from: const Offset(-14, 0),
-          child: AnimatedSwitcher(
-            duration: BarMotion.of(context, BarMotion.change),
-            // The design's name as it was typed, in its own direction.
-            child: NameText(
-              state.design.shownNameIn(context.words),
-              key: ValueKey(state.design.shownNameIn(context.words)),
-              whole: true,
+        automaticallyImplyLeading: false,
+        titleSpacing: phone ? 6 : 12,
+        title: Row(
+          children: [
+            // A design of a customer's, and somebody who may see their
+            // designs: the others are one tap away. A worker has only what
+            // was given them, on their own page.
+            if (!proposing &&
+                state.design.customerId != null &&
+                ref.offers(Capability.designsView)) ...[
+              BarArrival(
+                order: 0,
+                child: CustomerDesignsButton(
+                  onPressed: () => _showDesigns(state.design),
+                ),
+              ),
+              SizedBox(width: phone ? 0 : 6),
+            ],
+            if (ModalRoute.of(context)?.canPop ?? false)
+              const BarArrival(order: 0, child: BackButton()),
+            SizedBox(width: phone ? 2 : 6),
+            Expanded(
+              child: BarArrival(
+                order: 0,
+                from: const Offset(-14, 0),
+                child: _DesignTitle(design: state.design),
+              ),
             ),
-          ),
+          ],
         ),
         actions: [
-          if (state.design.frame != null)
-            BarArrival(
-              order: 1,
-              child: Badge(
-                // A dot while sizes are still to give.
-                isLabelVisible: !Measurements.complete(state.design),
-                smallSize: 8,
-                backgroundColor: AppTheme.accent,
-                // Inward, over the ruler, in either direction: `Badge` does
-                // not turn its offset round for a right-to-left screen, and
-                // the dot read as the next icon's.
-                offset: Offset(
-                  Directionality.of(context) == TextDirection.rtl ? 6 : -6,
-                  6,
-                ),
-                child: BarIcon(
-                  tooltip: context.l10n.wsSizes,
-                  icon: Icons.straighten,
-                  onPressed: () => MeasureForm.show(context),
-                ),
-              ),
-            ),
-          // Glass or panel, for any part, and the panel of what is picked:
-          // one **Edit** button, whose sheet says each in words — two icons
-          // side by side were more than a person could tell apart. In every
-          // kind of design, and never under More: it is how a window or a
-          // sliding set is given its glass and its panels. Beside a panel
-          // that is always shown there is nothing to choose between, and it
-          // is the Material tool itself.
-          if (layout == WorkspaceLayout.desktop && state.design.frame != null)
-            BarArrival(
-              order: 1,
-              child: BarIcon(
-                tooltip: context.l10n.wsMaterial,
-                icon: Icons.format_paint_outlined,
-                onPressed: () => _showMaterial(context, state),
-              ),
-            )
-          else if (layout != WorkspaceLayout.desktop)
-            BarArrival(
-              order: 1,
-              child: BarIcon(
-                key: EditMenu.buttonKey,
-                tooltip: context.l10n.wsEdit,
-                icon: Icons.edit_outlined,
-                onPressed: () => EditMenu.show(
-                  context,
-                  picked: state.selected == null
-                      ? null
-                      : _pickedName(context, state),
-                  onMaterial: state.design.frame == null
-                      ? null
-                      : () => _showMaterial(context, state),
-                  onDetails: () => _openDrawer(parts: false),
-                ),
-              ),
-            ),
-          BarArrival(
-            order: 1,
-            child: BarIcon(
-              tooltip: context.l10n.wsUndo,
-              icon: Icons.undo,
-              onPressed: controller.canUndo ? controller.undo : null,
-            ),
-          ),
-          if (everything)
-            BarArrival(
-              order: 2,
-              child: BarIcon(
-                tooltip: context.l10n.wsRedo,
-                icon: Icons.redo,
-                onPressed: controller.canRedo ? controller.redo : null,
-              ),
-            ),
           // The price, beside Save: there in every design, and enabled only
           // while the design can be priced.
           if (!proposing)
@@ -358,20 +302,122 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                 },
               ),
             ),
-          if (everything)
+          SizedBox(width: phone ? 4 : 10),
+        ],
+        bottom: _ToolsLine(
+          start: [
+            if (state.design.frame != null)
+              BarArrival(
+                order: 1,
+                child: Badge(
+                  // A dot while sizes are still to give.
+                  isLabelVisible: !Measurements.complete(state.design),
+                  smallSize: 8,
+                  backgroundColor: AppTheme.accent,
+                  // Inward, over the ruler, in either direction: `Badge` does
+                  // not turn its offset round for a right-to-left screen, and
+                  // the dot read as the next icon's.
+                  offset: Offset(
+                    Directionality.of(context) == TextDirection.rtl ? 9 : -9,
+                    9,
+                  ),
+                  child: BarIcon(
+                    tooltip: context.l10n.wsSizes,
+                    icon: Icons.straighten,
+                    onPressed: () => MeasureForm.show(context),
+                  ),
+                ),
+              ),
+            // Glass or panel, for any part, and the panel of what is picked:
+            // one **Edit** button, whose sheet says each in words — two icons
+            // side by side were more than a person could tell apart. In every
+            // kind of design, and never under More: it is how a window or a
+            // sliding set is given its glass and its panels. Beside a panel
+            // that is always shown there is nothing to choose between, and it
+            // is the Material tool itself.
+            if (layout == WorkspaceLayout.desktop && state.design.frame != null)
+              BarArrival(
+                order: 1,
+                child: BarIcon(
+                  tooltip: context.l10n.wsMaterial,
+                  icon: Icons.format_paint_outlined,
+                  onPressed: () => _showMaterial(context, state),
+                ),
+              )
+            else if (layout != WorkspaceLayout.desktop)
+              BarArrival(
+                order: 1,
+                child: BarIcon(
+                  key: EditMenu.buttonKey,
+                  tooltip: context.l10n.wsEdit,
+                  icon: Icons.edit_outlined,
+                  onPressed: () => EditMenu.show(
+                    context,
+                    picked: state.selected == null
+                        ? null
+                        : _pickedName(context, state),
+                    onMaterial: state.design.frame == null
+                        ? null
+                        : () => _showMaterial(context, state),
+                    onDetails: () => _openDrawer(parts: false),
+                  ),
+                ),
+              ),
+          ],
+          end: [
             BarArrival(
-              order: 4,
+              order: 1,
               child: BarIcon(
-                tooltip: state.showSketch
-                    ? context.l10n.wsHideDrawing
-                    : context.l10n.wsShowDrawing,
-                icon: state.showSketch ? Icons.gesture : Icons.gesture_outlined,
-                dim: !state.showSketch,
-                onPressed: controller.toggleSketch,
+                tooltip: context.l10n.wsUndo,
+                icon: Icons.undo,
+                onPressed: controller.canUndo ? controller.undo : null,
               ),
             ),
-          SizedBox(width: phone ? 2 : 8),
-        ],
+            if (everything)
+              BarArrival(
+                order: 2,
+                child: BarIcon(
+                  tooltip: context.l10n.wsRedo,
+                  icon: Icons.redo,
+                  onPressed: controller.canRedo ? controller.redo : null,
+                ),
+              ),
+            if (everything)
+              BarArrival(
+                order: 4,
+                child: BarIcon(
+                  tooltip: state.showSketch
+                      ? context.l10n.wsHideDrawing
+                      : context.l10n.wsShowDrawing,
+                  icon: state.showSketch
+                      ? Icons.gesture
+                      : Icons.gesture_outlined,
+                  dim: !state.showSketch,
+                  onPressed: controller.toggleSketch,
+                ),
+              ),
+            // On a phone these two are here, so the views under this line
+            // have its whole width; wider, they are beside the views.
+            if (everything && phone && state.design.frame != null)
+              BarArrival(
+                order: 4,
+                child: BarIcon(
+                  tooltip: context.l10n.wsReadAgain,
+                  icon: Icons.auto_fix_high_outlined,
+                  onPressed: controller.readDrawing,
+                ),
+              ),
+            if (everything && phone)
+              BarArrival(
+                order: 4,
+                child: BarIcon(
+                  tooltip: context.l10n.wsParts,
+                  icon: Icons.list_alt_outlined,
+                  onPressed: () => _openDrawer(parts: true),
+                ),
+              ),
+          ],
+        ),
       ),
       // The workspace, and over it the one question that is raised as an
       // alert: what a new leaf is. It is a layer of this screen rather than
@@ -390,15 +436,6 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                   everything: everything,
                   onMore: ref.read(everythingShownProvider.notifier).toggle,
                   treeOpen: _showTree,
-                  // A design of a customer's, and somebody who may see
-                  // their designs: the others are one tap away. A worker
-                  // has only what was given them, on their own page.
-                  onDesigns:
-                      proposing ||
-                          state.design.customerId == null ||
-                          !ref.offers(Capability.designsView)
-                      ? null
-                      : () => _showDesigns(state.design),
                   onTree: () => layout == WorkspaceLayout.desktop
                       ? setState(() => _showTree = !_showTree)
                       : _openDrawer(parts: true),
@@ -533,15 +570,98 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
   };
 }
 
+/// The design at the top of the workspace: its own name, and under it who
+/// it is for, as they are called now.
+class _DesignTitle extends ConsumerWidget {
+  final Design design;
+
+  const _DesignTitle({required this.design});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final id = design.customerId;
+    final customer =
+        (id == null ? null : ref.watch(customerNameProvider(id)).value) ??
+        design.customer ??
+        '';
+    final name = design.shownNameIn(context.words);
+    return AnimatedSwitcher(
+      duration: BarMotion.of(context, BarMotion.change),
+      layoutBuilder: (child, leaving) => Stack(
+        alignment: AlignmentDirectional.centerStart,
+        children: [...leaving, ?child],
+      ),
+      child: Column(
+        key: ValueKey(name),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // As it was typed, in its own direction.
+          NameText(name, whole: true),
+          if (customer.trim().isNotEmpty)
+            NameText(
+              customer,
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.3,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 0,
+                color: AppTheme.accent.withValues(alpha: 0.78),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The line of tools under the bar at the top: what the design is made to
+/// measure and of at the start, taking a step back and the rest at the end.
+/// Where a very narrow phone has not the room for all of it, it scrolls.
+class _ToolsLine extends StatelessWidget implements PreferredSizeWidget {
+  final List<Widget> start;
+  final List<Widget> end;
+
+  const _ToolsLine({required this.start, required this.end});
+
+  static const height = 46.0;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: height,
+    decoration: BoxDecoration(
+      border: Border(
+        top: BorderSide(color: AppTheme.accent.withValues(alpha: 0.18)),
+      ),
+    ),
+    child: LayoutBuilder(
+      builder: (context, box) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: box.maxWidth - 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(children: start),
+              Row(children: end),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _ViewBar extends StatelessWidget {
   final WorkspaceState state;
   final WorkspaceController controller;
   final WorkspaceLayout layout;
   final VoidCallback onTree;
   final bool treeOpen;
-
-  /// The customer's other designs, where they can be shown.
-  final VoidCallback? onDesigns;
 
   /// Whether every control is shown, and the button that says so.
   final bool everything;
@@ -552,7 +672,6 @@ class _ViewBar extends StatelessWidget {
     required this.controller,
     required this.layout,
     required this.onTree,
-    required this.onDesigns,
     required this.treeOpen,
     required this.everything,
     required this.onMore,
@@ -575,19 +694,9 @@ class _ViewBar extends StatelessWidget {
       onPressed: onMore,
     );
 
-    // First on the bar, at the top corner, where a menu is looked for.
-    final designs = onDesigns == null
-        ? null
-        : BarArrival(
-            order: 0,
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: CustomerDesignsButton(onPressed: onDesigns!),
-            ),
-          );
-
-    // On a phone the three views share the width and everything else is an
-    // icon, named by its tooltip: there is no room for a word beside them.
+    // On a phone the three views share the whole width with **More**, so
+    // each is called by its name in full; reading again and the parts are
+    // on the line of tools above.
     if (layout == WorkspaceLayout.phone) {
       return Container(
         color: context.palette.surface,
@@ -596,24 +705,8 @@ class _ViewBar extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
         child: Row(
           children: [
-            if (designs != null) ...[designs, const SizedBox(width: 4)],
             Expanded(child: BarArrival(order: 1, child: tabs)),
             more,
-            if (canRead)
-              IconButton(
-                tooltip: context.l10n.wsReadAgain,
-                visualDensity: VisualDensity.compact,
-                onPressed: controller.readDrawing,
-                icon: const Icon(Icons.auto_fix_high_outlined, size: 20),
-              ),
-            // Details is under **Edit**, on the bar at the top.
-            if (everything)
-              IconButton(
-                tooltip: context.l10n.wsParts,
-                visualDensity: VisualDensity.compact,
-                onPressed: onTree,
-                icon: const Icon(Icons.list_alt_outlined, size: 20),
-              ),
           ],
         ),
       );
@@ -624,7 +717,6 @@ class _ViewBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
       child: Row(
         children: [
-          if (designs != null) ...[designs, const SizedBox(width: 8)],
           BarArrival(order: 1, child: tabs),
           const SizedBox(width: 8),
           more,

@@ -1,24 +1,29 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proframe/app/canvas/design_preview.dart';
 import 'package:proframe/app/inspector/measure_form.dart';
+import 'package:proframe/app/inspector/price_panel.dart';
+import 'package:proframe/app/l10n/app_localizations.dart';
 import 'package:proframe/app/screens/customer_designs_menu.dart';
 import 'package:proframe/app/screens/customer_screen.dart';
 import 'package:proframe/app/screens/customers_screen.dart';
 import 'package:proframe/app/screens/design_name_screen.dart';
+import 'package:proframe/app/screens/workspace_bars.dart';
 import 'package:proframe/app/screens/workspace_screen.dart';
 import 'package:proframe/app/state/language.dart';
 import 'package:proframe/app/state/workspace.dart';
-import 'package:proframe/app/theme/app_theme.dart';
 import 'package:proframe/domain/model/design.dart';
 import 'package:proframe/domain/pricing/pricing_access.dart';
 import 'package:proframe/infrastructure/design_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'new_design.dart';
 import 'opening_an_existing_design_test.dart';
 
 // The user's words, over a screenshot of a menu that lies over the work:
@@ -144,37 +149,116 @@ void main() {
     expect(c.read(workspaceProvider).design.depthMm, depth);
   });
 
-  // The user looked for the button and did not find it: it was three thin
-  // lines with no word. It says what it is now, in colour, at every width
-  // and in either language, with More open as much as not.
-  for (final size in const [Size(360, 740), Size(390, 844), Size(1280, 820)]) {
-    testWidgets('the button is filled and says Designs at '
-        '${size.width.round()}', (tester) async {
+  // The user's words, over a screenshot of the button with its word on it
+  // among the views: *make that an icon, and put it on top of both lines,
+  // even the measurements; create a nav and put it there with the crucial
+  // things.* Its three lines are drawn, not taken from the icon font: a
+  // phone that kept the last version's font had no such icon to show.
+  for (final size in const [
+    Size(360, 740),
+    Size(440, 956),
+    Size(820, 1180),
+    Size(1280, 820),
+  ]) {
+    testWidgets('the icon is on the bar at the very top, over the '
+        'measurements and the views, at ${size.width.round()}', (tester) async {
+      // The application's own letters: the test font's are far wider.
+      await tester.runAsync(() async {
+        for (final family in const ['NotoSans', 'NotoSansArabic']) {
+          final loader = FontLoader(
+            family == 'NotoSans' ? 'Noto Sans' : 'Noto Sans Arabic',
+          );
+          for (final weight in const ['Regular', 'Bold']) {
+            final bytes = await File('assets/fonts/$family-$weight.ttf')
+                .readAsBytes();
+            loader.addFont(Future.value(ByteData.sublistView(bytes)));
+          }
+          await loader.load();
+        }
+      });
       final kept = await keepAdam();
       final c = await toAdamIn(tester, kept.door.id, size: size);
-      for (final (language, word) in [
-        (AppLanguage.english, 'Designs'),
-        (AppLanguage.centralKurdish, 'دیزاینەکان'),
-      ]) {
+      await showEverything(tester);
+      for (final language in AppLanguage.values) {
         await c.read(languageProvider.notifier).choose(language);
         await tester.pumpAndSettle();
+        final l = lookupAppLocalizations(language.locale);
+        final title = find.descendant(
+          of: find.byType(AppBar),
+          matching: find.text(kept.door.name),
+        );
         final button = find.byType(CustomerDesignsButton);
-        expect(
-          find.descendant(of: button, matching: find.text(word)),
-          findsOneWidget,
-        );
-        final fill = tester.widget<Material>(
-          find.descendant(of: button, matching: find.byType(Material)).first,
-        );
-        expect(fill.color, Palette.light.band);
         final box = tester.getRect(button);
-        expect(box.height, greaterThanOrEqualTo(40));
-        expect(box.width, greaterThanOrEqualTo(60));
+        expect(box.size.shortestSide, greaterThanOrEqualTo(44));
+        expect((Offset.zero & size).intersect(box), box);
+        // An icon: no word on it, and nothing of the icon font either.
         expect(
-          (Offset.zero & size).intersect(box),
-          box,
-          reason: 'the whole of it is on the screen',
+          find.descendant(of: button, matching: find.byType(Text)),
+          findsNothing,
         );
+        expect(
+          find.descendant(of: button, matching: find.byType(Icon)),
+          findsNothing,
+        );
+        final line = tester.getSize(find.byKey(CustomerDesignsButton.lineKey));
+        expect(line.width, greaterThan(16));
+
+        expect(
+          tester.getSemantics(button),
+          isSemantics(label: l.dmTitle, isButton: true, hasTapAction: true),
+          reason: 'a button of its own to a screen reader',
+        );
+
+        // On one line with the crucial things: back, whose design it is,
+        // its price and Save.
+        for (final beside in [
+          find.byType(BackButton),
+          title,
+          find.byKey(WorkspacePriceButton.buttonKey),
+          find.byType(SaveIcon),
+        ]) {
+          final r = tester.getRect(beside);
+          expect(r.top, lessThan(box.bottom));
+          expect(r.bottom, greaterThan(box.top));
+        }
+        // The name is read, not cut down to nothing.
+        expect(tester.getSize(title).width, greaterThan(80));
+        // Over the measurements, and those over the views.
+        final ruler = tester.getRect(find.byTooltip(l.wsSizes));
+        final views = tester.getRect(find.byType(ViewTabs));
+        expect(ruler.top, greaterThanOrEqualTo(box.bottom));
+        expect(views.top, greaterThanOrEqualTo(ruler.bottom));
+        // Everything else is still there.
+        for (final tool in [l.wsUndo, l.wsRedo, l.wsReadAgain]) {
+          expect(
+            find.byTooltip(tool).evaluate().isNotEmpty ||
+                find.text(tool).evaluate().isNotEmpty,
+            isTrue,
+            reason: tool,
+          );
+        }
+        // Each view is called by its name in full.
+        for (final name
+            in find
+                .descendant(
+                  of: find.byType(ViewTabs),
+                  matching: find.byType(RichText),
+                )
+                .evaluate()) {
+          final words = name.renderObject! as RenderParagraph;
+          if (words.text.toPlainText().runes.first >= 0xE000 &&
+              words.text.toPlainText().runes.first <= 0xF8FF) {
+            continue; // An icon.
+          }
+          expect(
+            words.size.width,
+            greaterThanOrEqualTo(
+              words.getMaxIntrinsicWidth(double.infinity) - 0.5,
+            ),
+            reason: '${words.text.toPlainText()} in ${language.name}',
+          );
+        }
+        expect(tester.takeException(), isNull);
       }
       await openMenu(tester);
     });
