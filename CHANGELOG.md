@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.1.2 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/32f6ba5ac1ffe3c15dbc58b4bd4c3cca8939571d) (`32f6ba5`)
+
 **A new design on the welcome page, and no more old black screen.**
 
 - The sloped design on the welcome page is new: the glass front of a house
