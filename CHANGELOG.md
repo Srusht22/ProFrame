@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.4.1 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/f8a015a0e018926e426822d2cbefc3ba2c14cda2) (`f8a015a`)
+
 **The button to a customer's other designs is easy to find now.**
 
 - Inside a design, the button beside Draw that opens the customer's other
