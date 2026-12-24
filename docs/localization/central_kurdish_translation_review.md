@@ -1637,3 +1637,44 @@ Messages of the first-open welcome page. None is verified.
 | `dmTitle` | This customer's designs | Button in a design: opens the menu of the same customer's other designs | دیزاینەکانی ئەم کڕیارە | Medium | Plain wording — awaiting review |  |
 | `dmCustomerPage` | Customer page | In the menu of a customer's designs: go to the customer's page | پەڕەی کڕیار | Medium | Plain wording — awaiting review |  |
 | `dmOpenNow` | Open now | In the menu of a customer's designs: on the design being worked on | ئێستا کراوەیە | Medium | Plain wording — awaiting review |  |
+| `phTitle` | Photo of the place | Title of the photo screen, and the camera button's name in a design | وێنەی شوێنەکە | Medium | Plain wording — awaiting review |  |
+| `phIntro` | Take a photo of the place where the door or window goes. Mark the place, write its width and height, and see your design standing in it. | Photo screen with no photo yet | وێنەی ئەو شوێنە بگرە کە دەرگا یان پەنجەرەکەی لێ دادەنرێت. شوێنەکە دیاری بکە، پانی و بەرزییەکەی بنووسە، و دیزاینەکەت لەناویدا ببینە. | Medium | Plain wording — awaiting review |  |
+| `phStays` | Photos are kept on this device only. | Note on the photo screen | وێنەکان تەنها لەسەر ئەم ئامێرە هەڵدەگیرێن. | Medium | Plain wording — awaiting review |  |
+| `phNone` | There is no photo of the place yet. | Photo screen for somebody who may only look, with no photo | هێشتا وێنەی شوێنەکە نییە. | Medium | Plain wording — awaiting review |  |
+| `phTake` | Take a photo | Button: open the camera | وێنە بگرە | Medium | Plain wording — awaiting review |  |
+| `phChoose` | Choose a picture | Button: pick a picture already on the device | وێنەیەک هەڵبژێرە | Medium | Plain wording — awaiting review |  |
+| `phAdd` | Add another photo | Button on the photo screen | وێنەیەکی تر زیاد بکە | Medium | Plain wording — awaiting review |  |
+| `phMove` | Move | Tool on the photo: move and change what is marked | جووڵاندن | Medium | Plain wording — awaiting review |  |
+| `phPlace` | Place | Tool on the photo: mark where the door or window goes | شوێن | Medium | Plain wording — awaiting review |  |
+| `phMeasure` | Measure | Tool on the photo: draw a line and write its length | پێوان | Medium | Plain wording — awaiting review |  |
+| `phNote` | Note | Tool on the photo: write something on it | تێبینی | Medium | Plain wording — awaiting review |  |
+| `phPlaceHint` | Drag from one corner of the place to the opposite corner. Then move each corner exactly where it belongs. | Hint for the Place tool | لە گۆشەیەکی شوێنەکەوە پەنجەت بکێشە بۆ گۆشەی بەرامبەر. دواتر هەر گۆشەیەک بخەرە جێی خۆی. | Medium | Plain wording — awaiting review |  |
+| `phMeasureHint` | Draw a line along what you measured. Then write how long it is. | Hint for the Measure tool | هێڵێک بەسەر ئەو شتەدا بکێشە کە پێواوتە. دواتر درێژییەکەی بنووسە. | Medium | Plain wording — awaiting review |  |
+| `phNoteHint` | Tap where you want to write. | Hint for the Note tool | پەنجە بنێ بەو شوێنەدا کە دەتەوێت لەسەری بنووسیت. | Medium | Plain wording — awaiting review |  |
+| `phMoveHint` | Tap a size to write it. Drag a corner to move it. | Hint for the Move tool | پەنجە بنێ بە ئەندازەیەکدا بۆ نووسینی. گۆشەیەک بکێشە بۆ جووڵاندنی. | Medium | Plain wording — awaiting review |  |
+| `phOpens` | How it opens | Label before the choices of how the marked place opens | چۆن دەکرێتەوە | Medium | Plain wording — awaiting review |  |
+| `phOpensUnsaid` | Not chosen | Choice: how it opens has not been said | هەڵنەبژێردراوە | Medium | Plain wording — awaiting review |  |
+| `phSee` | See my design in the photo | Switch: show the design standing in the marked place | دیزاینەکەم لەناو وێنەکەدا ببینە | Medium | Plain wording — awaiting review |  |
+| `phUse` | Use in my design | Button: put the sizes marked on the photo into the design | بەکارهێنانی لە دیزاینەکەمدا | Medium | Plain wording — awaiting review |  |
+| `phWidth` | Width | Size field on the photo | پانی | Medium | Plain wording — awaiting review |  |
+| `phHeight` | Height | Size field on the photo | بەرزی | Medium | Plain wording — awaiting review |  |
+| `phLength` | Length | Size field for a measuring line on the photo | درێژی | Medium | Plain wording — awaiting review |  |
+| `phPlaceSizes` | Size of the place | Title of the form asking the marked place's width and height | ئەندازەی شوێنەکە | Medium | Plain wording — awaiting review |  |
+| `phLineSize` | How long is it? | Title of the form asking a measuring line's length | درێژییەکەی چەندە؟ | Medium | Plain wording — awaiting review |  |
+| `phLater` | Later | Button: leave the size for later | دواتر | Medium | Plain wording — awaiting review |  |
+| `phKeep` | Save | Button: keep the size or the note | هەڵگرتن | Medium | Plain wording — awaiting review |  |
+| `phUseDraw` | The place is drawn on your sheet with these sizes and the way it opens. You can change everything afterwards. | What Use in my design does to an empty design | شوێنەکە بەم ئەندازانە و بە شێوازی کردنەوەکەی لەسەر پەڕەکەت دەکێشرێت. دواتر دەتوانیت هەموو شتێک بگۆڕیت. | Medium | Plain wording — awaiting review |  |
+| `phUsePut` | These sizes are put into your design. Nothing else in it changes. | What Use in my design does to a design already drawn | ئەم ئەندازانە دەخرێنە ناو دیزاینەکەتەوە. هیچ شتێکی تری ناگۆڕێت. | Medium | Plain wording — awaiting review |  |
+| `phUseEmpty` | Mark the place or write a size on the photo first. | Nothing on the photo to use yet | سەرەتا شوێنەکە دیاری بکە یان ئەندازەیەک لەسەر وێنەکە بنووسە. | Medium | Plain wording — awaiting review |  |
+| `phUseUnread` | Your sheet has a drawing that is not read yet. Read it first, then use the sizes. | The design has strokes not read yet | پەڕەکەت نەخشەیەکی تێدایە کە هێشتا نەخوێندراوەتەوە. سەرەتا بیخوێنەرەوە، دواتر ئەندازەکان بەکاربهێنە. | Medium | Plain wording — awaiting review |  |
+| `phDiffer` | You wrote more than one. Choose the one to use. | More than one width or height was given on the photo | زیاتر لە یەکێکت نووسیوە. ئەوەیان هەڵبژێرە کە بەکاردێت. | Medium | Plain wording — awaiting review |  |
+| `phNotGiven` | not written yet | A size not given on the photo | هێشتا نەنووسراوە | Medium | Plain wording — awaiting review |  |
+| `phDraw` | Draw it | Button: draw the marked place on the sheet | بیکێشە | Medium | Plain wording — awaiting review |  |
+| `phPut` | Use these sizes | Button: put the sizes into the design | ئەم ئەندازانە بەکاربهێنە | Medium | Plain wording — awaiting review |  |
+| `phDone` | The sizes from the photo are in your design. | Notice after using the photo's sizes | ئەندازەکانی وێنەکە لەناو دیزاینەکەتدان. | Medium | Plain wording — awaiting review |  |
+| `phDelete` | Delete this photo | Button and dialog title | سڕینەوەی ئەم وێنەیە | Medium | Plain wording — awaiting review |  |
+| `phDeleteBody` | The photo and everything marked on it are removed. Your design is not changed. | Dialog before deleting a photo | وێنەکە و هەموو ئەوەی لەسەری دیاری کراوە لادەبرێت. دیزاینەکەت ناگۆڕێت. | Medium | Plain wording — awaiting review |  |
+| `phRemove` | Remove | Button: remove the mark picked on the photo | لابردن | Medium | Plain wording — awaiting review |  |
+| `phBad` | This picture could not be opened. | Error on the photo screen | ئەم وێنەیە نەکرایەوە. | Medium | Plain wording — awaiting review |  |
+| `phNotKept` | The photo could not be kept. The device may be out of room. | Error on the photo screen | وێنەکە هەڵنەگیرا. لەوانەیە ئامێرەکە جێی تێدا نەمابێت. | Medium | Plain wording — awaiting review |  |
+| `phNumber` | Photo {number} | Name of one of several photos | وێنەی {number} | Medium | Plain wording — awaiting review |  |

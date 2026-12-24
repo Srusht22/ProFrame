@@ -7721,5 +7721,174 @@
   "dmOpenNow": "Open now",
   "@dmOpenNow": {
     "description": "In the menu of a customer's designs: on the design being worked on"
+  },
+  "phTitle": "Photo of the place",
+  "@phTitle": {
+    "description": "Title of the photo screen, and the camera button's name in a design"
+  },
+  "phIntro": "Take a photo of the place where the door or window goes. Mark the place, write its width and height, and see your design standing in it.",
+  "@phIntro": {
+    "description": "Photo screen with no photo yet"
+  },
+  "phStays": "Photos are kept on this device only.",
+  "@phStays": {
+    "description": "Note on the photo screen"
+  },
+  "phNone": "There is no photo of the place yet.",
+  "@phNone": {
+    "description": "Photo screen for somebody who may only look, with no photo"
+  },
+  "phTake": "Take a photo",
+  "@phTake": {
+    "description": "Button: open the camera"
+  },
+  "phChoose": "Choose a picture",
+  "@phChoose": {
+    "description": "Button: pick a picture already on the device"
+  },
+  "phAdd": "Add another photo",
+  "@phAdd": {
+    "description": "Button on the photo screen"
+  },
+  "phMove": "Move",
+  "@phMove": {
+    "description": "Tool on the photo: move and change what is marked"
+  },
+  "phPlace": "Place",
+  "@phPlace": {
+    "description": "Tool on the photo: mark where the door or window goes"
+  },
+  "phMeasure": "Measure",
+  "@phMeasure": {
+    "description": "Tool on the photo: draw a line and write its length"
+  },
+  "phNote": "Note",
+  "@phNote": {
+    "description": "Tool on the photo: write something on it"
+  },
+  "phPlaceHint": "Drag from one corner of the place to the opposite corner. Then move each corner exactly where it belongs.",
+  "@phPlaceHint": {
+    "description": "Hint for the Place tool"
+  },
+  "phMeasureHint": "Draw a line along what you measured. Then write how long it is.",
+  "@phMeasureHint": {
+    "description": "Hint for the Measure tool"
+  },
+  "phNoteHint": "Tap where you want to write.",
+  "@phNoteHint": {
+    "description": "Hint for the Note tool"
+  },
+  "phMoveHint": "Tap a size to write it. Drag a corner to move it.",
+  "@phMoveHint": {
+    "description": "Hint for the Move tool"
+  },
+  "phOpens": "How it opens",
+  "@phOpens": {
+    "description": "Label before the choices of how the marked place opens"
+  },
+  "phOpensUnsaid": "Not chosen",
+  "@phOpensUnsaid": {
+    "description": "Choice: how it opens has not been said"
+  },
+  "phSee": "See my design in the photo",
+  "@phSee": {
+    "description": "Switch: show the design standing in the marked place"
+  },
+  "phUse": "Use in my design",
+  "@phUse": {
+    "description": "Button: put the sizes marked on the photo into the design"
+  },
+  "phWidth": "Width",
+  "@phWidth": {
+    "description": "Size field on the photo"
+  },
+  "phHeight": "Height",
+  "@phHeight": {
+    "description": "Size field on the photo"
+  },
+  "phLength": "Length",
+  "@phLength": {
+    "description": "Size field for a measuring line on the photo"
+  },
+  "phPlaceSizes": "Size of the place",
+  "@phPlaceSizes": {
+    "description": "Title of the form asking the marked place's width and height"
+  },
+  "phLineSize": "How long is it?",
+  "@phLineSize": {
+    "description": "Title of the form asking a measuring line's length"
+  },
+  "phLater": "Later",
+  "@phLater": {
+    "description": "Button: leave the size for later"
+  },
+  "phKeep": "Save",
+  "@phKeep": {
+    "description": "Button: keep the size or the note"
+  },
+  "phUseDraw": "The place is drawn on your sheet with these sizes and the way it opens. You can change everything afterwards.",
+  "@phUseDraw": {
+    "description": "What Use in my design does to an empty design"
+  },
+  "phUsePut": "These sizes are put into your design. Nothing else in it changes.",
+  "@phUsePut": {
+    "description": "What Use in my design does to a design already drawn"
+  },
+  "phUseEmpty": "Mark the place or write a size on the photo first.",
+  "@phUseEmpty": {
+    "description": "Nothing on the photo to use yet"
+  },
+  "phUseUnread": "Your sheet has a drawing that is not read yet. Read it first, then use the sizes.",
+  "@phUseUnread": {
+    "description": "The design has strokes not read yet"
+  },
+  "phDiffer": "You wrote more than one. Choose the one to use.",
+  "@phDiffer": {
+    "description": "More than one width or height was given on the photo"
+  },
+  "phNotGiven": "not written yet",
+  "@phNotGiven": {
+    "description": "A size not given on the photo"
+  },
+  "phDraw": "Draw it",
+  "@phDraw": {
+    "description": "Button: draw the marked place on the sheet"
+  },
+  "phPut": "Use these sizes",
+  "@phPut": {
+    "description": "Button: put the sizes into the design"
+  },
+  "phDone": "The sizes from the photo are in your design.",
+  "@phDone": {
+    "description": "Notice after using the photo's sizes"
+  },
+  "phDelete": "Delete this photo",
+  "@phDelete": {
+    "description": "Button and dialog title"
+  },
+  "phDeleteBody": "The photo and everything marked on it are removed. Your design is not changed.",
+  "@phDeleteBody": {
+    "description": "Dialog before deleting a photo"
+  },
+  "phRemove": "Remove",
+  "@phRemove": {
+    "description": "Button: remove the mark picked on the photo"
+  },
+  "phBad": "This picture could not be opened.",
+  "@phBad": {
+    "description": "Error on the photo screen"
+  },
+  "phNotKept": "The photo could not be kept. The device may be out of room.",
+  "@phNotKept": {
+    "description": "Error on the photo screen"
+  },
+  "phNumber": "Photo {number}",
+  "@phNumber": {
+    "description": "Name of one of several photos",
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
   }
 }

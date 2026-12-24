@@ -5423,4 +5423,137 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dmOpenNow => 'Open now';
+
+  @override
+  String get phTitle => 'Photo of the place';
+
+  @override
+  String get phIntro =>
+      'Take a photo of the place where the door or window goes. Mark the place, write its width and height, and see your design standing in it.';
+
+  @override
+  String get phStays => 'Photos are kept on this device only.';
+
+  @override
+  String get phNone => 'There is no photo of the place yet.';
+
+  @override
+  String get phTake => 'Take a photo';
+
+  @override
+  String get phChoose => 'Choose a picture';
+
+  @override
+  String get phAdd => 'Add another photo';
+
+  @override
+  String get phMove => 'Move';
+
+  @override
+  String get phPlace => 'Place';
+
+  @override
+  String get phMeasure => 'Measure';
+
+  @override
+  String get phNote => 'Note';
+
+  @override
+  String get phPlaceHint =>
+      'Drag from one corner of the place to the opposite corner. Then move each corner exactly where it belongs.';
+
+  @override
+  String get phMeasureHint =>
+      'Draw a line along what you measured. Then write how long it is.';
+
+  @override
+  String get phNoteHint => 'Tap where you want to write.';
+
+  @override
+  String get phMoveHint => 'Tap a size to write it. Drag a corner to move it.';
+
+  @override
+  String get phOpens => 'How it opens';
+
+  @override
+  String get phOpensUnsaid => 'Not chosen';
+
+  @override
+  String get phSee => 'See my design in the photo';
+
+  @override
+  String get phUse => 'Use in my design';
+
+  @override
+  String get phWidth => 'Width';
+
+  @override
+  String get phHeight => 'Height';
+
+  @override
+  String get phLength => 'Length';
+
+  @override
+  String get phPlaceSizes => 'Size of the place';
+
+  @override
+  String get phLineSize => 'How long is it?';
+
+  @override
+  String get phLater => 'Later';
+
+  @override
+  String get phKeep => 'Save';
+
+  @override
+  String get phUseDraw =>
+      'The place is drawn on your sheet with these sizes and the way it opens. You can change everything afterwards.';
+
+  @override
+  String get phUsePut =>
+      'These sizes are put into your design. Nothing else in it changes.';
+
+  @override
+  String get phUseEmpty => 'Mark the place or write a size on the photo first.';
+
+  @override
+  String get phUseUnread =>
+      'Your sheet has a drawing that is not read yet. Read it first, then use the sizes.';
+
+  @override
+  String get phDiffer => 'You wrote more than one. Choose the one to use.';
+
+  @override
+  String get phNotGiven => 'not written yet';
+
+  @override
+  String get phDraw => 'Draw it';
+
+  @override
+  String get phPut => 'Use these sizes';
+
+  @override
+  String get phDone => 'The sizes from the photo are in your design.';
+
+  @override
+  String get phDelete => 'Delete this photo';
+
+  @override
+  String get phDeleteBody =>
+      'The photo and everything marked on it are removed. Your design is not changed.';
+
+  @override
+  String get phRemove => 'Remove';
+
+  @override
+  String get phBad => 'This picture could not be opened.';
+
+  @override
+  String get phNotKept =>
+      'The photo could not be kept. The device may be out of room.';
+
+  @override
+  String phNumber(String number) {
+    return 'Photo $number';
+  }
 }

@@ -63,6 +63,20 @@ class BarArrival extends StatelessWidget {
   }
 }
 
+/// Says to the icons under it that their bar is on the narrowest of phones.
+class BarIsNarrow extends InheritedWidget {
+  final bool narrow;
+
+  const BarIsNarrow({super.key, required this.narrow, required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BarIsNarrow>()?.narrow ??
+      false;
+
+  @override
+  bool updateShouldNotify(BarIsNarrow old) => old.narrow != narrow;
+}
+
 /// An icon on the top bar: a soft halo under the pointer, a squeeze when
 /// pressed, a fade when it has nothing to do, and a small turn when its
 /// icon changes.
@@ -110,7 +124,11 @@ class _BarIconState extends State<BarIcon> {
           onTapUp: (_) => setState(() => _down = false),
           onTap: widget.onPressed,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
+            // Side by side on the narrowest phones, so every tool of the
+            // line is on the screen with More open.
+            padding: EdgeInsets.symmetric(
+              horizontal: BarIsNarrow.of(context) ? 0 : 2,
+            ),
             child: AnimatedScale(
               scale: _down ? 0.86 : (_hover && enabled ? 1.08 : 1),
               duration: quick,

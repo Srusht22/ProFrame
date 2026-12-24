@@ -36,7 +36,7 @@ abstract final class Cad {
     grip: Color(0xFF2563EB),
     snap: Color(0xFF0D9488),
     overall: Color(0xFF2563EB),
-    opening: Color(0xFF7C3AED),
+    opening: Color(0xFF156B3A),
     division: Color(0xFF0F766E),
     daylight: Color(0xFF52607A),
     unknown: Color(0xFF013E37),
@@ -68,7 +68,7 @@ abstract final class Cad {
     grip: Color(0xFF7CB0FF),
     snap: Color(0xFF4FD0B3),
     overall: Color(0xFF7CB0FF),
-    opening: Color(0xFFB79CFF),
+    opening: Color(0xFF8FDDC0),
     division: Color(0xFF4FD0B3),
     daylight: Color(0xFFA3B1C6),
     unknown: Color(0xFFFFEFB3),
@@ -285,8 +285,9 @@ class CadColours {
   /// The light lying across a pane.
   final Color shine;
 
-  /// The flat tone of a solid infill, and [hatch] the line set in from its
-  /// edge.
+  /// The flat tone of a solid infill that has no colour of its own to show —
+  /// a panel is drawn in the colour the user gave it — and [hatch] the line
+  /// set in from its edge.
   final Color panel;
 
   /// The flat tone of the frame, the sashes and the bars.
@@ -370,6 +371,22 @@ Color legibleOn(Color ground, Color colour) {
       .withSaturation(math.min(hsl.saturation, 0.6))
       .toColor()
       .withValues(alpha: colour.a);
+}
+
+/// The line set in from the edge of a panel of [colour]: the same colour a
+/// step darker, or a step lighter on a dark one, so it reads as a groove in
+/// that panel and never as a colour of its own.
+Color grooveIn(Color colour) => colour.computeLuminance() > 0.08
+    ? Color.lerp(colour, const Color(0xFF000000), 0.32)!
+    : Color.lerp(colour, const Color(0xFFFFFFFF), 0.34)!;
+
+/// [colour] where it can be read on [ground], and otherwise near-black or
+/// near-white, whichever can: a line or a word drawn over a panel in the
+/// user's own colour, whatever colour that is.
+Color readableOn(Color ground, Color colour) {
+  if (_contrast(ground, colour) >= 3) return colour;
+  const dark = Color(0xFF1B2433), pale = Color(0xFFF9FAFC);
+  return _contrast(ground, dark) >= _contrast(ground, pale) ? dark : pale;
 }
 
 double _contrast(Color a, Color b) {

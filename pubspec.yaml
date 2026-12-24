@@ -1,7 +1,7 @@
 name: proframe
 description: "Draw a door or window by hand. The drawing becomes editable geometry, and the geometry becomes the 2D design and the 3D model — exactly as drawn."
 publish_to: 'none'
-version: 1.5.0+9
+version: 1.6.0+10
 
 environment:
   sdk: ^3.13.2
@@ -28,6 +28,11 @@ dependencies:
   crypto: ^3.0.7
   http: ^1.6.0
   shared_preferences_platform_interface: ^2.4.2
+
+  # The user's own photograph of the place a design is for: the camera, or
+  # the pictures on the device. Kept in the browser's database (package:web).
+  image_picker: ^1.2.4
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

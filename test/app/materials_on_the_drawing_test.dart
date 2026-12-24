@@ -11,6 +11,7 @@ import 'package:proframe/domain/geometry/polygon.dart';
 import 'package:proframe/domain/geometry/vec2.dart';
 import 'package:proframe/domain/model/design.dart';
 import 'package:proframe/domain/model/design_geometry.dart';
+import 'package:proframe/domain/model/elements.dart';
 import 'package:proframe/domain/model/infill.dart';
 import 'package:proframe/domain/model/materials.dart';
 import 'package:proframe/domain/model/opening_leaf.dart';
@@ -27,13 +28,15 @@ import '../domain/rendering_geometry_baseline_test.dart' as base;
 // - **Glass** is the sheet's pale glass tint and the two strokes across a
 //   corner; frosted glass is stippled and tinted glass a controlled shade
 //   darker. Never a heavy fill.
-// - **A panel** is fine forty-five degree hatching on the paper.
+// - **A panel** is in the colour the user gave it, with a line set in from
+//   its edge.
 //
-// **A drawing names a colour; it does not paint it.** A panel's colour is
-// written on it — PANEL · BROWN — and never flooded over it, so a brown
-// door and a white one are one drawing but for that word. No colour on the
-// sheet is chosen to tell parts apart: the fills are grey, paper, and the
-// glass tint.
+// A panel used to be one quiet beige whatever its colour was, with the
+// colour written on it. The user did not want that — *do not use beige for
+// the panel, use the colour we used for the design* — so since 1.6.0 the
+// drawing shows a panel in the colour the solid builds it in, and names it
+// too. The application chooses no colour for it: the only colour on the
+// sheet that is not the drawing's own is the one the user picked.
 
 const _size = Size(900, 720);
 
@@ -149,12 +152,13 @@ int _chroma(Color c) {
   );
 }
 
+SectionElement _panelSection(Design d) =>
+    (d.childSectionsOf(d.openings.single.sectionId)
+          ..sort((a, b) => a.outline.top.compareTo(b.outline.top)))
+        .last;
+
 /// What the door's panel fills.
-Polygon _panelOf(Design d) {
-  final panes = d.childSectionsOf(d.openings.single.sectionId)
-    ..sort((a, b) => a.outline.top.compareTo(b.outline.top));
-  return OpeningLeaf.fillOf(d, panes.last);
-}
+Polygon _panelOf(Design d) => OpeningLeaf.fillOf(d, _panelSection(d));
 
 void main() {
   final door = base.door();
@@ -182,10 +186,11 @@ void main() {
           reason: _modal(glass).toRadixString(16),
         );
         expect(glass[_modal(glass)]! / 289, greaterThan(0.9));
-        // A panel: its own quiet tone, evenly — never the glass's — with the
-        // line set in from its edge.
+        // A panel: the colour the user gave it, evenly, with the line set in
+        // from its edge.
+        final given = Color(_panelSection(door).finish.colour);
         expect(
-          _near(_modal(panel), ink.panel),
+          _near(_modal(panel), given),
           isTrue,
           reason: _modal(panel).toRadixString(16),
         );
@@ -198,7 +203,9 @@ void main() {
           [
             for (var x = 4; x <= 10; x++)
               _argb(rgba, line.dx.round() + x, line.dy.round()),
-          ].any((c) => _near(c, ink.hatch, by: 60) && !_near(c, ink.panel, by: 20)),
+          ].any(
+            (c) => _near(c, grooveIn(given), by: 60) && !_near(c, given, by: 20),
+          ),
           isTrue,
           reason: 'the line set in from the edge',
         );
@@ -259,30 +266,66 @@ void main() {
     });
   });
 
-  test(
-    'a panel\'s colour is named on the drawing, never painted on it',
-    () async {
-      final opening = door.openings.single.sectionId;
-      final panes = door.childSectionsOf(opening)
-        ..sort((a, b) => a.outline.top.compareTo(b.outline.top));
-      Design panel(PanelColour colour) =>
-          Infill.fill(door, {panes.last.id: colour.finish});
-
-      final pictures = [
-        for (final colour in PanelColour.values) await _paint(panel(colour)),
-      ];
-      for (final other in pictures.skip(1)) {
-        expect(other, pictures.first, reason: 'the same drawing');
+  test('a panel is in the colour the user gave it, on either sheet, and '
+      'nothing outside it changes with it', () async {
+    final panel = _panelSection(door);
+    Design inColour(Finish finish) => Infill.fill(door, {panel.id: finish});
+    const olive = Finish(colour: 0xFF6B7A3A, material: MaterialKind.panel);
+    for (final ink in [Cad.paper, Cad.night]) {
+      final white = await _paint(inColour(PanelColour.white.finish), ink: ink);
+      final fill = _viewOf(door).pathOf(_panelOf(door)).getBounds().inflate(2);
+      for (final finish in [
+        for (final c in PanelColour.values) c.finish,
+        olive,
+      ]) {
+        final d = inColour(finish);
+        final rgba = await _paint(d, ink: ink);
+        expect(
+          _near(_modal(_patch(rgba, _where(d).panel)), Color(finish.colour)),
+          isTrue,
+          reason: finish.colour.toRadixString(16),
+        );
+        for (var y = 0; y < _size.height; y += 3) {
+          for (var x = 0; x < _size.width; x += 3) {
+            if (fill.contains(Offset(x.toDouble(), y.toDouble()))) continue;
+            expect(_argb(rgba, x, y), _argb(white, x, y));
+          }
+        }
       }
-      // With its lettering, each says which it is: PANEL · GREY and PANEL ·
-      // BROWN. (Two names of one length would letter alike in the test's
-      // own typeface, whose every letter is the same box.)
-      const lettered = CadLayers(grid: false, dimensions: false);
-      final brown = await _paint(panel(PanelColour.brown), layers: lettered);
-      final grey = await _paint(panel(PanelColour.grey), layers: lettered);
-      expect(brown, isNot(grey));
-    },
-  );
+    }
+  });
+
+  test('what is written and marked on a panel reads on any colour of it', () {
+    for (final ink in [Cad.paper, Cad.night]) {
+      for (final ground in [
+        for (final c in PanelColour.values) Color(c.colour),
+        const Color(0xFF166534),
+        const Color(0xFF8C9094),
+      ]) {
+        for (final line in [ink.heavy, ink.medium, ink.opening]) {
+          final shown = readableOn(ground, line);
+          final a = shown.computeLuminance(), b = ground.computeLuminance();
+          final contrast = a > b ? (a + .05) / (b + .05) : (b + .05) / (a + .05);
+          expect(contrast, greaterThanOrEqualTo(3), reason: '$line on $ground');
+        }
+      }
+    }
+  });
+
+  test('its colour is named on it as well', () async {
+    const lettered = CadLayers(grid: false, dimensions: false);
+    final d = Infill.fill(door, {
+      _panelSection(door).id: PanelColour.brown.finish,
+    });
+    expect(await _paint(d, layers: lettered), isNot(await _paint(d)));
+  });
+
+  test('no purple on the sheet: what opens is green', () {
+    for (final ink in [Cad.paper, Cad.night]) {
+      final hue = HSLColor.fromColor(ink.opening).hue;
+      expect(hue, inInclusiveRange(90, 180));
+    }
+  });
 
   test('drawing the materials moves nothing', () async {
     final before = door.toJson().toString();

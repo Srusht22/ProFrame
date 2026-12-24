@@ -117,6 +117,10 @@ class _Scene {
         height: _size.height,
       );
 
+  /// The colour the parts of [role] are in, as the design has it.
+  int colourOf(FacetRole role) =>
+      mesh.facets.firstWhere((f) => f.role == role).colour;
+
   ModelPainter painter(
     ViewMode mode, {
     bool floor = false,
@@ -426,7 +430,11 @@ void main() {
         for (final (role, colour) in [
           (FacetRole.glazing, ink.glass),
           (FacetRole.frame, ink.structure),
-          (FacetRole.panel, ink.panel),
+          (
+            FacetRole.panel,
+            // In the colour the user gave it.
+            Color(scene.colourOf(FacetRole.panel)),
+          ),
         ]) {
           final points = scene.pointsOn(
             role,

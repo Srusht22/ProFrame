@@ -231,6 +231,12 @@ any file under `lib/` loads a picture from the bundle, the network, disk or
 memory, if a model file appears anywhere, or if a picture is put on screen
 where a design should be.
 
+**The one photograph is the user's own, of the place.** Since 1.6.0 the user
+can photograph where a door or window goes (see *A photo of the place*).
+`site_picture.dart` is the one file that opens a picture and the photo screen
+the one that shows it; the same test holds both. It never stands in for a
+design.
+
 ## Where the line falls
 
 The boundary between cleaning and redesigning is the whole design of this
@@ -3553,7 +3559,7 @@ and designs are what they were.
 `dimension_layout.dart`):
 
 - **Figures are pills** (`Cad.pill`), one colour a kind
-  (`CadColours.measuring`): overall blue, openings violet, divisions green,
+  (`CadColours.measuring`): overall blue, openings green, divisions teal,
   daylight slate, a size not given its own. The dimension line ends in dots,
   not slashes. This replaces *one ink for measuring* and *no boxes*. A pill
   is taller than the bare figure was, so rows stand 54 apart and narrow runs
@@ -3561,9 +3567,13 @@ and designs are what they were.
 - The sheet is a **dot grid**, and the frame lies on it with a soft shadow,
   both on the grid layer.
 - Glass carries two pale bands of shine; a panel is a quiet flat tone with a
-  set-in line — **not hatched** — and a dot of its colour beside its name.
-  It is still never flooded with its colour.
-- What opens is violet: its triangle and its round badge.
+  set-in line — **not hatched**. Since 1.6.0 **that tone is the panel's own
+  colour**, the one the solid is built in, in the technical drawing, the
+  cards and the 3D view's technical mode: the user did not want one beige for
+  every panel. Its name is still written on it, and what is written or marked
+  on it is drawn in an ink that reads there (`readableOn`).
+- What opens is green: its triangle and its round badge. It was violet; the
+  user does not want purple for it.
 - A badge on a mark steps clear of a line drawn inside its opening
   (`CadPainter._badgeAt`), as far as it takes and no further.
 - Names and sizes are written only where they fit inside their pane, shrunk
@@ -3638,6 +3648,43 @@ the name, five designs one after another, then **Sign in**, **Sign up** and
   changed* are compared through `steadyJson`. Any new fingerprint of a
   record must be too, or everything kept by the other build reads as
   changed.
+
+### A photo of the place
+
+The user's words, over a picture of a tablet with a wall photographed on it:
+*we took a picture of the place we want to make a door for and drew some
+lines for its height and width, and automatically the app made labels for
+writing the numbers; and we make the way it opens. It is so useful to look at
+the place again, to see what is round it.*
+
+The camera icon on the workspace's tools opens `SitePhotoScreen`
+(`lib/app/site/`): take a photo or choose one; drag the **Place** (four
+corners, each then moved exactly, with a loupe); its width and height are
+asked at once and every side has its label; **Measure** lines, **Notes**, and
+how it opens.
+
+- **Nothing is read out of the picture.** `SitePhoto`
+  (`lib/domain/site/site_photo.dart`) is what the user marked and typed, in
+  the picture's own pixels. A size not written is `?`.
+- **It reaches the design only by *Use in my design*** (`SiteToDesign`,
+  `WorkspaceController.usePlace`): on an empty sheet the place is drawn as
+  the outline and the `<` or `>` the user would draw, then read as any
+  drawing is and given its sizes; a design already drawn is only given the
+  sizes. One step to undo. Two widths that differ are the user's to choose
+  between.
+- ***See my design in the photo*** (`DesignInPlace`) is the solid the 3D view
+  builds, seen square on and put into the four corners by one perspective
+  (`Homography`). `ModelPainter.backdrop` is off, so its glass shows the
+  photograph through.
+- **Kept beside the designs** (`SitePhotoStore`), pictures in the browser's
+  own database (IndexedDB), because the storage the designs are in holds only
+  a few megabytes. They are the device's: not sent by `OwnerSync`, not cleared
+  at sign-out. A deleted design's go once its Undo is gone.
+- The `<` and `>` of the choices are set left to right on their own: in a
+  right-to-left line they turn round.
+
+`test/domain/a_photo_of_the_place_test.dart` and
+`test/app/a_photo_of_the_place_on_screen_test.dart` hold it.
 
 ### Versions
 
@@ -4387,7 +4434,7 @@ differentiate components.*
 - **A panel is fine forty-five degree hatching on the paper.**
 - **A drawing names a colour; it does not paint it.** `CadIndication` no
   longer has `ownColour` or `tint`: a panel's finish is written on it by
-  name — `PANEL · BROWN` — from `PanelColour.of`, and never flooded over
+  name — `PANEL · BROWN` — from `PanelColour.of`, and (until 1.6.0, see *The look since version 1.1.0*) never flooded over
   it, so a brown door and a white one are one drawing but for that word.
   The fills on the sheet are grey, paper and the glass tint, nothing else.
 - **A ring is one path filled even-odd.** The structural band was first a
@@ -4806,7 +4853,7 @@ and a dimension the user drew. Its groups follow the brief's own numbers:
   section where the design has them and the corners inked; every run a
   section that is there, written to the millimetre; the frame's outside
   unbroken; the outline heavier than a divider inside an opening; glass a
-  cool tint, a panel hatched paper never flooded with its brown, the frame
+  cool tint, a panel in the brown the user gave it, the frame
   the structural tone, and no fill a saturated colour; each divider inside
   its own opening and its opening's in the tree; moving one opening's
   divider changing the drawing inside that opening and nowhere else; three

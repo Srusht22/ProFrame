@@ -634,9 +634,9 @@ void main() {
 
     test('4. the line hierarchy is clear: the frame\'s outside is heavier '
         'than a divider inside an opening', () {
-      int thickness(Offset along, Offset across) {
+      int thickness(Offset along, Offset across, {int from = -12}) {
         var best = 0, run = 0;
-        for (var k = -12; k <= 12; k++) {
+        for (var k = from; k <= 12; k++) {
           if (dark(along + across * k.toDouble(), 90)) {
             run++;
             best = math.max(best, run);
@@ -655,7 +655,9 @@ void main() {
         Vec2((divider.a.x + divider.b.x) / 2 - 150, divider.a.y),
       );
       final heavy = thickness(top, const Offset(0, 1));
-      final light = thickness(inside, const Offset(0, 1));
+      // From the divider up into the glass: under it is a panel, which is as
+      // dark as the brown the user gave it.
+      final light = thickness(inside, const Offset(0, -1), from: 0);
       expect(
         heavy,
         greaterThan(light),
@@ -691,18 +693,17 @@ void main() {
       // The glass is the sheet's pale tint: light, cool, and not the paper.
       expect(_distance(glassColour, paper), greaterThan(8));
       expect(glassColour[2], greaterThan(glassColour[0]));
-      // The panel is the sheet's own tone for a solid part — never flooded
-      // with its brown, and warm where the glass is cool.
+      // The panel is in the brown the user gave it.
       final panelColour = _median(sheet, panel);
+      final brown = Color(panesOf(window).last.finish.colour);
       expect(
         _distance(panelColour, [
-          (Cad.paper.panel.r * 255).round(),
-          (Cad.paper.panel.g * 255).round(),
-          (Cad.paper.panel.b * 255).round(),
+          (brown.r * 255).round(),
+          (brown.g * 255).round(),
+          (brown.b * 255).round(),
         ]),
         lessThan(4),
       );
-      expect(panelColour[2], lessThan(panelColour[0]));
       // The frame is the structural tone.
       final structure = [
         (Cad.paper.structure.r * 255).round(),
@@ -710,10 +711,10 @@ void main() {
         (Cad.paper.structure.b * 255).round(),
       ];
       expect(_distance(frameColour, structure), lessThan(10), reason: '$jamb');
-      // Three different things, and all of them quiet: no fill on the sheet
-      // is a saturated colour.
+      // Three different things, and the two that are the drawing's own are
+      // quiet: the only colour on the sheet is the one the user picked.
       expect(_distance(glassColour, frameColour), greaterThan(8));
-      for (final c in [glassColour, frameColour, _median(sheet, panel)]) {
+      for (final c in [glassColour, frameColour]) {
         expect(c.reduce(math.max) - c.reduce(math.min), lessThan(42));
       }
     });

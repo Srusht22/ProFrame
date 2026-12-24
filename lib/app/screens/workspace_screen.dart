@@ -26,6 +26,7 @@ import '../inspector/unsupported_category_note.dart';
 import '../inspector/view_only_note.dart';
 import '../l10n/l10n.dart';
 import '../l10n/name_text.dart';
+import '../site/site_photo_screen.dart';
 import '../state/access.dart';
 import '../state/cloud.dart';
 import '../state/everything_shown.dart';
@@ -296,6 +297,19 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                   : () => _showMaterial(context, state),
               onDetails: () => _openDrawer(parts: false),
             ),
+          ),
+        ),
+      // The place the design is for: photographed, marked and measured, and
+      // the design seen standing in it. On this device, so it is not a
+      // worker's, who is shown a design from the factory's.
+      if (!proposing && ref.offers(Capability.designsView))
+        BarArrival(
+          order: 1,
+          child: BarIcon(
+            key: SitePhotoScreen.buttonKey,
+            tooltip: context.l10n.phTitle,
+            icon: Icons.photo_camera_outlined,
+            onPressed: () => SitePhotoScreen.open(context),
           ),
         ),
     ];
@@ -646,12 +660,15 @@ class _ToolsLine extends StatelessWidget implements PreferredSizeWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: ConstrainedBox(
           constraints: BoxConstraints(minWidth: box.maxWidth - 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(children: start),
-              Row(children: end),
-            ],
+          child: BarIsNarrow(
+            narrow: box.maxWidth < 400,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(children: start),
+                Row(children: end),
+              ],
+            ),
           ),
         ),
       ),

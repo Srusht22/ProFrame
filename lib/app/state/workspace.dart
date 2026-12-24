@@ -23,6 +23,8 @@ import '../../domain/recognition/geometry_feedback.dart';
 import '../../domain/recognition/interpreter.dart';
 import '../../domain/recognition/opening_symbol.dart';
 import '../../domain/sections/section_builder.dart';
+import '../../domain/site/site_photo.dart';
+import '../../domain/site/site_to_design.dart';
 import '../../domain/sketch/stroke.dart';
 import '../../domain/solid/camera.dart';
 import '../../domain/solid/mesh.dart';
@@ -1358,6 +1360,41 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     _remember();
     state = state.copyWith(design: outcome.design);
     return outcome;
+  }
+
+  /// What the user marked on a photograph of the place, put into the design
+  /// as one step to undo.
+  ///
+  /// [place] drawn on an empty sheet, as the lines and the mark they would
+  /// draw there, and read as any drawing is; then the sizes they gave, as
+  /// any size is given. A design with a drawing is only given the sizes.
+  /// What could not be made true is said, or null.
+  String? usePlace(SitePlace? place, {double? widthMm, double? heightMm}) {
+    if (!mayEdit) return null;
+    final before = _undo.length;
+    if (place != null && SiteToDesign.canDraw(state.design)) {
+      final strokes = SiteToDesign.strokes(
+        place,
+        widthMm: widthMm,
+        heightMm: heightMm,
+      );
+      for (final (i, points) in strokes.indexed) {
+        addStroke([
+          for (final p in points) StrokeSample(p),
+        ], tool: i == 0 ? Tool.rectangle : Tool.pen);
+      }
+      readDrawing();
+    }
+    final problems = state.design.frame == null
+        ? const <String, String>{}
+        : measure({
+            Measurements.widthKey: ?widthMm,
+            Measurements.heightKey: ?heightMm,
+          });
+    if (_undo.length > before + 1) {
+      _undo.removeRange(before + 1, _undo.length);
+    }
+    return problems.values.firstOrNull;
   }
 
   void _setSize(String sectionId, MeasureAxis axis, double valueMm) {

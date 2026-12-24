@@ -9271,6 +9271,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open now'**
   String get dmOpenNow;
+
+  /// Title of the photo screen, and the camera button's name in a design
+  ///
+  /// In en, this message translates to:
+  /// **'Photo of the place'**
+  String get phTitle;
+
+  /// Photo screen with no photo yet
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo of the place where the door or window goes. Mark the place, write its width and height, and see your design standing in it.'**
+  String get phIntro;
+
+  /// Note on the photo screen
+  ///
+  /// In en, this message translates to:
+  /// **'Photos are kept on this device only.'**
+  String get phStays;
+
+  /// Photo screen for somebody who may only look, with no photo
+  ///
+  /// In en, this message translates to:
+  /// **'There is no photo of the place yet.'**
+  String get phNone;
+
+  /// Button: open the camera
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get phTake;
+
+  /// Button: pick a picture already on the device
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a picture'**
+  String get phChoose;
+
+  /// Button on the photo screen
+  ///
+  /// In en, this message translates to:
+  /// **'Add another photo'**
+  String get phAdd;
+
+  /// Tool on the photo: move and change what is marked
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get phMove;
+
+  /// Tool on the photo: mark where the door or window goes
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get phPlace;
+
+  /// Tool on the photo: draw a line and write its length
+  ///
+  /// In en, this message translates to:
+  /// **'Measure'**
+  String get phMeasure;
+
+  /// Tool on the photo: write something on it
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get phNote;
+
+  /// Hint for the Place tool
+  ///
+  /// In en, this message translates to:
+  /// **'Drag from one corner of the place to the opposite corner. Then move each corner exactly where it belongs.'**
+  String get phPlaceHint;
+
+  /// Hint for the Measure tool
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a line along what you measured. Then write how long it is.'**
+  String get phMeasureHint;
+
+  /// Hint for the Note tool
+  ///
+  /// In en, this message translates to:
+  /// **'Tap where you want to write.'**
+  String get phNoteHint;
+
+  /// Hint for the Move tool
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a size to write it. Drag a corner to move it.'**
+  String get phMoveHint;
+
+  /// Label before the choices of how the marked place opens
+  ///
+  /// In en, this message translates to:
+  /// **'How it opens'**
+  String get phOpens;
+
+  /// Choice: how it opens has not been said
+  ///
+  /// In en, this message translates to:
+  /// **'Not chosen'**
+  String get phOpensUnsaid;
+
+  /// Switch: show the design standing in the marked place
+  ///
+  /// In en, this message translates to:
+  /// **'See my design in the photo'**
+  String get phSee;
+
+  /// Button: put the sizes marked on the photo into the design
+  ///
+  /// In en, this message translates to:
+  /// **'Use in my design'**
+  String get phUse;
+
+  /// Size field on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get phWidth;
+
+  /// Size field on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get phHeight;
+
+  /// Size field for a measuring line on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get phLength;
+
+  /// Title of the form asking the marked place's width and height
+  ///
+  /// In en, this message translates to:
+  /// **'Size of the place'**
+  String get phPlaceSizes;
+
+  /// Title of the form asking a measuring line's length
+  ///
+  /// In en, this message translates to:
+  /// **'How long is it?'**
+  String get phLineSize;
+
+  /// Button: leave the size for later
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get phLater;
+
+  /// Button: keep the size or the note
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get phKeep;
+
+  /// What Use in my design does to an empty design
+  ///
+  /// In en, this message translates to:
+  /// **'The place is drawn on your sheet with these sizes and the way it opens. You can change everything afterwards.'**
+  String get phUseDraw;
+
+  /// What Use in my design does to a design already drawn
+  ///
+  /// In en, this message translates to:
+  /// **'These sizes are put into your design. Nothing else in it changes.'**
+  String get phUsePut;
+
+  /// Nothing on the photo to use yet
+  ///
+  /// In en, this message translates to:
+  /// **'Mark the place or write a size on the photo first.'**
+  String get phUseEmpty;
+
+  /// The design has strokes not read yet
+  ///
+  /// In en, this message translates to:
+  /// **'Your sheet has a drawing that is not read yet. Read it first, then use the sizes.'**
+  String get phUseUnread;
+
+  /// More than one width or height was given on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'You wrote more than one. Choose the one to use.'**
+  String get phDiffer;
+
+  /// A size not given on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'not written yet'**
+  String get phNotGiven;
+
+  /// Button: draw the marked place on the sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Draw it'**
+  String get phDraw;
+
+  /// Button: put the sizes into the design
+  ///
+  /// In en, this message translates to:
+  /// **'Use these sizes'**
+  String get phPut;
+
+  /// Notice after using the photo's sizes
+  ///
+  /// In en, this message translates to:
+  /// **'The sizes from the photo are in your design.'**
+  String get phDone;
+
+  /// Button and dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this photo'**
+  String get phDelete;
+
+  /// Dialog before deleting a photo
+  ///
+  /// In en, this message translates to:
+  /// **'The photo and everything marked on it are removed. Your design is not changed.'**
+  String get phDeleteBody;
+
+  /// Button: remove the mark picked on the photo
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get phRemove;
+
+  /// Error on the photo screen
+  ///
+  /// In en, this message translates to:
+  /// **'This picture could not be opened.'**
+  String get phBad;
+
+  /// Error on the photo screen
+  ///
+  /// In en, this message translates to:
+  /// **'The photo could not be kept. The device may be out of room.'**
+  String get phNotKept;
+
+  /// Name of one of several photos
+  ///
+  /// In en, this message translates to:
+  /// **'Photo {number}'**
+  String phNumber(String number);
 }
 
 class _AppLocalizationsDelegate

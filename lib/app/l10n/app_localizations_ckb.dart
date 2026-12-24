@@ -5416,4 +5416,140 @@ class AppLocalizationsCkb extends AppLocalizations {
 
   @override
   String get dmOpenNow => 'ئێستا کراوەیە';
+
+  @override
+  String get phTitle => 'وێنەی شوێنەکە';
+
+  @override
+  String get phIntro =>
+      'وێنەی ئەو شوێنە بگرە کە دەرگا یان پەنجەرەکەی لێ دادەنرێت. شوێنەکە دیاری بکە، پانی و بەرزییەکەی بنووسە، و دیزاینەکەت لەناویدا ببینە.';
+
+  @override
+  String get phStays => 'وێنەکان تەنها لەسەر ئەم ئامێرە هەڵدەگیرێن.';
+
+  @override
+  String get phNone => 'هێشتا وێنەی شوێنەکە نییە.';
+
+  @override
+  String get phTake => 'وێنە بگرە';
+
+  @override
+  String get phChoose => 'وێنەیەک هەڵبژێرە';
+
+  @override
+  String get phAdd => 'وێنەیەکی تر زیاد بکە';
+
+  @override
+  String get phMove => 'جووڵاندن';
+
+  @override
+  String get phPlace => 'شوێن';
+
+  @override
+  String get phMeasure => 'پێوان';
+
+  @override
+  String get phNote => 'تێبینی';
+
+  @override
+  String get phPlaceHint =>
+      'لە گۆشەیەکی شوێنەکەوە پەنجەت بکێشە بۆ گۆشەی بەرامبەر. دواتر هەر گۆشەیەک بخەرە جێی خۆی.';
+
+  @override
+  String get phMeasureHint =>
+      'هێڵێک بەسەر ئەو شتەدا بکێشە کە پێواوتە. دواتر درێژییەکەی بنووسە.';
+
+  @override
+  String get phNoteHint => 'پەنجە بنێ بەو شوێنەدا کە دەتەوێت لەسەری بنووسیت.';
+
+  @override
+  String get phMoveHint =>
+      'پەنجە بنێ بە ئەندازەیەکدا بۆ نووسینی. گۆشەیەک بکێشە بۆ جووڵاندنی.';
+
+  @override
+  String get phOpens => 'چۆن دەکرێتەوە';
+
+  @override
+  String get phOpensUnsaid => 'هەڵنەبژێردراوە';
+
+  @override
+  String get phSee => 'دیزاینەکەم لەناو وێنەکەدا ببینە';
+
+  @override
+  String get phUse => 'بەکارهێنانی لە دیزاینەکەمدا';
+
+  @override
+  String get phWidth => 'پانی';
+
+  @override
+  String get phHeight => 'بەرزی';
+
+  @override
+  String get phLength => 'درێژی';
+
+  @override
+  String get phPlaceSizes => 'ئەندازەی شوێنەکە';
+
+  @override
+  String get phLineSize => 'درێژییەکەی چەندە؟';
+
+  @override
+  String get phLater => 'دواتر';
+
+  @override
+  String get phKeep => 'هەڵگرتن';
+
+  @override
+  String get phUseDraw =>
+      'شوێنەکە بەم ئەندازانە و بە شێوازی کردنەوەکەی لەسەر پەڕەکەت دەکێشرێت. دواتر دەتوانیت هەموو شتێک بگۆڕیت.';
+
+  @override
+  String get phUsePut =>
+      'ئەم ئەندازانە دەخرێنە ناو دیزاینەکەتەوە. هیچ شتێکی تری ناگۆڕێت.';
+
+  @override
+  String get phUseEmpty =>
+      'سەرەتا شوێنەکە دیاری بکە یان ئەندازەیەک لەسەر وێنەکە بنووسە.';
+
+  @override
+  String get phUseUnread =>
+      'پەڕەکەت نەخشەیەکی تێدایە کە هێشتا نەخوێندراوەتەوە. سەرەتا بیخوێنەرەوە، دواتر ئەندازەکان بەکاربهێنە.';
+
+  @override
+  String get phDiffer =>
+      'زیاتر لە یەکێکت نووسیوە. ئەوەیان هەڵبژێرە کە بەکاردێت.';
+
+  @override
+  String get phNotGiven => 'هێشتا نەنووسراوە';
+
+  @override
+  String get phDraw => 'بیکێشە';
+
+  @override
+  String get phPut => 'ئەم ئەندازانە بەکاربهێنە';
+
+  @override
+  String get phDone => 'ئەندازەکانی وێنەکە لەناو دیزاینەکەتدان.';
+
+  @override
+  String get phDelete => 'سڕینەوەی ئەم وێنەیە';
+
+  @override
+  String get phDeleteBody =>
+      'وێنەکە و هەموو ئەوەی لەسەری دیاری کراوە لادەبرێت. دیزاینەکەت ناگۆڕێت.';
+
+  @override
+  String get phRemove => 'لابردن';
+
+  @override
+  String get phBad => 'ئەم وێنەیە نەکرایەوە.';
+
+  @override
+  String get phNotKept =>
+      'وێنەکە هەڵنەگیرا. لەوانەیە ئامێرەکە جێی تێدا نەمابێت.';
+
+  @override
+  String phNumber(String number) {
+    return 'وێنەی $number';
+  }
 }

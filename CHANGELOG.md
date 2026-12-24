@@ -14,6 +14,24 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.6.0 — 24 December 2026
+
+**A camera for the place, and better colours on the drawing.**
+
+- A camera icon in every design. Take a photo of the place where the door or
+  window goes, or choose one from the phone.
+- Drag once to mark the place. Labels for its width and height come by
+  themselves, ready to write the numbers in. Each corner can be moved exactly,
+  with a magnifier beside the finger.
+- Measure anything else on the photo with a line, write notes on it, and say
+  which way the door or window opens.
+- **Use in my design** draws the place on an empty sheet with those sizes, or
+  puts the sizes into a design already drawn.
+- **See my design in the photo** shows the design standing in its real place.
+- Photos stay on the device they were taken with.
+- No more purple: how a part opens is shown in green.
+- No more beige: a panel is drawn in the colour chosen for it.
+
 ## v1.5.0 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/0f8477ad9a449fbbc660301a0ac7059c440211b3) (`0f8477a`)

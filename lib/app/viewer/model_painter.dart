@@ -81,6 +81,10 @@ class ModelPainter extends CustomPainter {
   final Studio? setting;
   final Color? measuring;
 
+  /// Whether the studio is painted behind the model. Not where the model
+  /// stands in the user's own photograph of the place it is for.
+  final bool backdrop;
+
   const ModelPainter({
     required this.faces,
     required this.size,
@@ -97,6 +101,7 @@ class ModelPainter extends CustomPainter {
     this.sized = false,
     this.setting,
     this.measuring,
+    this.backdrop = true,
   });
 
   /// Pixels per view unit.
@@ -128,7 +133,7 @@ class ModelPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    _backdrop(canvas, size);
+    if (backdrop) _backdrop(canvas, size);
     if (faces.isEmpty) return;
     if (mode.drawsFloor && groundPlane && floor != null) {
       _floor(canvas, floor!);
@@ -1262,7 +1267,8 @@ class ModelPainter extends CustomPainter {
       FacetRole.sash ||
       FacetRole.bar ||
       FacetRole.bead => ink.structure,
-      FacetRole.panel => ink.panel,
+      // In the user's own colour, as the technical drawing shows it.
+      FacetRole.panel => Color(source.colour),
       _ => ink.sheet,
     };
   }

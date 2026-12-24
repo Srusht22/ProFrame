@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +9,7 @@ import '../../domain/pricing/pricing_access.dart';
 import '../../domain/text/names.dart';
 import '../../infrastructure/design_store.dart';
 import '../l10n/l10n.dart';
+import '../site/site_photo_screen.dart';
 import '../state/access.dart';
 import '../state/pricing.dart';
 import '../state/workspace.dart';
@@ -167,12 +170,14 @@ Future<bool> deleteDesign(
   final design = await store.load(summary.id);
   // Its price goes with it (`DesignStore.remove`), and comes back with it.
   final price = await ref.read(priceRecordStoreProvider).load(summary.id);
-  await store.remove(summary.id, by: await ref.actorNow());
+  final by = await ref.actorNow();
+  final photos = ref.read(sitePhotoStoreProvider);
+  await store.remove(summary.id, by: by);
   ref.read(designsRevisionProvider.notifier).changed();
   if (!context.mounted) return true;
   final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
   final l = context.l10n;
-  messenger.showSnackBar(
+  final notice = messenger.showSnackBar(
     SnackBar(
       content: Text(l.designDeleted(summary.shownNameIn(context.words))),
       action: design == null
@@ -191,6 +196,19 @@ Future<bool> deleteDesign(
               },
             ),
     ),
+  );
+  // Its photographs go with it once it can no longer be brought back. Where
+  // the application is closed before then they stay, belonging to nothing
+  // and shown nowhere, rather than being lost with an Undo still offered.
+  unawaited(
+    notice.closed.then((why) async {
+      if (why == SnackBarClosedReason.action) return;
+      try {
+        await photos.discardOf(summary.id, by: by);
+      } on Object {
+        return;
+      }
+    }),
   );
   return true;
 }

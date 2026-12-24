@@ -90,11 +90,19 @@ void main() {
       // and records, and that is the one file allowed a network request —
       // held below to the backend's own two services and nothing else.
       const backend = 'lib/infrastructure/cloud/supabase_backend.dart';
+      // Since 1.6.0 the user can photograph the place a design is for — they
+      // asked for it — and that is the one file that opens a picture: the
+      // user's own, held below to the photo screen and nowhere else.
+      const sitePhoto = 'lib/app/site/site_picture.dart';
       final offences = <String>[];
       for (final file in filesUnder('lib')) {
         final source = file.readAsStringSync();
         for (final entry in forbidden.entries) {
           if (file.path.endsWith(backend) && entry.key == r'package:http') {
+            continue;
+          }
+          if (file.path.endsWith(sitePhoto) &&
+              entry.key == r'instantiateImageCodec') {
             continue;
           }
           if (RegExp(entry.key).hasMatch(source)) {
@@ -106,6 +114,42 @@ void main() {
       expect(offences, isEmpty,
           reason: 'the design is drawn from its own geometry, never from a '
               'picture:\n${offences.join('\n')}');
+    });
+
+    test('the one file that opens a picture opens only one the user took or '
+        'picked, and only the photo screen shows it', () {
+      final source = File('lib/app/site/site_picture.dart').readAsStringSync();
+      expect(
+        RegExp(r'instantiateImageCodec').allMatches(source),
+        hasLength(1),
+      );
+      expect(
+        RegExp(r'pickImage\(').allMatches(source),
+        hasLength(1),
+        reason: 'the camera, or the pictures on the device',
+      );
+      for (final file in filesUnder('lib')) {
+        final path = file.path.replaceAll(r'\', '/');
+        final text = file.readAsStringSync();
+        if (path.startsWith('lib/app/site/')) continue;
+        for (final used in [
+          'site_picture.dart',
+          'SitePicture',
+          'image_picker',
+          'drawImage',
+        ]) {
+          expect(
+            text.contains(used),
+            isFalse,
+            reason: '$path: $used — a design is never shown from a picture',
+          );
+        }
+      }
+      // And nothing of the picture is in what the design is made from: the
+      // domain knows only where the user put a line on it.
+      for (final file in filesUnder('lib/domain')) {
+        expect(file.readAsStringSync(), isNot(contains('dart:ui')));
+      }
     });
 
     test('the one file that talks to the network asks only the backend\'s '
