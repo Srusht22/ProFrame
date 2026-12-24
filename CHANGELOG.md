@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.8.0 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/66aa90148b8ebc9c50a6f9807f41859a67d4c570) (`66aa901`)
+
 **On a photo you can now say which part opens, and what is in it.**
 
 - **Line**: draw a line inside the place you marked. It is straightened and
