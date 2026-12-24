@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'brand/page_mark.dart';
 import 'l10n/kurdish_framework.dart';
 import 'l10n/l10n.dart';
 import 'screens/accounts/account_gate.dart';
@@ -13,6 +14,10 @@ import 'theme/app_theme.dart';
 /// How long the workshop's mark plays: all of it the first time the
 /// application is opened on a device, and quicker after that.
 final launchLengthProvider = Provider<Duration>((_) => LaunchScreen.duration);
+
+/// Whether the page the browser shows while the application loads has already
+/// put the mark together (`web/index.html`), so the launch does not again.
+final launchMarkBuiltProvider = Provider<bool>((_) => PageMark.isThere);
 
 /// The application.
 class ProFrameApp extends ConsumerWidget {
@@ -43,6 +48,8 @@ class ProFrameApp extends ConsumerWidget {
     // accounts, to whoever is signed in (`AccountGate`).
     home: LaunchScreen(
       length: ref.read(launchLengthProvider),
+      markBuilt: ref.read(launchMarkBuiltProvider),
+      takeOver: PageMark.takeOver,
       next: (_) => const AccountGate(),
     ),
   );

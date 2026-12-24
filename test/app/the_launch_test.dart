@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proframe/app/app.dart';
+import 'package:proframe/app/brand/brand_logo.dart';
+import 'package:proframe/app/brand/logo_motion.dart';
 import 'package:proframe/app/screens/customers_screen.dart';
 import 'package:proframe/app/screens/launch_screen.dart';
 import 'package:proframe/app/screens/workspace_screen.dart';
@@ -397,7 +399,7 @@ void main() {
             .reduce((a, b) => a.expandToInclude(b));
         final mark = tester.getRect(
           find.byWidgetPredicate(
-            (w) => w is CustomPaint && w.painter is LaunchEmblemPainter,
+            (w) => w is CustomPaint && w.painter is BrandLogoPainter,
           ),
         );
         for (final part in [name, mark]) {

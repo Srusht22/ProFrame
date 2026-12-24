@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../brand/brand_logo.dart';
 import '../l10n/l10n.dart';
 import '../state/cloud.dart';
 import '../state/welcome.dart';
@@ -368,7 +369,7 @@ class _Head extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const CustomPaint(size: Size(30, 34), painter: _Mark()),
+      const BrandLogo(size: 52),
       const SizedBox(width: 12),
       Expanded(
         child: Text(
@@ -388,38 +389,6 @@ class _Head extends StatelessWidget {
       const LanguageButton(colour: Colors.white),
     ],
   );
-}
-
-/// A frame with a leaf standing open in it: the application's mark, drawn.
-class _Mark extends CustomPainter {
-  const _Mark();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width, h = size.height;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(1.5, 1.5, w - 3, h - 3),
-        const Radius.circular(4),
-      ),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = Colors.white,
-    );
-    canvas.drawPath(
-      Path()
-        ..moveTo(6, 6)
-        ..lineTo(w * 0.62, 10)
-        ..lineTo(w * 0.62, h - 10)
-        ..lineTo(6, h - 6)
-        ..close(),
-      Paint()..color = WelcomeLook.cream,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Mark old) => false;
 }
 
 /// The edge of the stage running out into the page's own ground.

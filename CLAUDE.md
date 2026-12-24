@@ -996,16 +996,33 @@ to it.
 
 ### The launch
 
-The app opens on the workshop's mark, once, and then the customers —
-`lib/app/screens/launch_screen.dart`. One emblem, three things the workshop
-makes and fits in one frame: a hinged door down the left, a four-pane window
-above on the right and a sliding panel below it. The frame draws itself in,
-the three come into it, then each shows how it works — the door turns on its
-hinge (`LaunchMotion.doorLeaf`: the hinge edge never moves, the free edge
-comes round in perspective), the window's sash tilts in at the top about its
-bottom edge and shuts again before its glass takes one pass of light
-(`LaunchMotion.windowSash`), and the sliding panel runs along its track and
-only along it.
+The app opens on its mark, once, and then the customers —
+`lib/app/screens/launch_screen.dart`. **The mark** (`BrandLogoPainter`,
+`lib/app/brand/brand_logo.dart`) is the user's own ask, *a combination of
+drill, drill press, windows and door*: a drill press standing over a frame
+that holds a hinged door, a four-pane window and a sliding panel, and a hand
+drill at work on the frame's side, in gold on the house green. It replaced
+the emblem that was only the frame, and the small open door beside the name.
+
+- **One mark, drawn in two places.** `web/index.html` shows it while the
+  application loads, in SVG, and the application paints it. `LogoShapes`
+  holds the shapes as SVG paths and `test/app/the_logo_test.dart` holds the
+  page to the same strings. `flutter test tool/render_logo_icons_test.dart`
+  redraws every icon from the painter; run it after changing the mark.
+- **It comes together a part at a time** (`LogoTiming`, and `--at` on the
+  page): base, column, head, wheel, the frame, what it holds, then the chuck
+  comes down as the wheel turns and the hand drill comes in. Then each part
+  works (`LaunchMotion`): the door turns on its hinge edge, which never
+  moves, the window tilts about its foot, the panel runs along its track.
+- **The page hands over without a gap.** `flutter_bootstrap.js` starts the
+  application once the mark is whole (`markIsWhole`: 2.65 s the first time,
+  1.65 s after, a tap at once). The page lets go only when the application
+  is really on the screen (`PageMark.takeOver` → `takeMarkAway`):
+  `flutter-first-frame` comes up to a second before there is anything to
+  see. The launch then starts whole (`markBuilt`), at the page's own place
+  and size (`_FromThePage`), and moves up to make room for the name.
+- `config` and `initializeEngine` in `flutter_bootstrap.js` are both given
+  `canvasKitBaseUrl`; with either left out the renderer comes from Google.
 
 **The name is the workshop's own and is never altered**:
 
@@ -1062,7 +1079,7 @@ faded in and out over `reducedDuration`, with nothing moving or blurring,
 and then the customers; its clock is
 `AnimationBehavior.preserve`, because left to the controller that request
 squeezes the whole thing to a flicker. It is drawn in the app's own colours
-and nothing loops, so `pumpAndSettle` runs straight through it — which is
+and nothing in it loops, so `pumpAndSettle` runs straight through it — which is
 why every app test that opens the app still passes unchanged.
 
 ### Light and dark
@@ -3573,7 +3590,8 @@ the name, five designs one after another, then **Sign in**, **Sign up** and
 
 ### Opening quickly, and WebAssembly
 
-- `web/index.html` shows the mark, drawn in SVG, until Flutter's first frame.
+- `web/index.html` shows the mark, drawn in SVG and put together a part at a
+  time, until the application is on the screen (*The launch*).
 - The launch plays its six seconds the first time only
   (`launchLengthProvider`), `LaunchScreen.again` after that, and a tap goes
   straight on.

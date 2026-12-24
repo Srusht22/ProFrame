@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
+import '../brand/brand_logo.dart';
 import '../theme/app_theme.dart';
 
 /// What the workshop is called — exactly as written, in Sorani Kurdish,
@@ -37,15 +39,15 @@ final brandMainWords = brandLines[1].split(' ');
 /// The workshop's mark, played once as the app opens, and then the home
 /// screen.
 ///
-/// One emblem, three things the workshop makes and fits, sharing one frame:
-/// a hinged door down the left, a framed window above on the right, and a
-/// sliding panel below it. They come together, each shows how it works —
-/// the door turns on its hinge, the sliding panel runs along its track, the
-/// window's sash tilts open at the top and shuts, then its glass catches
-/// the light — and then the name comes in under them, composed in three
-/// lines, a word at a time. Then all of it lifts away, a line at a time,
-/// and the home screen comes up out of the empty field. It is all painted
-/// from lines and set in text, like everything else in the app.
+/// The mark (`BrandLogoPainter`) is the workshop's trade in one drawing: a
+/// drill press standing over a frame with a door, a window and a sliding
+/// panel in it, and a hand drill at work on its side. It is put together a
+/// part at a time, each part shows how it works — the door turns on its
+/// hinge, the window tilts and shuts, the panel runs along its track, the
+/// bits spin — and then the name comes in under it, composed in three lines,
+/// a word at a time. Then all of it lifts away, a line at a time, and the
+/// home screen comes up out of the empty field. It is all painted from
+/// shapes and set in text, like everything else in the app.
 ///
 /// **Once.** It is the first screen and replaces itself with the home
 /// screen when it is done, so nothing navigates back to it and a rebuild
@@ -56,7 +58,25 @@ class LaunchScreen extends StatefulWidget {
   /// The screen to go on to.
   final WidgetBuilder next;
 
-  const LaunchScreen({super.key, required this.next, this.length = duration});
+  const LaunchScreen({
+    super.key,
+    required this.next,
+    this.length = duration,
+    this.markBuilt = false,
+    this.takeOver,
+  });
+
+  /// True where the mark has just been put together already — in a browser,
+  /// by the page shown while the application loads. It then opens finished,
+  /// and goes on from there rather than being built a second time.
+  final bool markBuilt;
+
+  /// Where the mark is [markBuilt], what takes it over from that page. The
+  /// launch goes on once it is done, so nothing of it plays unseen.
+  final Future<void> Function()? takeOver;
+
+  /// Where the launch starts from when the mark is [markBuilt].
+  static const builtFrom = 0.33;
 
   /// How long it plays for.
   final Duration length;
@@ -85,14 +105,15 @@ abstract final class LaunchTiming {
   /// The background, calm, coming up.
   static const background = Interval(0, 0.11, curve: Curves.easeOut);
 
-  /// The frame drawing itself, and the three pieces coming into it.
-  static const frame = Interval(0.11, 0.255, curve: Curves.easeInOutCubic);
-  static const door = Interval(0.155, 0.29, curve: Curves.easeOutCubic);
-  static const window = Interval(0.175, 0.31, curve: Curves.easeOutCubic);
-  static const sliding = Interval(0.2, 0.33, curve: Curves.easeOutCubic);
+  /// The mark put together, a part at a time: see `LogoTiming`.
+  static const mark = Interval(0.05, 0.42);
+
+  /// Where the page the browser showed has put it together already: the
+  /// mark going from where it stood there to its own place, over the name.
+  static const takenOver = Interval(0.34, 0.45, curve: Curves.easeInOutCubic);
 
   /// Each piece showing how it works.
-  static const working = Interval(0.33, 0.55);
+  static const working = Interval(0.36, 0.6);
 
   /// The name coming in under the mark: the first word dropping in between
   /// two fine rules that draw out from it, the master's name rising a word
@@ -136,6 +157,9 @@ class _LaunchScreenState extends State<LaunchScreen>
   bool _started = false;
   bool _left = false;
 
+  double get _start =>
+      widget.markBuilt && !_gentle ? LaunchScreen.builtFrom : 0;
+
   bool get _gentle => MediaQuery.of(context).disableAnimations;
 
   @override
@@ -144,7 +168,15 @@ class _LaunchScreenState extends State<LaunchScreen>
     if (_started) return;
     _started = true;
     _clock.duration = _gentle ? LaunchScreen.reducedDuration : widget.length;
-    _clock.forward().whenComplete(_goOn);
+    _clock.value = _start;
+    _play();
+  }
+
+  Future<void> _play() async {
+    if (widget.markBuilt) await widget.takeOver?.call();
+    // Tapped past while it waited, or gone.
+    if (!mounted || _left) return;
+    await _clock.forward().orCancel.then((_) => _goOn(), onError: (_) {});
   }
 
   void _goOn() {
@@ -237,16 +269,18 @@ class _LaunchScreenState extends State<LaunchScreen>
                             shrink: gentle ? 0 : 0.1,
                             child: SizedBox.square(
                               dimension: mark,
-                              child: CustomPaint(
-                                painter: LaunchEmblemPainter(
-                                  frame: gentle ? 1 : at(LaunchTiming.frame),
-                                  door: gentle ? 1 : at(LaunchTiming.door),
-                                  window: gentle ? 1 : at(LaunchTiming.window),
-                                  sliding: gentle
-                                      ? 1
-                                      : at(LaunchTiming.sliding),
-                                  working: working,
-                                  gentle: gentle,
+                              child: _FromThePage(
+                                still: gentle || !widget.markBuilt
+                                    ? 0
+                                    : 1 - at(LaunchTiming.takenOver),
+                                screen: MediaQuery.sizeOf(context),
+                                child: CustomPaint(
+                                  painter: BrandLogoPainter(
+                                    build: gentle || widget.markBuilt
+                                        ? 1
+                                        : at(LaunchTiming.mark),
+                                    working: working,
+                                  ),
                                 ),
                               ),
                             ),
@@ -269,6 +303,73 @@ class _LaunchScreenState extends State<LaunchScreen>
   /// The centre of the background, a shade lighter than the brand's green
   /// so the mark sits in a little light rather than on a flat field.
   static final _lift = Color.lerp(AppTheme.primary, AppTheme.accent, 0.08)!;
+}
+
+/// The mark taken over from the page the browser showed while the application
+/// loaded: at first exactly where it stood there — in the middle of the
+/// screen, at that page's size — and then on its way to its own place, so it
+/// is one mark that moves and never two.
+///
+/// Where its own place is depends on the name set under it, which is only
+/// known once it has been laid out, so this is worked out as it is painted.
+class _FromThePage extends SingleChildRenderObjectWidget {
+  /// How much of the way it still has to go: 1 on the page, 0 in its place.
+  final double still;
+  final Size screen;
+
+  const _FromThePage({
+    required this.still,
+    required this.screen,
+    required super.child,
+  });
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderFromThePage(still, screen);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderFromThePage renderObject,
+  ) => renderObject
+    ..still = still
+    ..screen = screen
+    ..markNeedsPaint();
+}
+
+class _RenderFromThePage extends RenderProxyBox {
+  double still;
+  Size screen;
+
+  _RenderFromThePage(this.still, this.screen);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (still <= 0) return super.paint(context, offset);
+    // The mark on the page: `#opening .mark` in web/index.html.
+    final there = math.min(screen.shortestSide * 0.56, 260.0);
+    const drawn = BrandLogoPainter.bounds;
+    final scale = 1 + (there * drawn.width / 200 / size.width - 1) * still;
+    final from =
+        screen.center(Offset.zero) +
+        (drawn.center - const Offset(100, 100)) * (there / 200) -
+        localToGlobal(size.center(Offset.zero));
+    final middle = size.center(Offset.zero);
+    context.pushTransform(
+      needsCompositing,
+      offset,
+      Matrix4.identity()
+        ..translateByDouble(
+          middle.dx + from.dx * still,
+          middle.dy + from.dy * still,
+          0,
+          1,
+        )
+        ..scaleByDouble(scale, scale, 1, 1)
+        ..translateByDouble(-middle.dx, -middle.dy, 0, 1),
+      super.paint,
+    );
+  }
 }
 
 /// A part of the launch coming and going: [shown] of the way in, and [away]
@@ -638,367 +739,4 @@ class _FlourishPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_FlourishPainter old) => old.shown != shown;
-}
-
-/// Where the moving parts of the emblem are, as the parts of the launch
-/// play. Pure geometry, so the motion can be held to being physically right:
-/// the door turns about its hinge and the sliding panel only runs along its
-/// track.
-abstract final class LaunchMotion {
-  /// How far the door opens at its widest, and where it comes to rest.
-  static const doorWidest = 38 * math.pi / 180;
-  static const doorResting = 16 * math.pi / 180;
-
-  /// How far the door is turned, [t] of the way through the working part.
-  static double doorAngle(double t) {
-    if (t <= 0) return 0;
-    if (t < 0.45) {
-      return doorWidest * Curves.easeInOutCubic.transform(t / 0.45);
-    }
-    final back = Curves.easeInOutCubic.transform(
-      ((t - 0.45) / 0.55).clamp(0, 1),
-    );
-    return doorWidest + (doorResting - doorWidest) * back;
-  }
-
-  /// The door leaf turned by [angle] about its hinge edge at [hingeX],
-  /// between [top] and [bottom], [width] wide — seen in perspective from
-  /// [viewer] away, opening away from the viewer as a door opens into the
-  /// room. The hinge edge never moves; the free edge comes round towards
-  /// the hinge and, going away, looks shorter.
-  static List<Offset> doorLeaf({
-    required double hingeX,
-    required double top,
-    required double bottom,
-    required double width,
-    required double angle,
-    required double viewer,
-  }) {
-    final across = width * math.cos(angle);
-    final away = width * math.sin(angle);
-    final shrink = viewer / (viewer + away);
-    final middle = (top + bottom) / 2;
-    final half = (bottom - top) / 2 * shrink;
-    final free = hingeX + across * shrink;
-    return [
-      Offset(hingeX, top),
-      Offset(free, middle - half),
-      Offset(free, middle + half),
-      Offset(hingeX, bottom),
-    ];
-  }
-
-  /// How far along its track the sliding panel comes to rest, as a share
-  /// of the whole run: past half, so the finished mark still shows two
-  /// panels overlapping — which is what says *sliding* — and no empty slot.
-  static const slideResting = 0.55;
-
-  /// How far the sliding panel has run along its track, as a share of the
-  /// distance it could run, [t] of the way through the working part. One
-  /// way only, easing to a stop: it settles, it does not bounce back.
-  static double slide(double t) =>
-      slideResting *
-      Curves.easeInOutCubic.transform(((t - 0.1) / 0.8).clamp(0.0, 1.0));
-
-  /// How far the window's sash tips in at its widest.
-  static const windowWidest = 24 * math.pi / 180;
-
-  /// How far the window's sash is tipped in, [t] of the way through the
-  /// working part: it tilts open at the top and closes again.
-  static double windowTilt(double t) {
-    if (t < 0.05) return 0;
-    if (t < 0.4) {
-      return windowWidest * Curves.easeInOutCubic.transform((t - 0.05) / 0.35);
-    }
-    final back = Curves.easeInOutCubic.transform(
-      ((t - 0.4) / 0.35).clamp(0, 1),
-    );
-    return windowWidest * (1 - back);
-  }
-
-  /// The window's sash tipped in by [angle] about its bottom edge — the way
-  /// a tilting sash opens — seen in perspective from [viewer] away. The
-  /// bottom edge never moves; the top comes away into the room, so it
-  /// drops and looks narrower. Corners: top left, top right, bottom right,
-  /// bottom left.
-  static List<Offset> windowSash(Rect sash, double angle, double viewer) {
-    final height = sash.height;
-    final away = height * math.sin(angle);
-    final shrink = viewer / (viewer + away);
-    final top = sash.bottom - height * math.cos(angle) * shrink;
-    final half = sash.width / 2 * shrink;
-    final middle = sash.center.dx;
-    return [
-      Offset(middle - half, top),
-      Offset(middle + half, top),
-      sash.bottomRight,
-      sash.bottomLeft,
-    ];
-  }
-
-  /// Where the light is across the window's glass, from before its near
-  /// edge (below 0) to past its far one (above 1). It passes once the sash
-  /// has shut again.
-  static double sweep(double t) =>
-      -0.4 +
-      1.8 * Curves.easeInOut.transform(((t - 0.62) / 0.36).clamp(0.0, 1.0));
-}
-
-/// The emblem: one frame holding a hinged door, a framed window and a
-/// sliding panel, drawn in lines of one weight.
-///
-/// Drawn in a 200 × 200 square and scaled to the size it is given, so it is
-/// the same mark on every screen.
-class LaunchEmblemPainter extends CustomPainter {
-  /// How far each part has come in, 0 to 1.
-  final double frame;
-  final double door;
-  final double window;
-  final double sliding;
-
-  /// How far through showing how they work, 0 to 1.
-  final double working;
-
-  /// The still version: everything in place, nothing moving.
-  final bool gentle;
-
-  const LaunchEmblemPainter({
-    required this.frame,
-    required this.door,
-    required this.window,
-    required this.sliding,
-    required this.working,
-    this.gentle = false,
-  });
-
-  /// The one weight every line of the mark is drawn in.
-  static const stroke = 5.0;
-
-  // The layout, in the 200 × 200 square: one outer frame, a jamb between
-  // the door and the rest, and a transom between the window and the slider.
-  static const outer = Rect.fromLTRB(20, 20, 180, 180);
-  static const jambX = 88.0;
-  static const transomY = 92.0;
-  static const gap = 7.0;
-
-  static const doorBay = Rect.fromLTRB(
-    20 + gap,
-    20 + gap,
-    jambX - gap,
-    180 - gap,
-  );
-  static const windowBay = Rect.fromLTRB(
-    jambX + gap,
-    20 + gap,
-    180 - gap,
-    transomY - gap,
-  );
-  static const slidingBay = Rect.fromLTRB(
-    jambX + gap,
-    transomY + gap,
-    180 - gap,
-    180 - gap,
-  );
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 200, size.height / 200);
-
-    final line = Paint()
-      ..color = AppTheme.accent
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final glass = Paint()..color = AppTheme.accent.withValues(alpha: 0.1);
-
-    _frame(canvas, line);
-    _door(canvas, line, glass);
-    _window(canvas, line, glass);
-    _sliding(canvas, line, glass);
-
-    canvas.restore();
-  }
-
-  /// The frame and its two members, drawn in as by a pen.
-  void _frame(Canvas canvas, Paint line) {
-    if (frame <= 0) return;
-    final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(outer, const Radius.circular(6)))
-      ..moveTo(jambX, outer.top)
-      ..lineTo(jambX, outer.bottom)
-      ..moveTo(jambX, transomY)
-      ..lineTo(outer.right, transomY);
-    for (final metric in path.computeMetrics()) {
-      canvas.drawPath(metric.extractPath(0, metric.length * frame), line);
-    }
-  }
-
-  /// The door: the opening behind it, and the leaf turning on its hinge.
-  void _door(Canvas canvas, Paint line, Paint glass) {
-    if (door <= 0) return;
-    final shift = Offset(-18 * (1 - door), 0);
-    final fade = door;
-    final bay = doorBay.shift(shift);
-
-    // The way through, dark, seen as the leaf comes away from it.
-    final angle = gentle
-        ? LaunchMotion.doorResting
-        : LaunchMotion.doorAngle(working);
-    canvas.drawRect(
-      bay,
-      Paint()..color = AppTheme.ink.withValues(alpha: 0.55 * fade),
-    );
-
-    final leaf = LaunchMotion.doorLeaf(
-      hingeX: bay.left,
-      top: bay.top,
-      bottom: bay.bottom,
-      width: bay.width,
-      angle: angle,
-      viewer: 260,
-    );
-    final shape = Path()..addPolygon(leaf, true);
-    // The leaf's face darkens a little as it turns from the light.
-    final lit = 0.1 + 0.08 * math.cos(angle);
-    canvas.drawPath(
-      shape,
-      Paint()..color = AppTheme.accent.withValues(alpha: lit * fade),
-    );
-    canvas.drawPath(shape, _faded(line, fade));
-
-    // The handle, on the free edge, half way up, going where the edge goes.
-    final free = leaf[1].dx;
-    final middle = (leaf[1].dy + leaf[2].dy) / 2;
-    final reach = (leaf[2].dy - leaf[1].dy) * 0.07;
-    canvas.drawLine(
-      Offset(free - 7 * math.cos(angle), middle - reach),
-      Offset(free - 7 * math.cos(angle), middle + reach),
-      _faded(line, fade),
-    );
-  }
-
-  /// The window: a sash of four panes that tilts open at the top and
-  /// shuts again, and then catches the light.
-  void _window(Canvas canvas, Paint line, Paint glass) {
-    if (window <= 0) return;
-    final bay = windowBay.shift(Offset(0, -18 * (1 - window)));
-    final fade = window;
-    final angle = gentle ? 0.0 : LaunchMotion.windowTilt(working);
-
-    // The opening behind, seen as the sash tips away from it.
-    canvas.drawRect(
-      bay,
-      Paint()..color = AppTheme.ink.withValues(alpha: 0.55 * fade),
-    );
-
-    final corners = LaunchMotion.windowSash(bay, angle, 260);
-    // A point on the sash, [u] across and [v] down it, wherever it has
-    // tipped to — so the bars go with the glass.
-    Offset on(double u, double v) {
-      final top = Offset.lerp(corners[0], corners[1], u)!;
-      final bottom = Offset.lerp(corners[3], corners[2], u)!;
-      return Offset.lerp(top, bottom, v)!;
-    }
-
-    final sash = Path()..addPolygon(corners, true);
-    canvas.drawPath(
-      sash,
-      Paint()
-        ..color = AppTheme.accent.withValues(
-          alpha: (0.1 + 0.06 * math.cos(angle * 3)) * fade,
-        ),
-    );
-
-    // The light, a soft band crossing the glass once, kept to the glass.
-    final sweep = gentle ? -1.0 : LaunchMotion.sweep(working);
-    if (sweep > -0.4 && sweep < 1.4) {
-      canvas.save();
-      canvas.clipPath(sash);
-      final x = bay.left + bay.width * sweep;
-      canvas.drawRect(
-        bay,
-        Paint()
-          ..shader = LinearGradient(
-            colors: [
-              AppTheme.selection.withValues(alpha: 0),
-              AppTheme.accent.withValues(alpha: 0.5 * fade),
-              AppTheme.selection.withValues(alpha: 0),
-            ],
-          ).createShader(Rect.fromLTRB(x - 24, bay.top, x + 24, bay.bottom)),
-      );
-      canvas.restore();
-    }
-
-    // The glazing bars: a cross, lighter than the frame, dividing the sash
-    // into four panes.
-    final bars = _faded(line, fade)..strokeWidth = stroke * 0.6;
-    canvas.drawLine(on(0.5, 0), on(0.5, 1), bars);
-    canvas.drawLine(on(0, 0.5), on(1, 0.5), bars);
-    canvas.drawPath(sash, _faded(line, fade));
-  }
-
-  /// The sliding panel: a fixed pane behind, and the panel in front running
-  /// along the track beneath them.
-  void _sliding(Canvas canvas, Paint line, Paint glass) {
-    if (sliding <= 0) return;
-    final bay = slidingBay.shift(Offset(18 * (1 - sliding), 0));
-    final fade = sliding;
-    final panelWidth = bay.width * 0.58;
-
-    // The track it runs on.
-    canvas.drawLine(
-      Offset(bay.left, bay.bottom + gap / 2),
-      Offset(bay.right, bay.bottom + gap / 2),
-      _faded(line..strokeWidth = stroke * 0.6, fade),
-    );
-    line.strokeWidth = stroke;
-
-    // The fixed pane, on the left.
-    final fixed = Rect.fromLTWH(bay.left, bay.top, panelWidth, bay.height - 4);
-    canvas.drawRect(fixed, _faded(glass, fade));
-    canvas.drawRect(fixed, _faded(line, fade * 0.7));
-
-    // The panel that slides: across the right of the bay at rest, running
-    // left along the track over the fixed pane. It only moves along.
-    final runs = bay.width - panelWidth;
-    final along =
-        (gentle ? LaunchMotion.slideResting : LaunchMotion.slide(working)) *
-        runs;
-    final panel = Rect.fromLTWH(
-      bay.right - panelWidth - along,
-      bay.top,
-      panelWidth,
-      bay.height - 4,
-    );
-    canvas.drawRect(
-      panel,
-      Paint()..color = AppTheme.accent.withValues(alpha: 0.16 * fade),
-    );
-    canvas.drawRect(panel, _faded(line, fade));
-    // Its pull, on the stile it closes with.
-    final pullX = panel.right - 7;
-    canvas.drawLine(
-      Offset(pullX, panel.center.dy - panel.height * 0.14),
-      Offset(pullX, panel.center.dy + panel.height * 0.14),
-      _faded(line, fade),
-    );
-  }
-
-  static Paint _faded(Paint paint, double by) => Paint()
-    ..color = paint.color.withValues(alpha: paint.color.a * by)
-    ..style = paint.style
-    ..strokeWidth = paint.strokeWidth
-    ..strokeCap = paint.strokeCap
-    ..strokeJoin = paint.strokeJoin;
-
-  @override
-  bool shouldRepaint(LaunchEmblemPainter old) =>
-      old.frame != frame ||
-      old.door != door ||
-      old.window != window ||
-      old.sliding != sliding ||
-      old.working != working ||
-      old.gentle != gentle;
 }

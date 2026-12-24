@@ -14,6 +14,22 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.3.0 — 24 December 2026
+
+**A new logo, and it builds itself while the page loads.**
+
+- The logo is now a drill press standing over a frame with a door, a window
+  and a sliding panel in it, and a hand drill working on its side, in gold on
+  the deep green.
+- While the page loads it is put together part by part: the base, the
+  column, the head and its wheel, the frame, the door, the window, the
+  sliding panel, and then the two drills come in and touch the frame. A light
+  runs round it on a fine ring until the app is ready.
+- The same logo then moves up on its own, its door opens, its window tilts
+  and its panel slides, and the workshop's name comes in under it.
+- It is also on the welcome page, in the browser tab and in the app's icon.
+- Opened again later, the same plays quicker. A press goes straight on.
+
 ## v1.2.0 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/e27bdd1fc9669b1ec367f250b30e144ef34e8d7e) (`e27bdd1`)
