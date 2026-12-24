@@ -16,6 +16,8 @@ read by every version below, in either direction.
 
 ## v1.6.0 — 24 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/f9b9a835ba5a79d830091aec48a7b608c187701e) (`f9b9a83`)
+
 **A camera for the place, and better colours on the drawing.**
 
 - A camera icon in every design. Take a photo of the place where the door or
