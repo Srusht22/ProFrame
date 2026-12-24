@@ -972,7 +972,9 @@ its customer's under it (`_DesignTitle`), its price and Save. Under it, in
 the same green, the tools that work on the design (`_ToolsLine`): Sizes and
 Edit at the start, Undo at the end, and under **More** Redo and Show my
 drawing — and on a phone Read again and Parts, so the views below have the
-whole width and no view's name is cut. Then the views and **More**.
+whole width and no view's name is cut. Then the views and **More**. A
+laptop has the room for the tools on the top bar itself, and keeps the
+height for the drawing.
 
 ### An icon new in a version
 

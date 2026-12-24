@@ -226,7 +226,10 @@ void main() {
         // Over the measurements, and those over the views.
         final ruler = tester.getRect(find.byTooltip(l.wsSizes));
         final views = tester.getRect(find.byType(ViewTabs));
-        expect(ruler.top, greaterThanOrEqualTo(box.bottom));
+        // A laptop has the room for both on the one bar.
+        if (size.width < 900) {
+          expect(ruler.top, greaterThanOrEqualTo(box.bottom));
+        }
         expect(views.top, greaterThanOrEqualTo(ruler.bottom));
         // Everything else is still there.
         for (final tool in [l.wsUndo, l.wsRedo, l.wsReadAgain]) {

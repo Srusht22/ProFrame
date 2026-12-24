@@ -237,12 +237,127 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
     // change — never pricing, saving or completing it.
     final proposing = ref.watch(proposalProvider) != null;
 
+    final wide = layout == WorkspaceLayout.desktop;
+    // What works on the design: what it is made to measure and of, and then
+    // taking a step back and the rest.
+    final working = <Widget>[
+      if (state.design.frame != null)
+        BarArrival(
+          order: 1,
+          child: Badge(
+            // A dot while sizes are still to give.
+            isLabelVisible: !Measurements.complete(state.design),
+            smallSize: 8,
+            backgroundColor: AppTheme.accent,
+            // Inward, over the ruler, in either direction: `Badge` does
+            // not turn its offset round for a right-to-left screen, and
+            // the dot read as the next icon's.
+            offset: Offset(
+              Directionality.of(context) == TextDirection.rtl ? 9 : -9,
+              9,
+            ),
+            child: BarIcon(
+              tooltip: context.l10n.wsSizes,
+              icon: Icons.straighten,
+              onPressed: () => MeasureForm.show(context),
+            ),
+          ),
+        ),
+      // Glass or panel, for any part, and the panel of what is picked:
+      // one **Edit** button, whose sheet says each in words — two icons
+      // side by side were more than a person could tell apart. In every
+      // kind of design, and never under More: it is how a window or a
+      // sliding set is given its glass and its panels. Beside a panel
+      // that is always shown there is nothing to choose between, and it
+      // is the Material tool itself.
+      if (layout == WorkspaceLayout.desktop && state.design.frame != null)
+        BarArrival(
+          order: 1,
+          child: BarIcon(
+            tooltip: context.l10n.wsMaterial,
+            icon: Icons.format_paint_outlined,
+            onPressed: () => _showMaterial(context, state),
+          ),
+        )
+      else if (layout != WorkspaceLayout.desktop)
+        BarArrival(
+          order: 1,
+          child: BarIcon(
+            key: EditMenu.buttonKey,
+            tooltip: context.l10n.wsEdit,
+            icon: Icons.edit_outlined,
+            onPressed: () => EditMenu.show(
+              context,
+              picked: state.selected == null
+                  ? null
+                  : _pickedName(context, state),
+              onMaterial: state.design.frame == null
+                  ? null
+                  : () => _showMaterial(context, state),
+              onDetails: () => _openDrawer(parts: false),
+            ),
+          ),
+        ),
+    ];
+    final stepping = <Widget>[
+      BarArrival(
+        order: 1,
+        child: BarIcon(
+          tooltip: context.l10n.wsUndo,
+          icon: Icons.undo,
+          onPressed: controller.canUndo ? controller.undo : null,
+        ),
+      ),
+      if (everything)
+        BarArrival(
+          order: 2,
+          child: BarIcon(
+            tooltip: context.l10n.wsRedo,
+            icon: Icons.redo,
+            onPressed: controller.canRedo ? controller.redo : null,
+          ),
+        ),
+      if (everything)
+        BarArrival(
+          order: 4,
+          child: BarIcon(
+            tooltip: state.showSketch
+                ? context.l10n.wsHideDrawing
+                : context.l10n.wsShowDrawing,
+            icon: state.showSketch ? Icons.gesture : Icons.gesture_outlined,
+            dim: !state.showSketch,
+            onPressed: controller.toggleSketch,
+          ),
+        ),
+      // On a phone these two are here, so the views under this line
+      // have its whole width; wider, they are beside the views.
+      if (everything && phone && state.design.frame != null)
+        BarArrival(
+          order: 4,
+          child: BarIcon(
+            tooltip: context.l10n.wsReadAgain,
+            icon: Icons.auto_fix_high_outlined,
+            onPressed: controller.readDrawing,
+          ),
+        ),
+      if (everything && phone)
+        BarArrival(
+          order: 4,
+          child: BarIcon(
+            tooltip: context.l10n.wsParts,
+            icon: Icons.list_alt_outlined,
+            onPressed: () => _openDrawer(parts: true),
+          ),
+        ),
+    ];
+
     return Scaffold(
       key: _scaffold,
       // Two lines, one above the other. **The top one is the way about**:
       // the customer's other designs, back, whose design this is, its price
       // and Save. Under it are the tools that work on the design, its
-      // measurements first. In one line the name had no room left at all.
+      // measurements first: in one line on a phone the name had no room left
+      // at all. A laptop has the room, and keeps its height for the drawing.
       // How they arrive and move is `BarMotion`'s, in one place.
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -276,6 +391,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
           ],
         ),
         actions: [
+          if (wide) ...[...working, ...stepping],
           // The price, beside Save: there in every design, and enabled only
           // while the design can be priced.
           if (!proposing)
@@ -304,120 +420,7 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
             ),
           SizedBox(width: phone ? 4 : 10),
         ],
-        bottom: _ToolsLine(
-          start: [
-            if (state.design.frame != null)
-              BarArrival(
-                order: 1,
-                child: Badge(
-                  // A dot while sizes are still to give.
-                  isLabelVisible: !Measurements.complete(state.design),
-                  smallSize: 8,
-                  backgroundColor: AppTheme.accent,
-                  // Inward, over the ruler, in either direction: `Badge` does
-                  // not turn its offset round for a right-to-left screen, and
-                  // the dot read as the next icon's.
-                  offset: Offset(
-                    Directionality.of(context) == TextDirection.rtl ? 9 : -9,
-                    9,
-                  ),
-                  child: BarIcon(
-                    tooltip: context.l10n.wsSizes,
-                    icon: Icons.straighten,
-                    onPressed: () => MeasureForm.show(context),
-                  ),
-                ),
-              ),
-            // Glass or panel, for any part, and the panel of what is picked:
-            // one **Edit** button, whose sheet says each in words — two icons
-            // side by side were more than a person could tell apart. In every
-            // kind of design, and never under More: it is how a window or a
-            // sliding set is given its glass and its panels. Beside a panel
-            // that is always shown there is nothing to choose between, and it
-            // is the Material tool itself.
-            if (layout == WorkspaceLayout.desktop && state.design.frame != null)
-              BarArrival(
-                order: 1,
-                child: BarIcon(
-                  tooltip: context.l10n.wsMaterial,
-                  icon: Icons.format_paint_outlined,
-                  onPressed: () => _showMaterial(context, state),
-                ),
-              )
-            else if (layout != WorkspaceLayout.desktop)
-              BarArrival(
-                order: 1,
-                child: BarIcon(
-                  key: EditMenu.buttonKey,
-                  tooltip: context.l10n.wsEdit,
-                  icon: Icons.edit_outlined,
-                  onPressed: () => EditMenu.show(
-                    context,
-                    picked: state.selected == null
-                        ? null
-                        : _pickedName(context, state),
-                    onMaterial: state.design.frame == null
-                        ? null
-                        : () => _showMaterial(context, state),
-                    onDetails: () => _openDrawer(parts: false),
-                  ),
-                ),
-              ),
-          ],
-          end: [
-            BarArrival(
-              order: 1,
-              child: BarIcon(
-                tooltip: context.l10n.wsUndo,
-                icon: Icons.undo,
-                onPressed: controller.canUndo ? controller.undo : null,
-              ),
-            ),
-            if (everything)
-              BarArrival(
-                order: 2,
-                child: BarIcon(
-                  tooltip: context.l10n.wsRedo,
-                  icon: Icons.redo,
-                  onPressed: controller.canRedo ? controller.redo : null,
-                ),
-              ),
-            if (everything)
-              BarArrival(
-                order: 4,
-                child: BarIcon(
-                  tooltip: state.showSketch
-                      ? context.l10n.wsHideDrawing
-                      : context.l10n.wsShowDrawing,
-                  icon: state.showSketch
-                      ? Icons.gesture
-                      : Icons.gesture_outlined,
-                  dim: !state.showSketch,
-                  onPressed: controller.toggleSketch,
-                ),
-              ),
-            // On a phone these two are here, so the views under this line
-            // have its whole width; wider, they are beside the views.
-            if (everything && phone && state.design.frame != null)
-              BarArrival(
-                order: 4,
-                child: BarIcon(
-                  tooltip: context.l10n.wsReadAgain,
-                  icon: Icons.auto_fix_high_outlined,
-                  onPressed: controller.readDrawing,
-                ),
-              ),
-            if (everything && phone)
-              BarArrival(
-                order: 4,
-                child: BarIcon(
-                  tooltip: context.l10n.wsParts,
-                  icon: Icons.list_alt_outlined,
-                  onPressed: () => _openDrawer(parts: true),
-                ),
-              ),
-          ],
-        ),
+        bottom: wide ? null : _ToolsLine(start: working, end: stepping),
       ),
       // The workspace, and over it the one question that is raised as an
       // alert: what a new leaf is. It is a layer of this screen rather than

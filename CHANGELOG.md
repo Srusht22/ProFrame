@@ -23,8 +23,9 @@ designs.**
   the top corner, above the measurements and above Draw, CAD and 3D.
 - The top bar holds the most important things: that icon, back, the design's
   name with the customer's name under it, the price and Save.
-- Under it is the line of tools: the measurements, Edit and Undo, with the
-  rest under More.
+- On a phone or a tablet, the line of tools is under it: the measurements, Edit
+  and Undo, with the rest under More. A laptop has room for all of it on one
+  bar.
 - Draw, CAD and 3D have the room they need: their names are no longer cut off.
 - Repaired: a phone kept the icons of the version before, so an icon that was
   new was not shown at all. That is why the three lines could not be seen.
