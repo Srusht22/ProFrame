@@ -317,10 +317,11 @@ class CadPainter extends CustomPainter {
         continue;
       }
       if (design.openings.any((o) {
-        final mark = o.markAt;
+        final on = design.sectionById(o.sectionId);
+        final mark = on == null ? null : _badgeAt(o, on);
         return mark != null &&
             Rect.fromCircle(
-              center: view.toScreen(mark),
+              center: mark,
               radius: 13,
             ).overlaps(written);
       })) {
@@ -632,10 +633,10 @@ class CadPainter extends CustomPainter {
               );
       }
       // Left off a leaf too small on the screen to hold it beside its mark.
-      final mark = opening.markAt;
+      final mark = _badgeAt(opening, section);
       if (mark == null ||
           !Rect.fromCircle(
-            center: view.toScreen(mark),
+            center: mark,
             radius: _badgeOf(section),
           ).overlaps(word)) {
         tag.paint(canvas, word.topLeft);
@@ -678,6 +679,35 @@ class CadPainter extends CustomPainter {
     math.min(section.widthMm, section.heightMm),
   ) * 0.13).clamp(7.0, 12.0);
 
+  /// Where the badge on [opening]'s mark stands: where the user made it,
+  /// stepped off a line drawn inside the opening only as far as it takes not
+  /// to cover that line, and to the side of it the mark is on.
+  Offset? _badgeAt(OpeningElement opening, SectionElement section) {
+    final at = opening.markAt;
+    if (at == null) return null;
+    final radius = _badgeOf(section);
+    var on = view.toScreen(at);
+    final region = view.pathOf(OpeningLeaf.outerOf(section));
+    for (final bar in design.dividers) {
+      if (design.openingHolding(bar.parentId)?.id != opening.id) continue;
+      final a = view.toScreen(bar.segment.a), b = view.toScreen(bar.segment.b);
+      final along = b - a;
+      final long = along.distance;
+      if (long == 0) continue;
+      final unit = along / long;
+      final from = on - a;
+      final run = from.dx * unit.dx + from.dy * unit.dy;
+      if (run < -radius || run > long + radius) continue;
+      final across = Offset(-unit.dy, unit.dx);
+      final off = from.dx * across.dx + from.dy * across.dy;
+      final clear = radius + view.lengthToScreen(bar.widthMm) / 2 + 3;
+      if (off.abs() >= clear) continue;
+      final moved = on + across * ((off < 0 ? -clear : clear) - off);
+      if (region.contains(moved)) on = moved;
+    }
+    return on;
+  }
+
   void _openingMark(
     Canvas canvas,
     OpeningElement opening,
@@ -693,7 +723,7 @@ class CadPainter extends CustomPainter {
     final chosen = opening.id == selectedId;
 
     // The glyph in a badge of the openings' own ink, where it was drawn.
-    final on = view.toScreen(at);
+    final on = _badgeAt(opening, section)!;
     final radius = _badgeOf(section);
     final text = Cad.label(
       glyph,

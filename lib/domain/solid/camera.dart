@@ -506,9 +506,8 @@ class Camera {
       ));
     }
 
-    // The far side of a solid is hidden behind its near side, so it is
-    // painted first and settles nothing: only what is seen is sorted, and
-    // only what is seen has to be told what it is in front of.
+    // The far side of a solid is hidden behind its near side, so it settles
+    // nothing: only what is seen has to be told what it is in front of.
     final far = <ProjectedFacet>[];
     final seen = <_Seen>[];
     for (final face in projected) {
@@ -522,7 +521,17 @@ class Camera {
         projection == Projection.perspective ? Vec3(0, 0, eyeDistance) : null;
     seen.sort((a, b) => b.facet.depth.compareTo(a.facet.depth));
     _ironmongeryWhereItIs(seen, eye);
-    return [...far, ..._glassBehindWhatIsInFront(seen, eye)];
+    final near = _glassBehindWhatIsInFront(seen, eye);
+    far.sort((a, b) => b.depth.compareTo(a.depth));
+    final all = <ProjectedFacet>[];
+    var next = 0;
+    for (final face in near) {
+      while (next < far.length && far[next].depth >= face.depth) {
+        all.add(far[next++]);
+      }
+      all.add(face);
+    }
+    return all..addAll(far.skip(next));
   }
 
   /// The painted order, each sheet of glass told what it lies behind.

@@ -3499,6 +3499,8 @@ and designs are what they were.
   set-in line — **not hatched** — and a dot of its colour beside its name.
   It is still never flooded with its colour.
 - What opens is violet: its triangle and its round badge.
+- A badge on a mark steps clear of a line drawn inside its opening
+  (`CadPainter._badgeAt`), as far as it takes and no further.
 - Names and sizes are written only where they fit inside their pane, shrunk
   a little first, and clear of the badge.
 

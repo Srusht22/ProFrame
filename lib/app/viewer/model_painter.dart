@@ -71,6 +71,10 @@ class ModelPainter extends CustomPainter {
   /// together casts none until it is.
   final double shade;
 
+  /// Whether [dimensions] are written in a mode other than technical, as
+  /// the welcome page does and the 3D view does not.
+  final bool sized;
+
   const ModelPainter({
     required this.faces,
     required this.size,
@@ -84,6 +88,7 @@ class ModelPainter extends CustomPainter {
     this.palette = Palette.light,
     this.moving = false,
     this.shade = 1,
+    this.sized = false,
   });
 
   /// Pixels per view unit.
@@ -141,6 +146,23 @@ class ModelPainter extends CustomPainter {
     final picked = lit.isEmpty
         ? const <int, List<bool>>{}
         : _outsideOf(faces, lit);
+    // The far side of a solid is hidden behind its near side, so it is laid
+    // down first and flat, in the part's own colour: a backing, so where two
+    // thin faces meet the hair between them shows the part and not the
+    // floor. A handle's hundreds need none — it stands on a leaf.
+    if (mode.drawsFaces) {
+      for (final face in faces) {
+        if (!face.isFarSide || face.source.role == FacetRole.hardware) {
+          continue;
+        }
+        canvas.drawPath(
+          _pathOf(face),
+          creases == null
+              ? light.paint(shadeOf(face).colour)
+              : (Paint()..color = _tone(face)),
+        );
+      }
+    }
     for (var i = 0; i < faces.length; i++) {
       final face = faces[i];
       if (face.shadow != null && !face.isFarSide) {
@@ -149,21 +171,7 @@ class ModelPainter extends CustomPainter {
           _shadow(canvas, cast, faces.sublist(0, i), known);
         }
       }
-      // The far side of a solid is hidden behind its near side, so it is
-      // laid down first and flat, in the part's own colour: a backing, so
-      // where two thin faces meet the hair between them shows the part and
-      // not the floor. A handle's hundreds need none — it stands on a leaf.
-      if (mode.drawsFaces && face.isFarSide) {
-        if (face.source.role != FacetRole.hardware) {
-          canvas.drawPath(
-            _pathOf(face),
-            creases == null
-                ? light.paint(shadeOf(face).colour)
-                : (Paint()..color = _tone(face)),
-          );
-        }
-        continue;
-      }
+      if (mode.drawsFaces && face.isFarSide) continue;
       // What is shaded across — a panel, a lever, a plate — is gathered and
       // laid down together, and everything gathered goes down before
       // anything painted after it.
@@ -208,8 +216,10 @@ class ModelPainter extends CustomPainter {
       if (picked[i] case final outside?) _picked(canvas, path, face, outside);
     }
     solids.lay();
-    for (final dimension in dimensions) {
-      _dimension(canvas, dimension);
+    if (mode.isTechnical || sized) {
+      for (final dimension in dimensions) {
+        _dimension(canvas, dimension);
+      }
     }
   }
 
@@ -1425,6 +1435,7 @@ class ModelPainter extends CustomPainter {
       old.viewSpan != viewSpan ||
       old.moving != moving ||
       old.shade != shade ||
+      old.sized != sized ||
       !_samePicture(old.faces, faces);
 
   static bool _samePicture(List<ProjectedFacet> a, List<ProjectedFacet> b) {

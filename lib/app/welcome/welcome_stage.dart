@@ -66,13 +66,16 @@ class _StagePainter extends CustomPainter {
     final shut = assembly.shut;
     if (_for != size) {
       _for = size;
+      final outline = assembly.design.frame!.outline;
       _framed = Camera.presentation.framing(
         shut,
         width: size.width,
         height: size.height,
         top: top,
         bottom: bottom,
-        fill: 0.7,
+        // Room at the side for the height's figure, where the width is what
+        // is tight.
+        fill: outline.height > outline.width * 1.4 ? 0.88 : 0.7,
       );
       _floor = Floor.under(shut);
     }
@@ -102,6 +105,7 @@ class _StagePainter extends CustomPainter {
       dimensions: t < 0.9
           ? const []
           : overallSizesOn(assembly.design, camera, shut),
+      sized: true,
       palette: Palette.dark,
       moving: t < 1,
     );

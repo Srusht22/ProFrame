@@ -139,7 +139,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
     if (accounts && !signUp) return;
     navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => signUp ? const SignUpScreen() : const SignInScreen(),
+        // In the welcome's own dark, so the way in is one place.
+        builder: (_) => Theme(
+          data: AppTheme.dark(),
+          child: signUp ? const SignUpScreen() : const SignInScreen(),
+        ),
       ),
     );
   }
@@ -186,7 +190,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen>
                 start: 20,
                 end: 8,
                 top: 0,
-                child: SafeArea(bottom: false, child: _Head()),
+                child: SafeArea(
+                  bottom: false,
+                  minimum: EdgeInsets.only(top: 14),
+                  child: _Head(),
+                ),
               ),
             ],
           ),
