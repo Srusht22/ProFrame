@@ -9806,35 +9806,11 @@ abstract class AppLocalizations {
   /// **'Included'**
   String get glassIncluded;
 
-  /// Factory prices: heading of how prices are counted
-  ///
-  /// In en, this message translates to:
-  /// **'How this factory counts'**
-  String get fpCountTitle;
-
-  /// Factory prices: under that heading
-  ///
-  /// In en, this message translates to:
-  /// **'Choose the way that is closest to yours. Then change any part below it.'**
-  String get fpCountAbout;
-
   /// Factory prices: the parts match no ready way
   ///
   /// In en, this message translates to:
   /// **'Your own way'**
   String get fpCountOwn;
-
-  /// Factory prices: heading over how each part is counted
-  ///
-  /// In en, this message translates to:
-  /// **'Counted by'**
-  String get fpCountedBy;
-
-  /// Factory prices: warning before keeping
-  ///
-  /// In en, this message translates to:
-  /// **'Prices still empty for this way of counting: {count}. A design that needs one of them has no price until you write it.'**
-  String fpCountEmpty(int count);
 
   /// Factory prices: note
   ///
@@ -9865,12 +9841,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The factory\'s price already includes the glass.'**
   String get poGlassInPrice;
-
-  /// Factory prices: opens how each part is counted
-  ///
-  /// In en, this message translates to:
-  /// **'Change each part'**
-  String get fpCountEach;
 
   /// Price summary: the parts inside the price of the whole door or window
   ///
@@ -9985,6 +9955,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'See the whole photo'**
   String get phWhole;
+
+  /// [domain] Hardware priced apart: hinges
+  ///
+  /// In en, this message translates to:
+  /// **'Hinges'**
+  String get hgHinges;
+
+  /// [domain] Hardware priced apart: handles
+  ///
+  /// In en, this message translates to:
+  /// **'Handles'**
+  String get hgHandles;
+
+  /// [domain] Hardware priced apart: locks
+  ///
+  /// In en, this message translates to:
+  /// **'Locks'**
+  String get hgLocks;
+
+  /// [domain] Hardware priced apart: letter plates, closers, screens, sensors
+  ///
+  /// In en, this message translates to:
+  /// **'Other hardware'**
+  String get hgOther;
+
+  /// [domain] One price for handles, hinges and locks together
+  ///
+  /// In en, this message translates to:
+  /// **'One price for all hardware'**
+  String get cpAllHardware;
+
+  /// [domain] Way of counting: hinges, handles and locks each have their own price
+  ///
+  /// In en, this message translates to:
+  /// **'Each kind by itself'**
+  String get cbEachKind;
+
+  /// [domain] Explains counting each kind of hardware by itself
+  ///
+  /// In en, this message translates to:
+  /// **'Hinges, handles and locks each have their own way and their own price.'**
+  String get cbAboutEachKind;
+
+  /// [domain] Explains one price an opening for one kind of hardware
+  ///
+  /// In en, this message translates to:
+  /// **'One price for each part that opens, however many of them are on it.'**
+  String get cbAboutGroupSet;
+
+  /// [domain] Explains counting the frame and lines by the metre
+  ///
+  /// In en, this message translates to:
+  /// **'The metres of the frame and of every line inside the design.'**
+  String get cbAboutBorderMetre;
+
+  /// [domain] Explains counting the opening profile by the metre
+  ///
+  /// In en, this message translates to:
+  /// **'The metres around each part that opens.'**
+  String get cbAboutOpeningMetre;
+
+  /// [domain] Explains counting panel or glass by the square metre
+  ///
+  /// In en, this message translates to:
+  /// **'The square metres of each one, as it is cut.'**
+  String get cbAboutCutArea;
+
+  /// [domain] Explains counting hardware by the piece
+  ///
+  /// In en, this message translates to:
+  /// **'Each piece has its own price.'**
+  String get cbAboutEachPiece;
+
+  /// [domain] Explains a part included in another price
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is added for it. Its price is already inside another price.'**
+  String get cbAboutIncluded;
+
+  /// [domain] Explains having no price for the whole product
+  ///
+  /// In en, this message translates to:
+  /// **'Each part is priced by itself.'**
+  String get cbAboutNotUsed;
+
+  /// [domain] Price line: one kind of hardware by the opening
+  ///
+  /// In en, this message translates to:
+  /// **'{group}, a set for each opening'**
+  String lineGroupSet(String group);
+
+  /// [domain] Price line: one kind of hardware once for the design
+  ///
+  /// In en, this message translates to:
+  /// **'{group}, one price'**
+  String lineGroupAll(String group);
+
+  /// Page and menu: how each part of the price is counted
+  ///
+  /// In en, this message translates to:
+  /// **'How prices are calculated'**
+  String get pcTitle;
+
+  /// Under the title of the page
+  ///
+  /// In en, this message translates to:
+  /// **'Press a part. Choose how you count it, and write its price.'**
+  String get pcIntro;
+
+  /// Heading: ready ways to count, chosen first
+  ///
+  /// In en, this message translates to:
+  /// **'Ready ways'**
+  String get pcReady;
+
+  /// Dialog title before a ready way is applied
+  ///
+  /// In en, this message translates to:
+  /// **'Count everything this way?'**
+  String get pcReadyAsk;
+
+  /// Dialog body before a ready way is applied
+  ///
+  /// In en, this message translates to:
+  /// **'Every part is changed to this way. Each way keeps its own prices, so you can change back.'**
+  String get pcReadyBody;
+
+  /// Button: applies the ready way
+  ///
+  /// In en, this message translates to:
+  /// **'Use this way'**
+  String get pcReadyDo;
+
+  /// Heading over the ways of counting
+  ///
+  /// In en, this message translates to:
+  /// **'How do you count it?'**
+  String get pcHow;
+
+  /// Heading over the price fields
+  ///
+  /// In en, this message translates to:
+  /// **'Price'**
+  String get pcPrice;
+
+  /// A worked example under the prices, such as 6 m × 7.00 USD = 42.00 USD
+  ///
+  /// In en, this message translates to:
+  /// **'Example: {sum}'**
+  String pcExample(String sum);
+
+  /// A part that is charged for but has no price written
+  ///
+  /// In en, this message translates to:
+  /// **'No price yet'**
+  String get pcNoPrice;
+
+  /// After a part's way and prices were kept
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. A price worked out before now has to be calculated again.'**
+  String get pcSaved;
+
+  /// Choice: this hardware is in the price for all hardware
+  ///
+  /// In en, this message translates to:
+  /// **'In the one price for all hardware'**
+  String get pcTogether;
+
+  /// Explains the choice above
+  ///
+  /// In en, this message translates to:
+  /// **'It has no price of its own.'**
+  String get pcTogetherAbout;
+
+  /// Button in Factory prices, opens the page
+  ///
+  /// In en, this message translates to:
+  /// **'Change how each part is counted'**
+  String get pcChange;
+
+  /// The burger button on every page's top bar
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get mnTitle;
+
+  /// Heading in the menu over the factory's pages
+  ///
+  /// In en, this message translates to:
+  /// **'Factory'**
+  String get mnFactory;
+
+  /// Under a part of the price where some of it is inside another price
+  ///
+  /// In en, this message translates to:
+  /// **'Not charged here, because it is inside another price: {parts}.'**
+  String psPartlyIncluded(String parts);
 }
 
 class _AppLocalizationsDelegate

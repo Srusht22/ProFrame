@@ -1726,17 +1726,12 @@ Messages of the first-open welcome page. None is verified.
 | `missCounted` | {what} ({way}) | What the price list has no price for, and how it is counted. | {what} ({way}) | Medium | Plain wording — awaiting review |  |
 | `engineNoCharge` | The factory prices do not charge for anything. Choose how at least one part is counted. | Why nothing can be priced. | نرخەکانی کارگە بۆ هیچ شتێک نرخ وەرناگرن. دیاری بکە لانیکەم یەک بەش چۆن هەژمار دەکرێت. | Medium | Plain wording — awaiting review |  |
 | `glassIncluded` | Included | Glass is part of another price. | تێدایە | Medium | Plain wording — awaiting review |  |
-| `fpCountTitle` | How this factory counts | Factory prices: heading of how prices are counted | ئەم کارگەیە چۆن هەژمار دەکات | Medium | Plain wording — awaiting review |  |
-| `fpCountAbout` | Choose the way that is closest to yours. Then change any part below it. | Factory prices: under that heading | ئەو شێوازە هەڵبژێرە کە لە هی تۆ نزیکترە. دواتر هەر بەشێکی خوارەوە بگۆڕە. | Medium | Plain wording — awaiting review |  |
 | `fpCountOwn` | Your own way | Factory prices: the parts match no ready way | شێوازی خۆت | Medium | Plain wording — awaiting review |  |
-| `fpCountedBy` | Counted by | Factory prices: heading over how each part is counted | هەژمارکردن بەپێی | Medium | Plain wording — awaiting review |  |
-| `fpCountEmpty` | Prices still empty for this way of counting: {count}. A design that needs one of them has no price until you write it. | Factory prices: warning before keeping | نرخە بەتاڵەکان بۆ ئەم شێوازی هەژمارکردنە: {count}. دیزاینێک کە پێویستی بە یەکێکیان بێت نرخی نابێت تا نەینووسیت. | Medium | Plain wording — awaiting review |  |
 | `fpCountKept` | Each way keeps its own prices. If you change back, the old prices are still there. | Factory prices: note | هەر شێوازێک نرخەکانی خۆی دەهێڵێتەوە. ئەگەر بگەڕێیتەوە، نرخە کۆنەکان هێشتا لەوێن. | Medium | Plain wording — awaiting review |  |
 | `psWhole` | Whole door or window | Price summary: section heading | هەموو دەرگا یان پەنجەرەکە | Medium | Plain wording — awaiting review |  |
 | `psIncluded` | Included | Price summary: a part that is inside another price | تێدایە | Medium | Plain wording — awaiting review |  |
 | `psIncludedNote` | This is already inside another price, so it is not charged again. | Price summary: note under an included part | ئەمە پێشتر لەناو نرخێکی تردایە، بۆیە دووبارە نرخی لێ وەرناگیرێت. | Medium | Plain wording — awaiting review |  |
 | `poGlassInPrice` | The factory's price already includes the glass. | Price options: glass is part of another price | نرخی کارگە پێشتر شووشەی تێدایە. | Medium | Plain wording — awaiting review |  |
-| `fpCountEach` | Change each part | Factory prices: opens how each part is counted | گۆڕینی هەر بەشێک | Medium | Plain wording — awaiting review |  |
 | `psIncludedList` | In this price: {parts}. | Price summary: the parts inside the price of the whole door or window | لەم نرخەدایە: {parts}. | Medium | Plain wording — awaiting review |  |
 | `phLine` | Line | Photo tool: draw a line inside the marked place | هێڵ | Medium | Plain wording — awaiting review |  |
 | `phOpening` | Opening | Photo tool: say which part of the marked place opens | بەشی کراوە | Medium | Plain wording — awaiting review |  |
@@ -1756,3 +1751,36 @@ Messages of the first-open welcome page. None is verified.
 | `phRedrawNote` | Your drawing on the sheet is replaced. Undo brings it back. | Under the choice to draw it again | نەخشەکەی سەر پەڕەکەت دەگۆڕدرێت. گەڕاندنەوە دەیهێنێتەوە. | Medium | Plain wording — awaiting review |  |
 | `phDrawn` | Your design is drawn as you marked it on the photo. | After the marks on the photo were drawn on the sheet | دیزاینەکەت وەک ئەوەی لەسەر وێنەکە دیاریت کردووە کێشرا. | Medium | Plain wording — awaiting review |  |
 | `phWhole` | See the whole photo | Button on the photo while it is zoomed in | هەموو وێنەکە ببینە | Medium | Plain wording — awaiting review |  |
+| `hgHinges` | Hinges | Hardware priced apart: hinges | لولاوەکان | Medium | Plain wording — awaiting review |  |
+| `hgHandles` | Handles | Hardware priced apart: handles | دەسکەکان | Medium | Plain wording — awaiting review |  |
+| `hgLocks` | Locks | Hardware priced apart: locks | قوفڵەکان | Medium | Plain wording — awaiting review |  |
+| `hgOther` | Other hardware | Hardware priced apart: letter plates, closers, screens, sensors | ئیکسسواری تر | Medium | Plain wording — awaiting review |  |
+| `cpAllHardware` | One price for all hardware | One price for handles, hinges and locks together | یەک نرخ بۆ هەموو ئیکسسوار | Medium | Plain wording — awaiting review |  |
+| `cbEachKind` | Each kind by itself | Way of counting: hinges, handles and locks each have their own price | هەر جۆرێک بە جیا | Medium | Plain wording — awaiting review |  |
+| `cbAboutEachKind` | Hinges, handles and locks each have their own way and their own price. | Explains counting each kind of hardware by itself | لولاو، دەسک و قوفڵ هەریەکەیان شێواز و نرخی خۆی هەیە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutGroupSet` | One price for each part that opens, however many of them are on it. | Explains one price an opening for one kind of hardware | یەک نرخ بۆ هەر بەشێک کە دەکرێتەوە، هەرچەند دانەی لەسەر بێت. | Medium | Plain wording — awaiting review |  |
+| `cbAboutBorderMetre` | The metres of the frame and of every line inside the design. | Explains counting the frame and lines by the metre | مەترەکانی چوارچێوە و هەموو هێڵێکی ناو دیزاینەکە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutOpeningMetre` | The metres around each part that opens. | Explains counting the opening profile by the metre | مەترەکانی دەوری هەر بەشێک کە دەکرێتەوە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutCutArea` | The square metres of each one, as it is cut. | Explains counting panel or glass by the square metre | مەتری چوارگۆشەی هەر دانەیەک، وەک ئەوەی دەبڕدرێت. | Medium | Plain wording — awaiting review |  |
+| `cbAboutEachPiece` | Each piece has its own price. | Explains counting hardware by the piece | هەر دانەیەک نرخی خۆی هەیە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutIncluded` | Nothing is added for it. Its price is already inside another price. | Explains a part included in another price | هیچی بۆ زیاد ناکرێت. نرخەکەی پێشتر لەناو نرخێکی تردایە. | Medium | Plain wording — awaiting review |  |
+| `cbAboutNotUsed` | Each part is priced by itself. | Explains having no price for the whole product | هەر بەشێک بە جیا نرخی بۆ دادەنرێت. | Medium | Plain wording — awaiting review |  |
+| `lineGroupSet` | {group}, a set for each opening | Price line: one kind of hardware by the opening | {group}، سێتێک بۆ هەر بەشێکی کراوە | Medium | Plain wording — awaiting review |  |
+| `lineGroupAll` | {group}, one price | Price line: one kind of hardware once for the design | {group}، یەک نرخ | Medium | Plain wording — awaiting review |  |
+| `pcTitle` | How prices are calculated | Page and menu: how each part of the price is counted | چۆنیەتی هەژمارکردنی نرخ | Medium | Plain wording — awaiting review |  |
+| `pcIntro` | Press a part. Choose how you count it, and write its price. | Under the title of the page | پەنجە بنێ بە بەشێکدا. هەڵبژێرە چۆن هەژماری دەکەیت، و نرخەکەی بنووسە. | Medium | Plain wording — awaiting review |  |
+| `pcReady` | Ready ways | Heading: ready ways to count, chosen first | شێوازە ئامادەکان | Medium | Plain wording — awaiting review |  |
+| `pcReadyAsk` | Count everything this way? | Dialog title before a ready way is applied | هەموو شتێک بەم شێوازە هەژمار بکرێت؟ | Medium | Plain wording — awaiting review |  |
+| `pcReadyBody` | Every part is changed to this way. Each way keeps its own prices, so you can change back. | Dialog body before a ready way is applied | هەموو بەشەکان دەگۆڕدرێن بۆ ئەم شێوازە. هەر شێوازێک نرخەکانی خۆی دەهێڵێتەوە، بۆیە دەتوانیت بگەڕێیتەوە. | Medium | Plain wording — awaiting review |  |
+| `pcReadyDo` | Use this way | Button: applies the ready way | ئەم شێوازە بەکاربهێنە | Medium | Plain wording — awaiting review |  |
+| `pcHow` | How do you count it? | Heading over the ways of counting | چۆن هەژماری دەکەیت؟ | Medium | Plain wording — awaiting review |  |
+| `pcPrice` | Price | Heading over the price fields | نرخ | Medium | Plain wording — awaiting review |  |
+| `pcExample` | Example: {sum} | A worked example under the prices, such as 6 m × 7.00 USD = 42.00 USD | نموونە: {sum} | Medium | Plain wording — awaiting review |  |
+| `pcNoPrice` | No price yet | A part that is charged for but has no price written | هێشتا نرخی نییە | Medium | Plain wording — awaiting review |  |
+| `pcSaved` | Saved. A price worked out before now has to be calculated again. | After a part's way and prices were kept | پاشەکەوت کرا. ئەو نرخەی پێشتر دەرهێنراوە دەبێت دووبارە هەژمار بکرێتەوە. | Medium | Plain wording — awaiting review |  |
+| `pcTogether` | In the one price for all hardware | Choice: this hardware is in the price for all hardware | لەناو ئەو یەک نرخەی هەموو ئیکسسوار | Medium | Plain wording — awaiting review |  |
+| `pcTogetherAbout` | It has no price of its own. | Explains the choice above | نرخی تایبەتی خۆی نییە. | Medium | Plain wording — awaiting review |  |
+| `pcChange` | Change how each part is counted | Button in Factory prices, opens the page | گۆڕینی شێوازی هەژمارکردنی هەر بەشێک | Medium | Plain wording — awaiting review |  |
+| `mnTitle` | Menu | The burger button on every page's top bar | مێنیو | Medium | Plain wording — awaiting review |  |
+| `mnFactory` | Factory | Heading in the menu over the factory's pages | کارگە | Medium | Plain wording — awaiting review |  |
+| `psPartlyIncluded` | Not charged here, because it is inside another price: {parts}. | Under a part of the price where some of it is inside another price | لێرە نرخی بۆ دانانرێت، چونکە لەناو نرخێکی تردایە: {parts}. | Medium | Plain wording — awaiting review |  |

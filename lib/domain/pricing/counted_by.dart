@@ -1,4 +1,6 @@
+import '../model/elements.dart';
 import '../model/materials.dart';
+import '../text/names.dart';
 import '../text/words.dart';
 import 'price_list.dart';
 import 'profile_category.dart';
@@ -125,13 +127,49 @@ enum PricedPart {
     (borderLines, CountedBy.piece) => w.cbAboutBorderPiece,
     (borderLines, CountedBy.design) => w.cbAboutBorderDesign,
     (openingProfile, CountedBy.squareMetre) => w.cbAboutOpeningArea,
+    // Round each part that opens, as usual: nothing more to say.
+    (openingProfile, CountedBy.metre) => null,
     (openingProfile, CountedBy.piece) => w.cbAboutOpeningPiece,
+    (borderLines, CountedBy.metre) => null,
     (hardware, CountedBy.opening) => w.cbAboutSet,
+    (hardware, CountedBy.piece) => null,
     (_, CountedBy.metre) => w.cbAboutRound,
     (_, CountedBy.piece) => w.cbAboutPieces,
     (_, CountedBy.design) => w.cbAboutDesign,
     _ => null,
   };
+
+  /// What [item] of it is called — a material's profile, a kind of hardware
+  /// — or null where this version does not know it.
+  String? itemLabelIn(Words w, String item) {
+    final material = MaterialKind.values
+        .where((m) => m.name == item)
+        .firstOrNull
+        ?.labelIn(w);
+    return switch (this) {
+      borderLines => material == null ? null : w.lineProfileAll(material),
+      openingProfile =>
+        material == null ? null : w.lineOpeningProfile(material),
+      hardware => HardwareGroup.byName(item)?.labelIn(w),
+      _ => null,
+    };
+  }
+
+  /// What counting it [way] measures, said to somebody choosing — for every
+  /// way it can be counted, the usual one too.
+  String explainIn(Words w, CountedBy way) =>
+      aboutIn(w, way) ??
+      switch ((this, way)) {
+        (_, CountedBy.included) => w.cbAboutIncluded,
+        (_, CountedBy.notUsed) => w.cbAboutNotUsed,
+        (borderLines, _) => w.cbAboutBorderMetre,
+        (openingProfile, _) => w.cbAboutOpeningMetre,
+        (panel || glass, _) => w.cbAboutCutArea,
+        (hardware, _) => w.cbAboutEachPiece,
+        (sliding, _) => w.rfAboutSliding,
+        (labour, _) => w.rfAboutLabour,
+        (whole, _) => w.cbAboutNotUsed,
+      };
 
   static PricedPart? byName(Object? name) =>
       values.where((p) => p.name == name).firstOrNull;
@@ -139,6 +177,38 @@ enum PricedPart {
   /// The way of counting kept as [name], where this part can be counted so.
   CountedBy? wayNamed(Object? name) =>
       ways.where((c) => c.name == name).firstOrNull;
+}
+
+/// The hardware a factory prices apart: hinges one way, handles another.
+enum HardwareGroup {
+  hinges,
+  handles,
+  locks,
+  other;
+
+  static HardwareGroup of(HardwareKind kind) => kind.isHandle
+      ? handles
+      : switch (kind) {
+          HardwareKind.hinge => hinges,
+          HardwareKind.lock => locks,
+          _ => other,
+        };
+
+  /// The pieces in it.
+  List<HardwareKind> get kinds => [
+    for (final k in HardwareKind.values)
+      if (of(k) == this) k,
+  ];
+
+  String labelIn(Words w) => switch (this) {
+    hinges => w.hgHinges,
+    handles => w.hgHandles,
+    locks => w.hgLocks,
+    other => w.hgOther,
+  };
+
+  static HardwareGroup? byName(Object? name) =>
+      values.where((g) => g.name == name).firstOrNull;
 }
 
 /// The names the list's rates are kept and edited under.
@@ -159,6 +229,9 @@ abstract final class RateIds {
 
   static String glass(GlassLook? look, {required bool sealed}) =>
       'glass.${sealed ? 'sealed' : 'single'}.${look?.name ?? 'custom'}';
+
+  /// All of one kind of hardware at one price.
+  static String hardware(HardwareGroup group) => 'hardware.${group.name}';
 
   static const allPanel = 'panel.all';
   static const allGlass = 'glass.all';
@@ -208,9 +281,12 @@ enum CountingStyle {
   /// factory's own.
   static CountingStyle? of(PriceList list) => values
       .where(
-        (s) => PricedPart.values.every(
-          (p) => list.wayOf(p) == (s.counts[p] ?? p.usual),
-        ),
+        (s) =>
+            // Something counted its own way is no ready style.
+            list.itemWays.isEmpty &&
+            PricedPart.values.every(
+              (p) => list.wayOf(p) == (s.counts[p] ?? p.usual),
+            ),
       )
       .firstOrNull;
 

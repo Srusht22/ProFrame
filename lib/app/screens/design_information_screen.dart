@@ -5,6 +5,7 @@ import '../../domain/model/new_design_setup.dart';
 import '../../domain/text/names.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'design_name_screen.dart';
 import 'designs_screen.dart';
 
@@ -80,7 +81,7 @@ class _DesignInformationScreenState extends State<DesignInformationScreen> {
     final who = widget.customer?.trim() ?? '';
     final problem = _problem;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.editInformation)),
+      appBar: AppNavBar(title: Text(context.l10n.editInformation)),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

@@ -7,6 +7,7 @@ import '../l10n/l10n.dart';
 import '../l10n/name_text.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'customers_screen.dart' show initialsOf;
 import 'design_name_screen.dart';
 
@@ -120,7 +121,10 @@ class _NewDesignScreenState extends ConsumerState<NewDesignScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.newDesign)),
+    appBar: AppNavBar(
+      here: AppPlace.newDesign,
+      title: Text(context.l10n.newDesign),
+    ),
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(

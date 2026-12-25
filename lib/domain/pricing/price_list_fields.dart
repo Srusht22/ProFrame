@@ -85,12 +85,12 @@ class RateField {
     ..._whole(list, w),
     // Every material's normal profile together, then every opening profile:
     // the two are read as a pair of columns, not one material at a time.
-    ..._counted(list, w, PricedPart.borderLines, [
-      for (final m in list.profiles.keys) ..._normal(m, w),
-    ]),
-    ..._counted(list, w, PricedPart.openingProfile, [
-      for (final m in list.profiles.keys) _profile(m, w).last,
-    ]),
+    for (final m in list.profiles.keys)
+      ..._counted(list, w, PricedPart.borderLines, _normal(m, w), item: m.name),
+    for (final m in list.profiles.keys)
+      ..._counted(list, w, PricedPart.openingProfile, [
+        _profile(m, w).last,
+      ], item: m.name),
     for (final m in list.profiles.keys) ..._colours(list, m, w),
     ..._counted(list, w, PricedPart.glass, all: RateIds.allGlass, [
       ..._looks(
@@ -119,13 +119,7 @@ class RateField {
       ),
     ]),
     ..._counted(list, w, PricedPart.panel, _panels(w), all: RateIds.allPanel),
-    ..._counted(
-      list,
-      w,
-      PricedPart.hardware,
-      _hardware(w),
-      all: RateIds.allHardware,
-    ),
+    ..._hardware(list, w),
     if (list.wayOf(PricedPart.sliding).charges) ..._sliding(w),
     ..._installation(w),
     if (list.wayOf(PricedPart.labour).charges)
@@ -159,19 +153,51 @@ class RateField {
     ),
   ];
 
-  static List<RateField> _hardware(Words w) => [
-    for (final k in HardwareKind.values)
-      RateField(
-        id: 'hardware.${k.name}',
-        section: w.rfHardware,
-        about: w.rfAboutHardware,
-        label: k.labelIn(w),
-        unit: w.rfUnitEach,
-        optional: true,
-        read: (l) => l.hardwareEach[k],
-        write: (l, v) => l.copyWith(hardwareEach: _put(l.hardwareEach, k, v)),
-      ),
-  ];
+  /// The hardware: each piece at its own price, one price for a kind where
+  /// the factory counts that kind so, and the one price for all of it where
+  /// some are in that.
+  static List<RateField> _hardware(PriceList list, Words w) {
+    const part = PricedPart.hardware;
+    bool isTogether(HardwareGroup g) =>
+        list.hardwareTogether && list.ownWayOf(part, g.name) == null;
+    return [
+      if (HardwareGroup.values.any(isTogether))
+        _by(
+          RateIds.allHardware,
+          list.wayOf(part),
+          section: part.labelIn(w),
+          about: part.aboutIn(w, list.wayOf(part)),
+          label: w.cbAll,
+          w: w,
+        ),
+      for (final g in HardwareGroup.values)
+        if (!isTogether(g))
+          if (list.wayOf(part, g.name) case final way
+              when way == CountedBy.opening || way == CountedBy.design)
+            _by(
+              RateIds.hardware(g),
+              way,
+              section: w.rfHardware,
+              about: w.rfAboutHardware,
+              label: g.labelIn(w),
+              w: w,
+            ),
+      for (final k in HardwareKind.values)
+        if (HardwareGroup.of(k) case final g
+            when !isTogether(g) && list.wayOf(part, g.name) == CountedBy.piece)
+          RateField(
+            id: 'hardware.${k.name}',
+            section: w.rfHardware,
+            about: w.rfAboutHardware,
+            label: k.labelIn(w),
+            unit: w.rfUnitEach,
+            optional: true,
+            read: (l) => l.hardwareEach[k],
+            write: (l, v) =>
+                l.copyWith(hardwareEach: _put(l.hardwareEach, k, v)),
+          ),
+    ];
+  }
 
   static List<RateField> _sliding(Words w) => [
     RateField(
@@ -274,8 +300,9 @@ class RateField {
     PricedPart part,
     List<RateField> usual, {
     String? all,
+    String? item,
   }) {
-    final way = list.wayOf(part);
+    final way = list.wayOf(part, item);
     if (way == part.usual) return usual;
     if (!way.charges || usual.isEmpty) return const [];
     final about = part.aboutIn(w, way);

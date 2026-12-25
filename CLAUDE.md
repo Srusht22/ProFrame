@@ -8250,12 +8250,64 @@ application's.
 - **Included is said, never *not used***: `PriceResult.included`, kept with
   the price. A list where everything is included in nothing charges nothing,
   and is refused (`PriceList.chargesNothing`).
-- **`CountingStyle`** is the five ready ways the editor offers first
-  (`FactoryCountingCard`, folded to one line at the head of Factory prices);
-  a style sets the ways and never a rate.
+- **`CountingStyle`** is the five ready ways; a style sets the ways, takes
+  every item's own way with it, and never touches a rate.
 
-`test/domain/counted_by_test.dart` and
+**Since 1.9.0 each thing has its own way**, the user's words: *I want the
+person who uses the app to configure the way of calculating the price for
+each of them — panel, PVC, hinges, handles, aluminium.*
+
+- **An item of a part can be counted its own way** (`PriceList.itemWays`,
+  `wayOf(part, item)`, `countingItem`): a material within the frame and
+  lines or the opening profile, a `HardwareGroup` — hinges, handles, locks,
+  the rest — within the hardware. Kept in the same `countedBy` map as
+  `hardware.hinges`, only where it differs from its part, so an untouched
+  list is the same to the letter. Setting a part's own way clears its
+  items'.
+- **Nothing is charged twice.** Two materials in one design share the area by
+  their lengths; hardware counted *together* (`RateIds.allHardware`) leaves
+  out any kind with a way of its own (`PriceList.hardwareTogether`).
+  `PriceResult.includedItems` says which items are inside another price
+  where the rest of the part is not.
+- **`PriceTopic`** (`price_topic.dart`) is one thing as a workshop names it —
+  uPVC, Aluminium, Panel, Glass, Hinges, Handles, Locks… — with the ways it
+  can be counted, the fields that way has, and an example worked out. Every
+  field of the list belongs to exactly one topic, and a test says so. It
+  holds nothing: it reads and writes the price list.
+- **`PriceRulesScreen`** (*How prices are calculated*) is a card a topic,
+  saying its way and its price now; `PriceTopicScreen` is the one topic:
+  choose the way, write the price, see the example, **Save**. It saves
+  through `PriceListStore`, so `pricing.edit` is checked there as for
+  Factory prices, and leaving with something unsaved is asked about. The ready ways are folded at its foot. In Factory prices
+  `FactoryCountingCard` is a link to it, and shows no ways of its own.
+
+`test/domain/counted_by_test.dart`,
+`test/domain/each_part_counted_its_own_way_test.dart` and
 `test/app/counted_by_on_screen_test.dart` hold it.
+
+### One bar and one menu on every page
+
+The user's words: *create a navbar for the whole app and create a burger
+menu on it.* `AppNavBar` (`app_menu.dart`) is the bar of every page: the
+burger first, the way back beside it, the title, then the page's own
+actions. A new page uses it, never a bare `AppBar`. The customers screen has
+the same burger (`AppMenuButton`) in its header.
+
+- **`AppPlace`** is every page the menu goes to — customers, new design, new
+  customer, how prices are calculated, factory prices, default measurements,
+  staff, workers, approvals — each offered only to whoever may see it. A new
+  place is one more value there.
+- **Going from a page of the menu to another replaces it** (`here:`), so back
+  is never a pile of pages. A page with something not saved gives
+  `mayLeave:`, asked before the menu leaves it.
+- **Inside a design there is still one burger**, the customer's
+  (*From one design to another, by the menu button*), with *How prices are
+  calculated* and *Factory prices* in it; a design with no customer has the
+  application's. Both are drawn by `side_menu.dart`.
+- **None before signing in, and none for a worker** (`AppMenu.isFor`): every
+  place on it is the owner's.
+
+`test/app/the_menu_is_on_every_page_test.dart` holds it.
 
 ## Accounts, access and approvals (Phase 36)
 

@@ -1785,6 +1785,54 @@ abstract interface class Words {
   /// Glass is part of another price.
   String get glassIncluded;
 
+  /// Hardware priced apart: hinges
+  String get hgHinges;
+
+  /// Hardware priced apart: handles
+  String get hgHandles;
+
+  /// Hardware priced apart: locks
+  String get hgLocks;
+
+  /// Hardware priced apart: letter plates, closers, screens, sensors
+  String get hgOther;
+
+  /// One price for handles, hinges and locks together
+  String get cpAllHardware;
+
+  /// Way of counting: hinges, handles and locks each have their own price
+  String get cbEachKind;
+
+  /// Explains counting each kind of hardware by itself
+  String get cbAboutEachKind;
+
+  /// Explains one price an opening for one kind of hardware
+  String get cbAboutGroupSet;
+
+  /// Explains counting the frame and lines by the metre
+  String get cbAboutBorderMetre;
+
+  /// Explains counting the opening profile by the metre
+  String get cbAboutOpeningMetre;
+
+  /// Explains counting panel or glass by the square metre
+  String get cbAboutCutArea;
+
+  /// Explains counting hardware by the piece
+  String get cbAboutEachPiece;
+
+  /// Explains a part included in another price
+  String get cbAboutIncluded;
+
+  /// Explains having no price for the whole product
+  String get cbAboutNotUsed;
+
+  /// Price line: one kind of hardware by the opening
+  String lineGroupSet(String group);
+
+  /// Price line: one kind of hardware once for the design
+  String lineGroupAll(String group);
+
 }
 
 /// The domain in English.
@@ -4158,5 +4206,69 @@ class EnglishWords implements Words {
   @override
   String get glassIncluded =>
       'Included';
+
+  @override
+  String get hgHinges =>
+      'Hinges';
+
+  @override
+  String get hgHandles =>
+      'Handles';
+
+  @override
+  String get hgLocks =>
+      'Locks';
+
+  @override
+  String get hgOther =>
+      'Other hardware';
+
+  @override
+  String get cpAllHardware =>
+      'One price for all hardware';
+
+  @override
+  String get cbEachKind =>
+      'Each kind by itself';
+
+  @override
+  String get cbAboutEachKind =>
+      'Hinges, handles and locks each have their own way and their own price.';
+
+  @override
+  String get cbAboutGroupSet =>
+      'One price for each part that opens, however many of them are on it.';
+
+  @override
+  String get cbAboutBorderMetre =>
+      'The metres of the frame and of every line inside the design.';
+
+  @override
+  String get cbAboutOpeningMetre =>
+      'The metres around each part that opens.';
+
+  @override
+  String get cbAboutCutArea =>
+      'The square metres of each one, as it is cut.';
+
+  @override
+  String get cbAboutEachPiece =>
+      'Each piece has its own price.';
+
+  @override
+  String get cbAboutIncluded =>
+      'Nothing is added for it. Its price is already inside another price.';
+
+  @override
+  String get cbAboutNotUsed =>
+      'Each part is priced by itself.';
+
+  @override
+  String lineGroupSet(String group) =>
+      '$group, a set for each opening';
+
+  @override
+  String lineGroupAll(String group) =>
+      '$group, one price';
 
 }

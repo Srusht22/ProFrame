@@ -5,187 +5,73 @@ import '../../domain/pricing/price_list.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
 
-/// How the factory counts: a ready style to begin from, then every part's
-/// own way of counting.
-///
-/// It says what is counted and never what it costs: the prices are the
-/// figures below it, and each way of counting keeps figures of its own, so
-/// trying a style loses nothing.
+/// How the factory counts now, at the head of its prices, and the way to
+/// the page where it is changed (`PriceRulesScreen`).
 class FactoryCountingCard extends StatelessWidget {
   final PriceList list;
-  final bool editable;
-  final ValueChanged<Map<PricedPart, CountedBy>> onChanged;
+  final VoidCallback onOpen;
 
   const FactoryCountingCard({
     super.key,
     required this.list,
-    required this.editable,
-    required this.onChanged,
+    required this.onOpen,
   });
 
-  static ValueKey<String> styleKey(CountingStyle? style) =>
-      ValueKey('counting-style-${style?.name ?? 'own'}');
-  static ValueKey<String> partKey(PricedPart part) =>
-      ValueKey('counting-part-${part.name}');
   static const openKey = ValueKey('counting-open');
   static const nowKey = ValueKey('counting-now');
-  static const eachKey = ValueKey('counting-each');
+
+  /// What the factory's way of counting is called: a ready style, or its
+  /// own mix.
+  static String nowIn(BuildContext context, PriceList list) =>
+      CountingStyle.of(list)?.labelIn(context.words) ?? context.l10n.fpCountOwn;
 
   @override
   Widget build(BuildContext context) {
-    final l = context.l10n;
-    final w = context.words;
     final p = context.palette;
     final text = Theme.of(context).textTheme;
-    final chosen = CountingStyle.of(list);
-    final heading = text.titleSmall?.copyWith(fontWeight: FontWeight.w700);
-    Widget fold({
-      required Key key,
-      required String title,
-      required List<Widget> children,
-      TextStyle? style,
-      Widget? leading,
-      Widget? subtitle,
-      bool open = false,
-    }) => ExpansionTile(
-      key: key,
-      initiallyExpanded: open,
-      shape: const Border(),
-      collapsedShape: const Border(),
-      leading: leading,
-      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      title: Text(title, style: style),
-      subtitle: subtitle,
-      children: children,
-    );
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: Card(
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        // Folded to the way the factory counts now, so the prices are what
-        // is met first; opened to change it.
-        child: fold(
+        child: ListTile(
           key: openKey,
-          title: l.fpCountTitle,
-          style: heading,
-          leading: Icon(Icons.straighten, color: p.primary),
-          subtitle: Text(
-            chosen?.labelIn(w) ?? l.fpCountOwn,
-            key: nowKey,
-            style: text.bodySmall?.copyWith(color: p.primary),
+          leading: Icon(Icons.calculate_outlined, color: p.primary),
+          title: Text(
+            context.l10n.pcTitle,
+            style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Text(
-                l.fpCountAbout,
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                nowIn(context, list),
+                key: nowKey,
+                style: text.bodySmall?.copyWith(color: p.primary),
+              ),
+              Text(
+                context.l10n.pcChange,
                 style: text.bodySmall?.copyWith(color: p.muted),
               ),
-            ),
-            for (final style in CountingStyle.values)
-              _StyleRow(
-                key: styleKey(style),
-                title: style.labelIn(w),
-                about: style.aboutIn(w),
-                chosen: chosen == style,
-                onTap: editable ? () => onChanged(style.counts) : null,
-              ),
-            if (chosen == null)
-              _StyleRow(key: styleKey(null), title: l.fpCountOwn, chosen: true),
-            Divider(height: 1, color: p.hairline),
-            fold(
-              key: eachKey,
-              title: l.fpCountEach,
-              style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-              open: chosen == null,
-              children: [
-                for (final part in PricedPart.values)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 2,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          flex: 4,
-                          child: Text(part.labelIn(w), style: text.bodyMedium),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(flex: 5, child: _way(context, part)),
-                      ],
-                    ),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-                  child: Text(
-                    l.fpCountKept,
-                    style: text.bodySmall?.copyWith(color: p.muted),
-                  ),
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
+          trailing: Icon(Icons.chevron_right, color: p.muted),
+          onTap: onOpen,
         ),
-      ),
-    );
-  }
-
-  Widget _way(BuildContext context, PricedPart part) {
-    final w = context.words;
-    final style = Theme.of(context).textTheme.bodyMedium;
-    return Semantics(
-      label: '${part.labelIn(w)} — ${context.l10n.fpCountedBy}',
-      child: DropdownButton<CountedBy>(
-        key: partKey(part),
-        value: list.wayOf(part),
-        isExpanded: true,
-        itemHeight: null,
-        style: style,
-        // One line where it is chosen; whole in the list that opens.
-        selectedItemBuilder: (_) => [
-          for (final way in part.ways)
-            Container(
-              // Every row as tall as the others, and as a thumb needs.
-              constraints: const BoxConstraints(minHeight: 44),
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                way.labelIn(w),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-        items: [
-          for (final way in part.ways)
-            DropdownMenuItem(
-              value: way,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(way.labelIn(w)),
-              ),
-            ),
-        ],
-        onChanged: editable
-            ? (way) {
-                if (way == null) return;
-                onChanged({...list.countedBy, part: way});
-              }
-            : null,
       ),
     );
   }
 }
 
-class _StyleRow extends StatelessWidget {
+/// One of several, only one of which is chosen: what it is called, and a
+/// line saying what it means.
+class ChoiceRow extends StatelessWidget {
   final String title;
   final String? about;
   final bool chosen;
   final VoidCallback? onTap;
 
-  const _StyleRow({
+  const ChoiceRow({
     super.key,
     required this.title,
     required this.chosen,
@@ -204,7 +90,7 @@ class _StyleRow extends StatelessWidget {
         onTap: onTap,
         child: Ink(
           color: chosen ? p.primary.withValues(alpha: 0.08) : null,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -98,6 +98,24 @@ class PricingTakeoff {
     return counts;
   }
 
+  /// What of [part] this design has, as the factory may count it apart
+  /// (`PriceList.itemsOf`): the materials its profile is in, the kinds of
+  /// hardware it carries. Null is a part that is one thing.
+  Set<String?> itemsOf(PricedPart part) => switch (part) {
+    PricedPart.borderLines => {
+      for (final r in runs)
+        if (r.use.isNormal) r.finish.material.name,
+    },
+    PricedPart.openingProfile => {
+      for (final r in runs)
+        if (r.use == ProfileUse.opening) r.finish.material.name,
+    },
+    PricedPart.hardware => {
+      for (final p in pieces) HardwareGroup.of(p.kind).name,
+    },
+    _ => has(part) ? const {null} : const {},
+  };
+
   /// Whether the design has any of [part] to charge for.
   bool has(PricedPart part) => switch (part) {
     PricedPart.openingProfile => openings.isNotEmpty,

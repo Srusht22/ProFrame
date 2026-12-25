@@ -14,6 +14,7 @@ import '../state/access.dart';
 import '../state/pricing.dart';
 import '../theme/app_theme.dart';
 import 'accounts/account_ui.dart';
+import 'app_menu.dart';
 import 'factory_prices_screen.dart';
 
 /// The factory's own figures, on the first screen: one button, opening
@@ -47,6 +48,7 @@ class FactoryDefaultsScreen extends StatelessWidget {
 
   static const measurementsKey = ValueKey('factory-defaults-measurements');
   static const pricesKey = ValueKey('factory-defaults-prices');
+  static const rulesKey = ValueKey('factory-defaults-rules');
 
   /// A worker is refused it, by whatever route they reach it; the backend
   /// refuses them the factory's records whatever this shows.
@@ -58,7 +60,7 @@ class FactoryDefaultsScreen extends StatelessWidget {
     final p = context.palette;
     return Scaffold(
       backgroundColor: p.shell,
-      appBar: AppBar(title: Text(l.fdTitle)),
+      appBar: AppNavBar(title: Text(l.fdTitle)),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 640),
@@ -77,6 +79,14 @@ class FactoryDefaultsScreen extends StatelessWidget {
                     builder: (_) => const MeasurementDefaultsScreen(),
                   ),
                 ),
+              ),
+              const SizedBox(height: 12),
+              _Choice(
+                key: rulesKey,
+                icon: AppPlace.priceRules.icon,
+                title: l.pcTitle,
+                line: l.pcIntro,
+                open: () => AppMenu.go(context, AppPlace.priceRules),
               ),
               const SizedBox(height: 12),
               _Choice(
@@ -346,7 +356,10 @@ class _MeasurementDefaultsScreenState
 
     return Scaffold(
       backgroundColor: p.shell,
-      appBar: AppBar(title: Text(l.fdMeasurements)),
+      appBar: AppNavBar(
+        here: AppPlace.measurements,
+        title: Text(l.fdMeasurements),
+      ),
       body: !ready
           ? const Center(child: CircularProgressIndicator())
           : Center(

@@ -12,6 +12,7 @@ import '../l10n/latin_digits.dart';
 import '../state/access.dart';
 import '../state/language.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'factory_prices_screen.dart' show OwnerPinDialog;
 import 'welcome_screen.dart';
 
@@ -283,7 +284,10 @@ class StaffScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: p.shell,
-      appBar: AppBar(title: Text(context.l10n.acStaffPermissions)),
+      appBar: AppNavBar(
+        here: AppPlace.staff,
+        title: Text(context.l10n.acStaffPermissions),
+      ),
       floatingActionButton: actor.can(Capability.usersManage)
           ? FloatingActionButton.extended(
               key: addKey,

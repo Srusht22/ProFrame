@@ -8,6 +8,7 @@ import '../l10n/latin_digits.dart';
 import '../state/access.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'customer_screen.dart';
 
 /// A new customer: who they are, how to reach them, where they are, and
@@ -147,7 +148,10 @@ class _NewCustomerScreenState extends ConsumerState<NewCustomerScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? l.editCustomer : l.newCustomer)),
+      appBar: AppNavBar(
+        here: _editing ? null : AppPlace.newCustomer,
+        title: Text(_editing ? l.editCustomer : l.newCustomer),
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

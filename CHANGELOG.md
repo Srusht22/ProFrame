@@ -14,6 +14,27 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.9.0 — 25 December 2026
+
+**You choose how each part is priced, and every page has a menu.**
+
+- **Menu**: a button with three lines at the top of every page. It opens a
+  list with an icon for each page: customers, new design, new customer, how
+  prices are calculated, factory prices, default measurements.
+- **How prices are calculated** is a new page. Press PVC, aluminium, panel,
+  glass, hinges, handles, locks, labour or any other part. Choose how you
+  count it and write its price. An example under the price shows what it
+  comes to.
+- PVC and aluminium can be counted in different ways, even in one design. So
+  can hinges, handles and locks: by the piece, one set for each opening, one
+  price for a design, or included in another price.
+- Every way keeps its own price, so changing back does not lose it. Only the
+  owner can change them.
+
+A price list you do not change is exactly as it was. In version 1.8.0 or
+older, a hinge, handle, lock, PVC or aluminium with a way of its own is
+counted the usual way again until you come back to this version.
+
 ## v1.8.0 — 24 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/66aa90148b8ebc9c50a6f9807f41859a67d4c570) (`66aa901`)

@@ -5722,22 +5722,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get glassIncluded => 'Included';
 
   @override
-  String get fpCountTitle => 'How this factory counts';
-
-  @override
-  String get fpCountAbout =>
-      'Choose the way that is closest to yours. Then change any part below it.';
-
-  @override
   String get fpCountOwn => 'Your own way';
-
-  @override
-  String get fpCountedBy => 'Counted by';
-
-  @override
-  String fpCountEmpty(int count) {
-    return 'Prices still empty for this way of counting: $count. A design that needs one of them has no price until you write it.';
-  }
 
   @override
   String get fpCountKept =>
@@ -5756,9 +5741,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get poGlassInPrice =>
       'The factory\'s price already includes the glass.';
-
-  @override
-  String get fpCountEach => 'Change each part';
 
   @override
   String psIncludedList(String parts) {
@@ -5827,4 +5809,118 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phWhole => 'See the whole photo';
+
+  @override
+  String get hgHinges => 'Hinges';
+
+  @override
+  String get hgHandles => 'Handles';
+
+  @override
+  String get hgLocks => 'Locks';
+
+  @override
+  String get hgOther => 'Other hardware';
+
+  @override
+  String get cpAllHardware => 'One price for all hardware';
+
+  @override
+  String get cbEachKind => 'Each kind by itself';
+
+  @override
+  String get cbAboutEachKind =>
+      'Hinges, handles and locks each have their own way and their own price.';
+
+  @override
+  String get cbAboutGroupSet =>
+      'One price for each part that opens, however many of them are on it.';
+
+  @override
+  String get cbAboutBorderMetre =>
+      'The metres of the frame and of every line inside the design.';
+
+  @override
+  String get cbAboutOpeningMetre => 'The metres around each part that opens.';
+
+  @override
+  String get cbAboutCutArea => 'The square metres of each one, as it is cut.';
+
+  @override
+  String get cbAboutEachPiece => 'Each piece has its own price.';
+
+  @override
+  String get cbAboutIncluded =>
+      'Nothing is added for it. Its price is already inside another price.';
+
+  @override
+  String get cbAboutNotUsed => 'Each part is priced by itself.';
+
+  @override
+  String lineGroupSet(String group) {
+    return '$group, a set for each opening';
+  }
+
+  @override
+  String lineGroupAll(String group) {
+    return '$group, one price';
+  }
+
+  @override
+  String get pcTitle => 'How prices are calculated';
+
+  @override
+  String get pcIntro =>
+      'Press a part. Choose how you count it, and write its price.';
+
+  @override
+  String get pcReady => 'Ready ways';
+
+  @override
+  String get pcReadyAsk => 'Count everything this way?';
+
+  @override
+  String get pcReadyBody =>
+      'Every part is changed to this way. Each way keeps its own prices, so you can change back.';
+
+  @override
+  String get pcReadyDo => 'Use this way';
+
+  @override
+  String get pcHow => 'How do you count it?';
+
+  @override
+  String get pcPrice => 'Price';
+
+  @override
+  String pcExample(String sum) {
+    return 'Example: $sum';
+  }
+
+  @override
+  String get pcNoPrice => 'No price yet';
+
+  @override
+  String get pcSaved =>
+      'Saved. A price worked out before now has to be calculated again.';
+
+  @override
+  String get pcTogether => 'In the one price for all hardware';
+
+  @override
+  String get pcTogetherAbout => 'It has no price of its own.';
+
+  @override
+  String get pcChange => 'Change how each part is counted';
+
+  @override
+  String get mnTitle => 'Menu';
+
+  @override
+  String get mnFactory => 'Factory';
+
+  @override
+  String psPartlyIncluded(String parts) {
+    return 'Not charged here, because it is inside another price: $parts.';
+  }
 }

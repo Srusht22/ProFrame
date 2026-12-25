@@ -20,6 +20,7 @@ import '../state/access.dart';
 import '../state/pricing.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'appearance_button.dart';
 import 'customer_finance.dart';
 import 'customers_screen.dart';
@@ -384,9 +385,7 @@ class _CustomerScreenState extends ConsumerState<CustomerScreen> {
     return LayoutBuilder(
       builder: (context, room) => Scaffold(
         backgroundColor: p.shell,
-        appBar: AppBar(
-          backgroundColor: p.band,
-          foregroundColor: AppTheme.accent,
+        appBar: AppNavBar(
           // Their name as they typed it, in its own direction.
           title: NameText(customer?.name ?? '', whole: true),
           // Until who is at the device is known, nothing that needs a

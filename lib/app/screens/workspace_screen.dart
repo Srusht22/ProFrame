@@ -34,6 +34,7 @@ import '../state/tools.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
 import '../viewer/model_view.dart';
+import 'app_menu.dart';
 import 'complete_bar.dart';
 import 'customer_designs_menu.dart';
 import 'design_actions.dart';
@@ -187,6 +188,10 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
         goToCustomer(context, null);
       case GoChoice(place: MenuPlace.newDesign):
         beginAnotherFor(context, design);
+      case GoChoice(place: MenuPlace.priceRules):
+        await AppMenu.go(context, AppPlace.priceRules);
+      case GoChoice(place: MenuPlace.factoryPrices):
+        await AppMenu.go(context, AppPlace.factoryPrices);
     }
   }
 
@@ -388,6 +393,19 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
                 order: 0,
                 child: CustomerDesignsButton(
                   onPressed: () => _showDesigns(state.design),
+                ),
+              ),
+              SizedBox(width: phone ? 0 : 6),
+            ] else if (!proposing && AppMenu.isFor(ref)) ...[
+              // Nobody's design, or somebody who may not see the others:
+              // the application's own menu, in the same place.
+              BarArrival(
+                order: 0,
+                child: AppMenuButton(
+                  mayLeave: () async {
+                    await _keep();
+                    return true;
+                  },
                 ),
               ),
               SizedBox(width: phone ? 0 : 6),

@@ -7,6 +7,7 @@ import '../../l10n/errors.dart';
 import '../../l10n/l10n.dart';
 import '../../state/cloud.dart';
 import '../../theme/app_theme.dart';
+import '../app_menu.dart';
 import '../appearance_button.dart';
 import '../language_button.dart';
 
@@ -67,9 +68,9 @@ class AccountScaffold extends ConsumerWidget {
     );
     return Scaffold(
       backgroundColor: palette.shell,
-      appBar: AppBar(
-        backgroundColor: palette.band,
-        foregroundColor: palette.onBand,
+      appBar: AppNavBar(
+        // Before anybody is signed in there is nowhere for it to go.
+        menu: ref.watch(cloudModeProvider),
         title: Text(title, maxLines: 2),
         actions: [
           ...actions,

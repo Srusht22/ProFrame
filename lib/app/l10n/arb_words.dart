@@ -1796,4 +1796,52 @@ class ArbWords implements Words {
   @override
   String get glassIncluded => l.glassIncluded;
 
+  @override
+  String get hgHinges => l.hgHinges;
+
+  @override
+  String get hgHandles => l.hgHandles;
+
+  @override
+  String get hgLocks => l.hgLocks;
+
+  @override
+  String get hgOther => l.hgOther;
+
+  @override
+  String get cpAllHardware => l.cpAllHardware;
+
+  @override
+  String get cbEachKind => l.cbEachKind;
+
+  @override
+  String get cbAboutEachKind => l.cbAboutEachKind;
+
+  @override
+  String get cbAboutGroupSet => l.cbAboutGroupSet;
+
+  @override
+  String get cbAboutBorderMetre => l.cbAboutBorderMetre;
+
+  @override
+  String get cbAboutOpeningMetre => l.cbAboutOpeningMetre;
+
+  @override
+  String get cbAboutCutArea => l.cbAboutCutArea;
+
+  @override
+  String get cbAboutEachPiece => l.cbAboutEachPiece;
+
+  @override
+  String get cbAboutIncluded => l.cbAboutIncluded;
+
+  @override
+  String get cbAboutNotUsed => l.cbAboutNotUsed;
+
+  @override
+  String lineGroupSet(String group) => l.lineGroupSet(group);
+
+  @override
+  String lineGroupAll(String group) => l.lineGroupAll(group);
+
 }

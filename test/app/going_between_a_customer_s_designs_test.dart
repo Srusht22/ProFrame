@@ -14,6 +14,7 @@ import 'package:proframe/app/screens/customer_designs_menu.dart';
 import 'package:proframe/app/screens/customer_screen.dart';
 import 'package:proframe/app/screens/customers_screen.dart';
 import 'package:proframe/app/screens/design_name_screen.dart';
+import 'package:proframe/app/screens/side_menu.dart';
 import 'package:proframe/app/screens/workspace_bars.dart';
 import 'package:proframe/app/screens/workspace_screen.dart';
 import 'package:proframe/app/state/language.dart';
@@ -200,7 +201,7 @@ void main() {
           find.descendant(of: button, matching: find.byType(Icon)),
           findsNothing,
         );
-        final line = tester.getSize(find.byKey(CustomerDesignsButton.lineKey));
+        final line = tester.getSize(find.byKey(BurgerButton.lineKey));
         expect(line.width, greaterThan(16));
 
         expect(

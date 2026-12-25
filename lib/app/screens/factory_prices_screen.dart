@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/pricing/counted_by.dart';
 import '../../domain/pricing/price_list.dart';
 import '../../domain/pricing/price_list_fields.dart';
 import '../../domain/pricing/pricing_access.dart';
-import '../../domain/text/numerals.dart';
 import '../../infrastructure/owner_access_store.dart';
 import '../l10n/errors.dart';
 import '../l10n/l10n.dart';
@@ -14,9 +12,12 @@ import '../l10n/latin_digits.dart';
 import '../state/access.dart';
 import '../state/pricing.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'factory_colours.dart';
 import 'factory_counting.dart';
 import 'factory_extras.dart';
+import 'rate_field_row.dart';
+import 'staff_screen.dart' show signInOwner;
 
 /// The factory's price list — what it charges for each material, colour,
 /// glass, panel and piece of ironmongery — as the owner keeps it.
@@ -45,7 +46,7 @@ class FactoryPricesScreen extends ConsumerStatefulWidget {
   static const discardConfirmKey = ValueKey('factory-prices-discard-confirm');
   static const confirmKey = ValueKey('factory-prices-confirm');
 
-  static ValueKey<String> fieldKey(String id) => ValueKey('rate-$id');
+  static ValueKey<String> fieldKey(String id) => RateFieldRow.fieldKey(id);
 
   @override
   ConsumerState<FactoryPricesScreen> createState() =>
@@ -62,33 +63,9 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
   /// figures, by **Keep prices**.
   bool? _chargesGlass;
 
-  /// How each part is counted, as the form has it: kept with the figures.
-  Map<PricedPart, CountedBy>? _countedBy;
-
-  /// [list] with the form's switches in it, which decide the figures shown.
+  /// [list] with the form's switch in it, which decides the figures shown.
   PriceList _draft(PriceList list) =>
-      list.copyWith(chargesGlass: _chargesGlass, countedBy: _countedBy);
-
-  static int _recounted(PriceList a, PriceList b) =>
-      PricedPart.values.where((p) => a.wayOf(p) != b.wayOf(p)).length;
-
-  /// Every figure of [list], whichever way each part is counted: the form
-  /// keeps the words of the ones not shown now, too.
-  List<RateField> _everyField(PriceList list) {
-    final ids = <String>{};
-    return [
-      for (var i = 0; i < CountedBy.values.length; i++)
-        for (final f in RateField.of(
-          list.copyWith(
-            countedBy: {
-              for (final p in PricedPart.values) p: p.ways[i % p.ways.length],
-            },
-          ),
-          context.words,
-        ))
-          if (ids.add(f.id)) f,
-    ];
-  }
+      list.copyWith(chargesGlass: _chargesGlass);
 
   /// How many figures may change at once before keeping them is asked
   /// about first — enough for an ordinary price change, not a whole list.
@@ -102,13 +79,6 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
     super.dispose();
   }
 
-  static String _write(double? value, {bool whole = false}) {
-    if (value == null) return '';
-    if (whole) return value.round().toString();
-    final s = value.toStringAsFixed(2);
-    return s.endsWith('.00') ? s.substring(0, s.length - 3) : s;
-  }
-
   /// The fields' words, put back to [list]'s figures — except, where
   /// [keepEdits], a figure the owner has typed over and not kept yet: a
   /// colour kept meanwhile does not throw it away.
@@ -119,16 +89,15 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
     if (!keepEdits || was == null || _chargesGlass == was.chargesGlass) {
       _chargesGlass = list.chargesGlass;
     }
-    if (!keepEdits || was == null || _recounted(_draft(was), was) == 0) {
-      _countedBy = list.countedBy;
-    }
-    for (final f in _everyField(list)) {
+    for (final f in RateField.of(list, context.words)) {
       final text = _text[f.id] ??= TextEditingController();
       final typedOver =
           keepEdits &&
           was != null &&
-          text.text != _write(f.read(was), whole: f.whole);
-      if (!typedOver) text.text = _write(f.read(list), whole: f.whole);
+          text.text != RateFieldRow.write(f.read(was), whole: f.whole);
+      if (!typedOver) {
+        text.text = RateFieldRow.write(f.read(list), whole: f.whole);
+      }
     }
   }
 
@@ -136,14 +105,12 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
   Set<String> _changed(PriceList list) => {
     for (final f in RateField.of(_draft(list), context.words))
       if ((_text[f.id]?.text.trim() ?? '') !=
-          _write(f.read(list), whole: f.whole))
+          RateFieldRow.write(f.read(list), whole: f.whole))
         f.id,
   };
 
   bool _dirty(PriceList list) =>
-      _changed(list).isNotEmpty ||
-      _chargesGlass != list.chargesGlass ||
-      _recounted(_draft(list), list) > 0;
+      _changed(list).isNotEmpty || _chargesGlass != list.chargesGlass;
 
   void _discard(PriceList list) => setState(() {
     _shown = null;
@@ -181,11 +148,11 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
     var next = draft;
     final problems = <String, String>{};
     for (final f in RateField.of(draft, context.words)) {
-      final words = Numerals.latin(_text[f.id]?.text ?? '').trim();
-      final value = words.isEmpty ? null : double.tryParse(words);
-      final problem = words.isNotEmpty && (value == null || !value.isFinite)
-          ? context.words.ccEnterFigure
-          : f.problemWith(value, context.words);
+      final (:value, :problem) = RateFieldRow.read(
+        context,
+        f,
+        _text[f.id]?.text ?? '',
+      );
       if (problem != null) {
         problems[f.id] = problem;
         continue;
@@ -205,34 +172,16 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
     }
     // A change of many figures at once, or of whether glass is charged at
     // all, reaches every design: asked about before it is kept.
-    final recounted = _recounted(draft, list);
     final changes =
-        _changed(list).length +
-        (_chargesGlass != list.chargesGlass ? 1 : 0) +
-        recounted;
-    // A way of counting just chosen has no prices until they are written.
-    final empty = [
-      for (final f in RateField.of(next, context.words))
-        if (f.id.contains('@') &&
-            f.read(next) == null &&
-            (next.chargesGlass || !f.id.startsWith('glass.')))
-          f,
-    ].length;
-    if (changes >= broadChange ||
-        _chargesGlass != list.chargesGlass ||
-        recounted > 0) {
+        _changed(list).length + (_chargesGlass != list.chargesGlass ? 1 : 0);
+    if (changes >= broadChange || _chargesGlass != list.chargesGlass) {
       final sure = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(context.l10n.fpConfirmTitle(changes)),
           content: SizedBox(
             width: 420,
-            child: Text(
-              [
-                context.l10n.fpConfirmBody,
-                if (empty > 0) context.l10n.fpCountEmpty(empty),
-              ].join('\n\n'),
-            ),
+            child: Text(context.l10n.fpConfirmBody),
           ),
           actions: [
             TextButton(
@@ -267,42 +216,29 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
     }
   }
 
-  Future<void> _unlock() async {
-    final store = ref.read(ownerAccessStoreProvider);
-    final hasPin = await store.hasPin();
-    if (!mounted) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => OwnerPinDialog(store: store, setting: !hasPin),
-    );
-    if (ok ?? false) ref.signInAsOwner();
-  }
-
-  /// Asked before leaving with figures typed and not kept.
-  Future<void> _leave(PriceList? list) async {
-    if (list == null || !_dirty(list)) {
-      Navigator.of(context).pop();
-      return;
-    }
-    final discard = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.fpDiscardAsk),
-        content: Text(context.l10n.fpDiscardBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(context.l10n.fpKeepEditing),
+  /// Whether the page may be left: where figures are typed and not kept,
+  /// asked about first.
+  Future<bool> _mayLeave(PriceList? list) async {
+    if (list == null || !_dirty(list)) return true;
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(context.l10n.fpDiscardAsk),
+            content: Text(context.l10n.fpDiscardBody),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(context.l10n.fpKeepEditing),
+              ),
+              FilledButton(
+                key: FactoryPricesScreen.discardConfirmKey,
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(context.l10n.fpDiscard),
+              ),
+            ],
           ),
-          FilledButton(
-            key: FactoryPricesScreen.discardConfirmKey,
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(context.l10n.fpDiscard),
-          ),
-        ],
-      ),
-    );
-    if ((discard ?? false) && mounted) Navigator.of(context).pop();
+        ) ??
+        false;
   }
 
   @override
@@ -317,13 +253,17 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
 
     return PopScope(
       canPop: !dirty,
-      onPopInvokedWithResult: (popped, _) {
-        if (!popped) _leave(list);
+      onPopInvokedWithResult: (popped, _) async {
+        if (popped) return;
+        final navigator = Navigator.of(context);
+        if (await _mayLeave(list)) navigator.pop();
       },
       child: LayoutBuilder(
         builder: (context, box) => Scaffold(
           backgroundColor: p.shell,
-          appBar: AppBar(
+          appBar: AppNavBar(
+            here: AppPlace.factoryPrices,
+            mayLeave: () => _mayLeave(list),
             title: Text(context.l10n.fpTitle),
             actions: [
               if (dirty)
@@ -355,34 +295,7 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
                           ScrollViewKeyboardDismissBehavior.onDrag,
                       padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
                       children: [
-                        if (!owner)
-                          Card(
-                            key: FactoryPricesScreen.readOnlyKey,
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    context.l10n.fpOnlyOwner,
-                                    style: text.titleSmall,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    context.l10n.fpRatesNote,
-                                    style: text.bodySmall,
-                                  ),
-                                  const SizedBox(height: 10),
-                                  FilledButton.icon(
-                                    key: FactoryPricesScreen.unlockKey,
-                                    onPressed: _unlock,
-                                    icon: const Icon(Icons.lock_open_outlined),
-                                    label: Text(context.l10n.fpUnlock),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        if (!owner) const PricesLockedCard(),
                         if (list.isStarter)
                           Padding(
                             padding: const EdgeInsets.only(top: 8),
@@ -400,10 +313,9 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
                           ),
                         ),
                         FactoryCountingCard(
-                          list: _draft(list),
-                          editable: owner,
-                          onChanged: (counts) =>
-                              setState(() => _countedBy = counts),
+                          list: list,
+                          onOpen: () =>
+                              AppMenu.go(context, AppPlace.priceRules),
                         ),
                         ..._sections(list, editable: owner),
                         FactoryExtrasSection(
@@ -546,69 +458,14 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
           );
         }
       }
-      // The unit with the currency an amount is in: `USD / m`, `USD each`.
-      final unit = f.isMoney ? '${list.currency} ${f.unit}' : f.unit;
       out.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(f.label, style: text.bodyMedium),
-                      // Beside the figure and not in it, where there is no
-                      // room for the words and the unit both.
-                      if (f.optional &&
-                          (_text[f.id]?.text.trim().isEmpty ?? true))
-                        Text(
-                          context.l10n.fpNotPriced,
-                          style: text.bodySmall?.copyWith(color: p.muted),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 170,
-                // A figure and its unit are one run, read left to right in
-                // either language: `7 USD / m`.
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: TextField(
-                    key: FactoryPricesScreen.fieldKey(f.id),
-                    controller: _text[f.id],
-                    readOnly: !editable,
-                    enabled: editable,
-                    textAlign: TextAlign.end,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      const LatinDigits(),
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
-                    // Room above the keyboard for the field and its message.
-                    scrollPadding: const EdgeInsets.only(bottom: 160),
-                    onChanged: (_) => setState(() => _problems.remove(f.id)),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      // The unit in sight before anything is typed.
-                      floatingLabelBehavior: FloatingLabelBehavior.always,
-                      suffixText: unit,
-                      errorText: _problems[f.id],
-                      errorMaxLines: 3,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+        RateFieldRow(
+          field: f,
+          controller: _text[f.id]!,
+          currency: list.currency,
+          editable: editable,
+          problem: _problems[f.id],
+          onChanged: () => setState(() => _problems.remove(f.id)),
         ),
       );
     }
@@ -616,7 +473,39 @@ class _FactoryPricesScreenState extends ConsumerState<FactoryPricesScreen> {
   }
 }
 
-/// Asks for the owner's PIN — or, where none is set yet, has it set.
+/// Said over the factory's figures to whoever may only read them, with the
+/// way to unlock them as the owner.
+class PricesLockedCard extends ConsumerWidget {
+  const PricesLockedCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      key: FactoryPricesScreen.readOnlyKey,
+      margin: const EdgeInsets.only(bottom: 14),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.l10n.fpOnlyOwner, style: text.titleSmall),
+            const SizedBox(height: 4),
+            Text(context.l10n.fpRatesNote, style: text.bodySmall),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              key: FactoryPricesScreen.unlockKey,
+              onPressed: () => signInOwner(context, ref),
+              icon: const Icon(Icons.lock_open_outlined),
+              label: Text(context.l10n.fpUnlock),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// The owner's PIN: set the first time, asked for after.
 class OwnerPinDialog extends StatefulWidget {
   final OwnerAccessStore store;

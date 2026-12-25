@@ -10,6 +10,7 @@ import '../../domain/text/names.dart';
 import '../l10n/l10n.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'customer_screen.dart';
 import 'design_name_screen.dart';
 import 'workspace_screen.dart';
@@ -217,7 +218,7 @@ class _StartScreenState extends ConsumerState<StartScreen>
     final forWhom = widget.setup.customer ?? '';
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.newDesign)),
+      appBar: AppNavBar(title: Text(context.l10n.newDesign)),
       body: LayoutBuilder(
         builder: (context, room) {
           final phone = room.maxWidth < 600;

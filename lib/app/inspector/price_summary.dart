@@ -337,6 +337,12 @@ class PriceBreakdown extends StatelessWidget {
           valueKey: includedKey(part),
           children: [CostNote(l.psIncludedNote)],
         );
+    // What of a part is inside another price while the rest is charged.
+    List<Widget> partly(PricedPart part) => [
+      if (result.includedItemsIn(part, w) case final items
+          when items.isNotEmpty)
+        CostNote(l.psPartlyIncluded(items.join(w.listComma))),
+    ];
     final profiles = linesOf(profileGroups);
     final normal = linesOf({PriceGroup.normalProfile});
     final panels = linesOf({PriceGroup.panel});
@@ -400,6 +406,8 @@ class PriceBreakdown extends StatelessWidget {
                 ),
                 CostNote(l.psSharedRate),
               ],
+              ...partly(PricedPart.borderLines),
+              ...partly(PricedPart.openingProfile),
             ],
           ),
         if (isNamed(PricedPart.panel))
@@ -455,7 +463,10 @@ class PriceBreakdown extends StatelessWidget {
             title: l.psHardware,
             icon: Icons.hardware_outlined,
             value: money(centsOf(hardware)),
-            children: [for (final line in hardware) row(line)],
+            children: [
+              for (final line in hardware) row(line),
+              ...partly(PricedPart.hardware),
+            ],
           ),
         if (labour.isNotEmpty)
           CostSection(

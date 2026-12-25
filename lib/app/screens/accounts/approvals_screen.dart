@@ -13,6 +13,7 @@ import '../../l10n/l10n.dart';
 import '../../state/cloud.dart';
 import '../../state/workspace.dart';
 import '../../theme/app_theme.dart';
+import '../app_menu.dart';
 import 'account_ui.dart';
 
 /// The owner's approval center: what the workers have asked for, waiting,
@@ -65,9 +66,8 @@ class _Approvals extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         backgroundColor: context.palette.shell,
-        appBar: AppBar(
-          backgroundColor: context.palette.band,
-          foregroundColor: context.palette.onBand,
+        appBar: AppNavBar(
+          here: AppPlace.approvals,
           title: Text(l.clApprovals),
           bottom: TabBar(
             labelColor: context.palette.onBand,

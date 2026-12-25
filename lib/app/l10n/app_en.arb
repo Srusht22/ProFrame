@@ -8104,30 +8104,9 @@
   "@glassIncluded": {
     "description": "[domain] Glass is part of another price."
   },
-  "fpCountTitle": "How this factory counts",
-  "@fpCountTitle": {
-    "description": "Factory prices: heading of how prices are counted"
-  },
-  "fpCountAbout": "Choose the way that is closest to yours. Then change any part below it.",
-  "@fpCountAbout": {
-    "description": "Factory prices: under that heading"
-  },
   "fpCountOwn": "Your own way",
   "@fpCountOwn": {
     "description": "Factory prices: the parts match no ready way"
-  },
-  "fpCountedBy": "Counted by",
-  "@fpCountedBy": {
-    "description": "Factory prices: heading over how each part is counted"
-  },
-  "fpCountEmpty": "Prices still empty for this way of counting: {count}. A design that needs one of them has no price until you write it.",
-  "@fpCountEmpty": {
-    "description": "Factory prices: warning before keeping",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "fpCountKept": "Each way keeps its own prices. If you change back, the old prices are still there.",
   "@fpCountKept": {
@@ -8148,10 +8127,6 @@
   "poGlassInPrice": "The factory's price already includes the glass.",
   "@poGlassInPrice": {
     "description": "Price options: glass is part of another price"
-  },
-  "fpCountEach": "Change each part",
-  "@fpCountEach": {
-    "description": "Factory prices: opens how each part is counted"
   },
   "psIncludedList": "In this price: {parts}.",
   "@psIncludedList": {
@@ -8233,5 +8208,157 @@
   "phWhole": "See the whole photo",
   "@phWhole": {
     "description": "Button on the photo while it is zoomed in"
+  },
+  "hgHinges": "Hinges",
+  "@hgHinges": {
+    "description": "[domain] Hardware priced apart: hinges"
+  },
+  "hgHandles": "Handles",
+  "@hgHandles": {
+    "description": "[domain] Hardware priced apart: handles"
+  },
+  "hgLocks": "Locks",
+  "@hgLocks": {
+    "description": "[domain] Hardware priced apart: locks"
+  },
+  "hgOther": "Other hardware",
+  "@hgOther": {
+    "description": "[domain] Hardware priced apart: letter plates, closers, screens, sensors"
+  },
+  "cpAllHardware": "One price for all hardware",
+  "@cpAllHardware": {
+    "description": "[domain] One price for handles, hinges and locks together"
+  },
+  "cbEachKind": "Each kind by itself",
+  "@cbEachKind": {
+    "description": "[domain] Way of counting: hinges, handles and locks each have their own price"
+  },
+  "cbAboutEachKind": "Hinges, handles and locks each have their own way and their own price.",
+  "@cbAboutEachKind": {
+    "description": "[domain] Explains counting each kind of hardware by itself"
+  },
+  "cbAboutGroupSet": "One price for each part that opens, however many of them are on it.",
+  "@cbAboutGroupSet": {
+    "description": "[domain] Explains one price an opening for one kind of hardware"
+  },
+  "cbAboutBorderMetre": "The metres of the frame and of every line inside the design.",
+  "@cbAboutBorderMetre": {
+    "description": "[domain] Explains counting the frame and lines by the metre"
+  },
+  "cbAboutOpeningMetre": "The metres around each part that opens.",
+  "@cbAboutOpeningMetre": {
+    "description": "[domain] Explains counting the opening profile by the metre"
+  },
+  "cbAboutCutArea": "The square metres of each one, as it is cut.",
+  "@cbAboutCutArea": {
+    "description": "[domain] Explains counting panel or glass by the square metre"
+  },
+  "cbAboutEachPiece": "Each piece has its own price.",
+  "@cbAboutEachPiece": {
+    "description": "[domain] Explains counting hardware by the piece"
+  },
+  "cbAboutIncluded": "Nothing is added for it. Its price is already inside another price.",
+  "@cbAboutIncluded": {
+    "description": "[domain] Explains a part included in another price"
+  },
+  "cbAboutNotUsed": "Each part is priced by itself.",
+  "@cbAboutNotUsed": {
+    "description": "[domain] Explains having no price for the whole product"
+  },
+  "lineGroupSet": "{group}, a set for each opening",
+  "@lineGroupSet": {
+    "description": "[domain] Price line: one kind of hardware by the opening",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "lineGroupAll": "{group}, one price",
+  "@lineGroupAll": {
+    "description": "[domain] Price line: one kind of hardware once for the design",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "pcTitle": "How prices are calculated",
+  "@pcTitle": {
+    "description": "Page and menu: how each part of the price is counted"
+  },
+  "pcIntro": "Press a part. Choose how you count it, and write its price.",
+  "@pcIntro": {
+    "description": "Under the title of the page"
+  },
+  "pcReady": "Ready ways",
+  "@pcReady": {
+    "description": "Heading: ready ways to count, chosen first"
+  },
+  "pcReadyAsk": "Count everything this way?",
+  "@pcReadyAsk": {
+    "description": "Dialog title before a ready way is applied"
+  },
+  "pcReadyBody": "Every part is changed to this way. Each way keeps its own prices, so you can change back.",
+  "@pcReadyBody": {
+    "description": "Dialog body before a ready way is applied"
+  },
+  "pcReadyDo": "Use this way",
+  "@pcReadyDo": {
+    "description": "Button: applies the ready way"
+  },
+  "pcHow": "How do you count it?",
+  "@pcHow": {
+    "description": "Heading over the ways of counting"
+  },
+  "pcPrice": "Price",
+  "@pcPrice": {
+    "description": "Heading over the price fields"
+  },
+  "pcExample": "Example: {sum}",
+  "@pcExample": {
+    "description": "A worked example under the prices, such as 6 m × 7.00 USD = 42.00 USD",
+    "placeholders": {
+      "sum": {
+        "type": "String"
+      }
+    }
+  },
+  "pcNoPrice": "No price yet",
+  "@pcNoPrice": {
+    "description": "A part that is charged for but has no price written"
+  },
+  "pcSaved": "Saved. A price worked out before now has to be calculated again.",
+  "@pcSaved": {
+    "description": "After a part's way and prices were kept"
+  },
+  "pcTogether": "In the one price for all hardware",
+  "@pcTogether": {
+    "description": "Choice: this hardware is in the price for all hardware"
+  },
+  "pcTogetherAbout": "It has no price of its own.",
+  "@pcTogetherAbout": {
+    "description": "Explains the choice above"
+  },
+  "pcChange": "Change how each part is counted",
+  "@pcChange": {
+    "description": "Button in Factory prices, opens the page"
+  },
+  "mnTitle": "Menu",
+  "@mnTitle": {
+    "description": "The burger button on every page's top bar"
+  },
+  "mnFactory": "Factory",
+  "@mnFactory": {
+    "description": "Heading in the menu over the factory's pages"
+  },
+  "psPartlyIncluded": "Not charged here, because it is inside another price: {parts}.",
+  "@psPartlyIncluded": {
+    "description": "Under a part of the price where some of it is inside another price",
+    "placeholders": {
+      "parts": {
+        "type": "String"
+      }
+    }
   }
 }

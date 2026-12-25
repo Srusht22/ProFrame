@@ -219,9 +219,8 @@ class Discount {
   bool get isNone => percent <= 0 && amount <= 0;
 
   /// What it says, in words: *10%*, *45.00 USD* — [money] writes an amount.
-  String describe(String Function(int cents) money) => percent > 0
-      ? '${_trim(percent)}%'
-      : money(Money.cents(amount));
+  String describe(String Function(int cents) money) =>
+      percent > 0 ? '${_trim(percent)}%' : money(Money.cents(amount));
 
   static String _trim(double v) => v == v.roundToDouble()
       ? v.toInt().toString()
@@ -315,6 +314,18 @@ class PriceResult {
   /// the price, so a quotation says so too.
   final Set<PricedPart> included;
 
+  /// What of a part is inside another price where the rest of that part is
+  /// not — the hinges, the aluminium's opening profile — by
+  /// `PriceList.itemKey`.
+  final Set<String> includedItems;
+
+  /// [includedItems] of [part], said in [w].
+  List<String> includedItemsIn(PricedPart part, Words w) => [
+    for (final key in includedItems)
+      if (key.split('.') case [final p, final item] when p == part.name)
+        ?part.itemLabelIn(w, item),
+  ];
+
   const PriceResult({
     required this.status,
     required this.currency,
@@ -329,6 +340,7 @@ class PriceResult {
     this.glassPriced,
     this.glassCharging = true,
     this.included = const {},
+    this.includedItems = const {},
   });
 
   /// A result with no price, for [status], saying why.
@@ -345,15 +357,20 @@ class PriceResult {
     currency: currency,
     category: category,
     priceListVersion: priceListVersion,
-    issues: [PriceIssue(why, say: say), ...more],
+    issues: [
+      PriceIssue(why, say: say),
+      ...more,
+    ],
   );
 
   bool get isPriced => status == PriceStatus.priced;
 
-  double sumOf(PriceGroup group) => _cents([
-    for (final l in lines)
-      if (l.group == group) l,
-  ]) / 100;
+  double sumOf(PriceGroup group) =>
+      _cents([
+        for (final l in lines)
+          if (l.group == group) l,
+      ]) /
+      100;
 
   /// What the design's own geometry costs, worked out from it by the price
   /// list's rates — profile, panel, glass, hardware, colour, labour and
@@ -406,6 +423,7 @@ class PriceResult {
     if (glassPriced != null) 'glassPriced': glassPriced,
     if (!glassCharging) 'glassCharging': false,
     if (included.isNotEmpty) 'included': [for (final p in included) p.name],
+    if (includedItems.isNotEmpty) 'includedItems': [...includedItems],
   };
 
   /// What the result says about glass, for a breakdown to show.
@@ -450,6 +468,11 @@ class PriceResult {
     included: {
       if (map['included'] case final List<Object?> kept)
         for (final p in kept) ?PricedPart.byName(p),
+    },
+    includedItems: {
+      if (map['includedItems'] case final List<Object?> kept)
+        for (final p in kept)
+          if (p is String) p,
     },
   );
 }
@@ -698,8 +721,7 @@ class PricingChoices {
       profileCategory: ProfileCategory.byName(json['profileCategory']),
       profileCategoryOf: {
         if (json['profileCategoryOf'] case final Map<String, Object?> kept)
-          for (final e in kept.entries)
-            e.key: ?ProfileCategory.byName(e.value),
+          for (final e in kept.entries) e.key: ?ProfileCategory.byName(e.value),
       },
     );
   }
@@ -718,8 +740,7 @@ class PricingChoices {
   static bool _sameCategories(
     Map<String, ProfileCategory> a,
     Map<String, ProfileCategory> b,
-  ) =>
-      a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
+  ) => a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
 
   static bool _sameExtras(List<ExtraCharge> a, List<ExtraCharge> b) {
     if (a.length != b.length) return false;

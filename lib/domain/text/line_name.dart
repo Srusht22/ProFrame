@@ -1,5 +1,6 @@
 import '../model/elements.dart';
 import '../model/materials.dart';
+import '../pricing/counted_by.dart';
 import '../pricing/price_list.dart';
 import '../pricing/profile_category.dart';
 import 'names.dart';
@@ -82,6 +83,10 @@ class LineName {
         return w.lineHardwareAll;
       case 'hardwareSet':
         return w.lineHardwareSet;
+      case 'hardwareGroup':
+        final group = HardwareGroup.byName(arg(0))?.labelIn(w);
+        if (group == null) return null;
+        return arg(1) == 'set' ? w.lineGroupSet(group) : w.lineGroupAll(group);
       case 'opening':
         final m = material(arg(0));
         return m == null ? null : w.lineOpeningProfile(m);

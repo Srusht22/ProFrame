@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,9 +9,10 @@ import '../l10n/name_text.dart';
 import '../state/access.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'customers_screen.dart' show initialsOf;
 import 'designs_screen.dart';
-import 'workspace_bars.dart';
+import 'side_menu.dart';
 
 /// What was chosen on [CustomerDesignsMenu].
 sealed class MenuChoice {
@@ -32,65 +31,21 @@ class GoChoice extends MenuChoice {
   const GoChoice(this.place);
 }
 
-enum MenuPlace { customer, everyone, newDesign }
+enum MenuPlace { customer, everyone, newDesign, priceRules, factoryPrices }
 
-/// The icon that opens the customer's other designs, first on the bar at the
-/// very top of a design, on a ground of its own so it reads as a button.
-///
-/// Its three lines are drawn here rather than taken from the icon font: a
-/// phone keeps that font from the version before, and an icon new to it is
-/// not there to be seen, which is how the user came to look for this button
-/// and find nothing.
+/// The burger that opens the customer's other designs, first on the bar at
+/// the very top of a design.
 class CustomerDesignsButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   const CustomerDesignsButton({super.key, required this.onPressed});
 
-  /// One of the three lines.
-  static const lineKey = ValueKey('customer-designs-line');
-
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    // A button of its own to a screen reader too, not a part of the title.
-    return Semantics(
-      container: true,
-      button: true,
-      label: context.l10n.dmTitle,
-      child: Tooltip(
-        message: context.l10n.dmTitle,
-        excludeFromSemantics: true,
-        child: Material(
-          color: p.onBand.withValues(alpha: 0.16),
-          borderRadius: BorderRadius.circular(12),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            key: CustomerDesignsMenu.buttonKey,
-            onTap: onPressed,
-            child: SizedBox.square(
-              dimension: 44,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var line = 0; line < 3; line++)
-                    Container(
-                      key: line == 0 ? lineKey : null,
-                      width: 21,
-                      height: 2.5,
-                      margin: const EdgeInsets.symmetric(vertical: 2),
-                      decoration: BoxDecoration(
-                        color: p.onBand,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BurgerButton(
+    tapKey: CustomerDesignsMenu.buttonKey,
+    label: context.l10n.dmTitle,
+    onPressed: onPressed,
+  );
 }
 
 /// The menu a design's own burger button opens: whose design this is, and
@@ -142,74 +97,14 @@ class CustomerDesignsMenu extends ConsumerStatefulWidget {
     required String customerId,
     required String openId,
     String? customer,
-  }) => showGeneralDialog<MenuChoice>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: context.l10n.fwClose,
-    barrierColor: Colors.transparent,
-    transitionDuration: BarMotion.of(
-      context,
-      const Duration(milliseconds: 320),
-    ),
-    pageBuilder: (_, _, _) => CustomerDesignsMenu(
+  }) => SideMenu.show(
+    context,
+    CustomerDesignsMenu(
       customerId: customerId,
       openId: openId,
       customer: customer,
     ),
-    transitionBuilder: (context, animation, _, child) {
-      final t = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
-      final rtl = Directionality.of(context) == TextDirection.rtl;
-      return Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: AnimatedBuilder(
-                animation: t,
-                builder: (context, _) => BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: 16 * t.value,
-                    sigmaY: 16 * t.value,
-                  ),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: AlignmentDirectional.centerStart,
-                        end: AlignmentDirectional.centerEnd,
-                        colors: [
-                          ground.withValues(alpha: 0.96 * t.value),
-                          ground.withValues(alpha: 0.9 * t.value),
-                          ground.withValues(alpha: 0.55 * t.value),
-                        ],
-                        stops: const [0, 0.55, 1],
-                      ),
-                    ),
-                    child: const SizedBox.expand(),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          FadeTransition(
-            opacity: t,
-            child: SlideTransition(
-              position: Tween(
-                begin: Offset(rtl ? 0.18 : -0.18, 0),
-                end: Offset.zero,
-              ).animate(t),
-              child: child,
-            ),
-          ),
-        ],
-      );
-    },
   );
-
-  /// The house green, deep enough for white words in either appearance.
-  static const ground = Color(0xFF012B26);
 
   @override
   ConsumerState<CustomerDesignsMenu> createState() =>
@@ -217,8 +112,6 @@ class CustomerDesignsMenu extends ConsumerStatefulWidget {
 }
 
 class _CustomerDesignsMenuState extends ConsumerState<CustomerDesignsMenu> {
-  static const _quiet = Color(0xFFA9C2BE);
-
   final _designs = <DesignSummary>[];
   final _search = TextEditingController();
   final _scroll = ScrollController();
@@ -306,177 +199,127 @@ class _CustomerDesignsMenuState extends ConsumerState<CustomerDesignsMenu> {
         ref.watch(customerNameProvider(widget.customerId)).value ??
         widget.customer ??
         '';
-    final width = MediaQuery.sizeOf(context).width;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: Stack(
-        children: [
-          // Anywhere off the menu puts it away.
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              excludeFromSemantics: true,
-              onTap: () => Navigator.of(context).pop(),
-            ),
-          ),
-          SafeArea(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: SizedBox(
-                width: width < 480 ? width : 420,
-                child: Stack(
-                  children: [
-                    Positioned.fill(child: _list(context, name)),
-                    PositionedDirectional(
-                      start: 16,
-                      end: 16,
-                      bottom: 16,
-                      child: _searching ? _searchBar(context) : _foot(context),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return SideMenu(
+      foot: _searching ? _searchBar(context) : _foot(context),
+      child: _list(context, name),
     );
   }
 
   Widget _list(BuildContext context, String name) {
     final l = context.l10n;
-    // Its last rows fade out under the buttons at the foot.
-    return ShaderMask(
-      shaderCallback: (box) => LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: const [Colors.white, Colors.white, Colors.transparent],
-        stops: [0, (1 - 96 / box.height).clamp(0.0, 1.0), 1],
-      ).createShader(box),
-      blendMode: BlendMode.dstIn,
-      child: ListView(
-        key: CustomerDesignsMenu.listKey,
-        controller: _scroll,
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 104),
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: AppTheme.accent,
-                child: Text(
-                  initialsOf(name),
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
-                  ),
+    return ListView(
+      key: CustomerDesignsMenu.listKey,
+      controller: _scroll,
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 16, 104),
+      children: [
+        Row(
+          children: [
+            CircleAvatar(
+              radius: 24,
+              backgroundColor: AppTheme.accent,
+              child: Text(
+                initialsOf(name),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.primary,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    NameText(
-                      name,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NameText(
+                    name,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  if (_all case final count?)
+                    Text(
+                      l.designsCount(count),
                       style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        fontSize: 13.5,
+                        color: SideMenu.quiet,
                       ),
                     ),
-                    if (_all case final count?)
-                      Text(
-                        l.designsCount(count),
-                        style: const TextStyle(fontSize: 13.5, color: _quiet),
-                      ),
-                  ],
-                ),
+                ],
               ),
-              IconButton(
-                tooltip: l.fwClose,
-                onPressed: () => Navigator.of(context).pop(),
-                icon: const Icon(Icons.close, color: Colors.white),
-              ),
-            ],
+            ),
+            IconButton(
+              tooltip: l.fwClose,
+              onPressed: () => Navigator.of(context).pop(),
+              icon: const Icon(Icons.close, color: Colors.white),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        _place(
+          CustomerDesignsMenu.customerKey,
+          Icons.person_outline,
+          l.dmCustomerPage,
+          MenuPlace.customer,
+        ),
+        _place(
+          CustomerDesignsMenu.everyoneKey,
+          Icons.groups_outlined,
+          l.customersAll,
+          MenuPlace.everyone,
+        ),
+        _place(
+          AppMenu.placeKey(AppPlace.priceRules),
+          AppPlace.priceRules.icon,
+          l.pcTitle,
+          MenuPlace.priceRules,
+        ),
+        _place(
+          AppMenu.placeKey(AppPlace.factoryPrices),
+          AppPlace.factoryPrices.icon,
+          l.fpTitle,
+          MenuPlace.factoryPrices,
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(4, 18, 4, 8),
+          child: Text(
+            l.designsTitle,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
-          const SizedBox(height: 14),
-          _place(
-            CustomerDesignsMenu.customerKey,
-            Icons.person_outline,
-            l.dmCustomerPage,
-            MenuPlace.customer,
+        ),
+        for (final design in _designs)
+          _DesignRow(
+            key: CustomerDesignsMenu.rowKey(design.id),
+            design: design,
+            open: design.id == widget.openId,
+            onTap: () => _choose(OpenDesignChoice(design)),
           ),
-          _place(
-            CustomerDesignsMenu.everyoneKey,
-            Icons.groups_outlined,
-            l.customersAll,
-            MenuPlace.everyone,
-          ),
+        if (_loaded && _designs.isEmpty)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(4, 18, 4, 8),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
             child: Text(
-              l.designsTitle,
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-              ),
+              _search.text.trim().isEmpty
+                  ? l.noDesignsYet
+                  : l.noDesignsMatch('“${_search.text.trim()}”'),
+              style: const TextStyle(fontSize: 14, color: SideMenu.quiet),
             ),
           ),
-          for (final design in _designs)
-            _DesignRow(
-              key: CustomerDesignsMenu.rowKey(design.id),
-              design: design,
-              open: design.id == widget.openId,
-              onTap: () => _choose(OpenDesignChoice(design)),
-            ),
-          if (_loaded && _designs.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-              child: Text(
-                _search.text.trim().isEmpty
-                    ? l.noDesignsYet
-                    : l.noDesignsMatch('“${_search.text.trim()}”'),
-                style: const TextStyle(fontSize: 14, color: _quiet),
-              ),
-            ),
-        ],
-      ),
+      ],
     );
   }
 
   Widget _place(Key key, IconData icon, String label, MenuPlace place) =>
-      Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: key,
-          onTap: () => _choose(GoChoice(place)),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            child: Row(
-              children: [
-                Icon(icon, size: 26, color: Colors.white),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+      SideMenuRow(
+        key: key,
+        icon: icon,
+        label: label,
+        onTap: () => _choose(GoChoice(place)),
       );
 
   /// **New Design** for this customer, and the search.
@@ -534,7 +377,7 @@ class _CustomerDesignsMenuState extends ConsumerState<CustomerDesignsMenu> {
       padding: const EdgeInsetsDirectional.only(start: 18, end: 4),
       child: Row(
         children: [
-          const Icon(Icons.search, color: _quiet, size: 22),
+          const Icon(Icons.search, color: SideMenu.quiet, size: 22),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -545,7 +388,7 @@ class _CustomerDesignsMenuState extends ConsumerState<CustomerDesignsMenu> {
               style: const TextStyle(fontSize: 16, color: Colors.white),
               decoration: InputDecoration(
                 hintText: context.l10n.searchDesignsHint,
-                hintStyle: const TextStyle(color: _quiet),
+                hintStyle: const TextStyle(color: SideMenu.quiet),
                 hintMaxLines: 1,
                 filled: false,
                 border: InputBorder.none,
@@ -583,7 +426,7 @@ class _DesignRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const quiet = _CustomerDesignsMenuState._quiet;
+    const quiet = SideMenu.quiet;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Semantics(

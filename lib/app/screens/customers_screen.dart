@@ -10,6 +10,7 @@ import '../state/pricing.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
 import 'accounts/cloud_header.dart';
+import 'app_menu.dart';
 import 'appearance_button.dart';
 import 'customer_screen.dart';
 import 'factory_defaults_screen.dart';
@@ -374,9 +375,17 @@ class _Header extends StatelessWidget {
                   icon: const Icon(Icons.arrow_back, color: AppTheme.accent),
                 ),
               ),
+            // The menu, where it is on every other page.
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 12),
+              child: AppMenuButton(here: AppPlace.customers),
+            ),
             Expanded(
               child: Text(
                 context.l10n.brandWordmark,
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.fade,
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,

@@ -17,6 +17,7 @@ import '../../domain/site/site_to_design.dart';
 import '../../infrastructure/site_photo_store.dart';
 import '../canvas/view_transform.dart';
 import '../l10n/l10n.dart';
+import '../screens/app_menu.dart';
 import '../state/access.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
@@ -836,7 +837,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
         ref.offers(Capability.designsEdit) &&
         !ref.watch(workspaceProvider.select((s) => s.design)).isUnsupported;
     return Scaffold(
-      appBar: AppBar(
+      appBar: AppNavBar(
         title: Text(l.phTitle),
         actions: [
           if (photo != null && mayMark) ...[

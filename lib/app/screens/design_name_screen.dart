@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../domain/model/new_design_setup.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_theme.dart';
+import 'app_menu.dart';
 import 'start_screen.dart';
 
 /// **Design name**: the step of a new design that asks what the design is
@@ -73,7 +74,7 @@ class _DesignNameScreenState extends State<DesignNameScreen> {
     final who = widget.setup.customer?.trim() ?? '';
     final problem = _problem;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.newDesign)),
+      appBar: AppNavBar(title: Text(context.l10n.newDesign)),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(

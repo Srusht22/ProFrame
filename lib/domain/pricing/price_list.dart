@@ -109,14 +109,44 @@ class PriceList {
   /// Read through [wayOf].
   final Map<PricedPart, CountedBy> countedBy;
 
+  /// What is counted its own way within a part, by [itemKey]: PVC's profile
+  /// one way and aluminium's another, hinges one way and handles another.
+  /// Anything not here follows its part. Read through [wayOf].
+  final Map<String, CountedBy> itemWays;
+
   /// The rates of the parts counted another way than usual, by
   /// [RateIds.by]: each way of counting has rates of its own, kept here
   /// whether or not the part is counted that way now, so changing back
   /// loses nothing. The usual way's rates are the fields above.
   final Map<String, double> ratesBy;
 
-  /// How [part] is counted.
-  CountedBy wayOf(PricedPart part) => countedBy[part] ?? part.usual;
+  /// How [part] is counted — or [item] of it, one of [itemsOf].
+  CountedBy wayOf(PricedPart part, [String? item]) =>
+      ownWayOf(part, item) ?? countedBy[part] ?? part.usual;
+
+  /// The way [item] of [part] was given for itself, or null where it
+  /// follows the rest of its part.
+  CountedBy? ownWayOf(PricedPart part, String? item) =>
+      item == null ? null : itemWays[itemKey(part, item)];
+
+  static String itemKey(PricedPart part, String item) => '${part.name}.$item';
+
+  /// What can be counted its own way within [part]: each material's
+  /// profile, each kind of hardware. Null is the part itself, where it is
+  /// one thing.
+  List<String?> itemsOf(PricedPart part) => switch (part) {
+    PricedPart.borderLines ||
+    PricedPart.openingProfile => [for (final m in profiles.keys) m.name],
+    PricedPart.hardware => [for (final g in HardwareGroup.values) g.name],
+    _ => const [null],
+  };
+
+  /// Whether the hardware has one price together — a set for each opening
+  /// or for the design — which every kind not counted for itself is in.
+  bool get hardwareTogether {
+    final way = wayOf(PricedPart.hardware);
+    return way.charges && way != CountedBy.piece;
+  }
 
   /// The rate kept under [id] for [way], or null where the factory has not
   /// written one — which is no price, never another way's figure.
@@ -129,15 +159,35 @@ class PriceList {
         (p) =>
             p != PricedPart.sliding && (p != PricedPart.glass || chargesGlass),
       )
-      .every((p) => !wayOf(p).charges);
+      .every((p) => itemsOf(p).every((i) => !wayOf(p, i).charges));
 
-  /// This list with [part] counted [way].
-  PriceList counting(PricedPart part, CountedBy way) =>
-      copyWith(countedBy: {...countedBy, part: way});
+  /// This list with [part] counted [way], everything in it alike.
+  PriceList counting(PricedPart part, CountedBy way) => copyWith(
+    countedBy: {...countedBy, part: way},
+    itemWays: {
+      for (final e in itemWays.entries)
+        if (!e.key.startsWith('${part.name}.')) e.key: e.value,
+    },
+  );
+
+  /// This list with [item] of [part] counted [way] and the rest of the part
+  /// as it was; null has it follow its part again.
+  PriceList countingItem(PricedPart part, String? item, CountedBy? way) {
+    if (item == null) return counting(part, way ?? part.usual);
+    final ways = {...itemWays}..remove(itemKey(part, item));
+    // The same way as the rest is not a way of its own — except beside
+    // hardware priced together, where the same words mean one price for all
+    // of it and one for this kind alone.
+    final alike =
+        way == wayOf(part) &&
+        !(part == PricedPart.hardware && hardwareTogether);
+    if (way != null && !alike) ways[itemKey(part, item)] = way;
+    return copyWith(itemWays: ways);
+  }
 
   /// This list counting as [style] says. Its rates are untouched.
   PriceList countingAs(CountingStyle style) =>
-      copyWith(countedBy: style.counts);
+      copyWith(countedBy: style.counts, itemWays: const {});
 
   /// What an older list held that the current schema has no place for, said
   /// in words, where it was migrated. Nothing is invented in its stead.
@@ -182,6 +232,7 @@ class PriceList {
     this.migrationSays = const [],
     this.chargesGlass = false,
     this.countedBy = const {},
+    this.itemWays = const {},
     this.ratesBy = const {},
   });
 
@@ -212,6 +263,7 @@ class PriceList {
     List<MigrationNote>? migrationSays,
     bool? chargesGlass,
     Map<PricedPart, CountedBy>? countedBy,
+    Map<String, CountedBy>? itemWays,
     Map<String, double>? ratesBy,
     bool clearCustomGlass = false,
     bool clearCustomSealedGlass = false,
@@ -245,6 +297,7 @@ class PriceList {
     migrationSays: migrationSays ?? this.migrationSays,
     chargesGlass: chargesGlass ?? this.chargesGlass,
     countedBy: countedBy ?? this.countedBy,
+    itemWays: itemWays ?? this.itemWays,
     ratesBy: ratesBy ?? this.ratesBy,
   );
 
@@ -279,15 +332,15 @@ class PriceList {
     // Written only where something is counted another way than usual, or
     // has a rate for one, for the same reason. In a steady order, so the
     // same choices are the same list.
-    if (PricedPart.values.any((p) => wayOf(p) != p.usual))
+    if (itemWays.isNotEmpty ||
+        PricedPart.values.any((p) => wayOf(p) != p.usual))
       'countedBy': {
         for (final p in PricedPart.values)
           if (wayOf(p) != p.usual) p.name: wayOf(p).name,
+        for (final k in itemWays.keys.toList()..sort()) k: itemWays[k]!.name,
       },
     if (ratesBy.isNotEmpty)
-      'ratesBy': {
-        for (final k in ratesBy.keys.toList()..sort()) k: ratesBy[k],
-      },
+      'ratesBy': {for (final k in ratesBy.keys.toList()..sort()) k: ratesBy[k]},
   };
 
   /// The list kept as [json]. **A figure that is not a price is left out
@@ -330,6 +383,12 @@ class PriceList {
       countedBy: {
         if (json['countedBy'] case final Map<String, Object?> raw)
           for (final p in PricedPart.values) p: ?p.wayNamed(raw[p.name]),
+      },
+      itemWays: {
+        if (json['countedBy'] case final Map<String, Object?> raw)
+          for (final MapEntry(:key, :value) in raw.entries)
+            if (key.split('.') case [final part, _])
+              key: ?PricedPart.byName(part)?.wayNamed(value),
       },
       ratesBy: rates(json['ratesBy'], (k) => k),
       currency: currency,
@@ -605,9 +664,7 @@ class FactoryColour {
     'name': name,
     'swatch': swatch,
     'grade': grade.name,
-    'rates': {
-      for (final m in materials) m.name: rates[m]?.toJson(),
-    },
+    'rates': {for (final m in materials) m.name: rates[m]?.toJson()},
     if (!active) 'active': false,
     'order': order,
   };
@@ -629,7 +686,10 @@ class FactoryColour {
       name: name,
       swatch: swatch,
       grade:
-          PriceList._byName(ColourGrade.values, json['grade'] as String? ?? '') ??
+          PriceList._byName(
+            ColourGrade.values,
+            json['grade'] as String? ?? '',
+          ) ??
           ColourGrade.nonStandard,
       rates: {
         if (json['rates'] case final Map<String, Object?> raw)
@@ -795,8 +855,10 @@ class ProfileRate {
       categories: {
         if (json['categories'] case final Map<String, Object?> raw)
           for (final e in raw.entries)
-            if ((ProfileCategory.byName(e.key), PriceList.price(e.value))
-                case (final c?, final rate?))
+            if ((ProfileCategory.byName(e.key), PriceList.price(e.value)) case (
+              final c?,
+              final rate?,
+            ))
               c: rate,
       },
       special: ColourSurcharge.fromJson(json['special']),
