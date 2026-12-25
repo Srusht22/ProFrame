@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#013E37">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Draw a door or window by hand and get your own editable parametric 3D design.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="proframe">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>ProFrame</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!-- Up at once, before the application has arrived: its mark, drawn. Its
+       shapes are the application's own (`LogoShapes`), held to them by
+       test/app/the_logo_test.dart. -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #013E37; }
+    #opening { position: fixed; inset: 0; display: grid; place-items: center; background: #013E37; }
+    #opening svg { width: 76px; height: 88px; }
+    #opening .frame { stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.1s ease-out forwards; }
+    #opening .leaf { opacity: 0; animation: come .5s .7s ease-out forwards; }
+    #opening .bar { width: 120px; height: 3px; border-radius: 2px; background: #14594F; overflow: hidden; margin-top: 26px; }
+    #opening .bar i { display: block; height: 100%; background: #FFEFB3; transform-origin: left; animation: fill 9s cubic-bezier(.1,.7,.2,1) forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes come { to { opacity: 1; } }
+    @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
+    @media (prefers-reduced-motion: reduce) { #opening * { animation-duration: .01s !important; animation-delay: 0s !important; } }
+  </style>
+  <div id="opening" role="img" aria-label="ProFrame">
+    <div>
+      <svg viewBox="0 0 76 88" style="display:block;margin:0 auto"><rect class="frame" x="4" y="4" width="68" height="80" rx="8" fill="none" stroke="#FFFFFF" stroke-width="6"/><path class="leaf" d="M14 14 L47 24 L47 64 L14 74 Z" fill="#FFEFB3"/></svg>
+      <div class="bar"><i></i></div>
+    </div>
+  </div>
+  <script>
+    // The application is laid over this page, in its own green, so the mark
+    // stands until there is a picture to cover it. Flutter's word for that
+    // can come up to a second early: this is only cleared away well after.
+    window.addEventListener('flutter-first-frame', function () {
+      setTimeout(function () {
+        var o = document.getElementById('opening');
+        if (o) o.remove();
+      }, 2500);
+    });
+  </script>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
