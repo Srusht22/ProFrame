@@ -36,18 +36,10 @@ Future<void> _icon(
         radius: 0.75,
       ).createShader(all),
   );
-  if (px >= 72 && !bleed) {
-    canvas.drawRRect(
-      tile.deflate(3),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9
-        ..color = BrandLogoPainter.rose[1].withValues(alpha: 0.75),
-    );
-  }
-  final side = 100 * mark;
-  canvas.translate((100 - side) / 2, (100 - side) / 2);
-  BrandLogoPainter(detail: px * mark >= 72).paint(canvas, Size.square(side));
+  final high = 100 * mark;
+  final wide = high * LogoShapes.box.width / LogoShapes.box.height;
+  canvas.translate((100 - wide) / 2, (100 - high) / 2);
+  const BrandLogoPainter().paint(canvas, Size(wide, high));
   final image = await recorder.endRecording().toImage(px, px);
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   File(path).writeAsBytesSync(bytes!.buffer.asUint8List());
@@ -55,13 +47,13 @@ Future<void> _icon(
 
 void main() => testWidgets('the icons', (tester) async {
   await tester.runAsync(() async {
-    await _icon('web/favicon.png', 48, mark: 0.88);
+    await _icon('web/favicon.png', 48, mark: 0.72);
     for (final px in [192, 512]) {
-      await _icon('web/icons/Icon-$px.png', px, mark: 0.8);
+      await _icon('web/icons/Icon-$px.png', px, mark: 0.6);
       await _icon(
         'web/icons/Icon-maskable-$px.png',
         px,
-        mark: 0.62,
+        mark: 0.5,
         bleed: true,
       );
     }
@@ -73,7 +65,7 @@ void main() => testWidgets('the icons', (tester) async {
       ('xxhdpi', 144),
       ('xxxhdpi', 192),
     ]) {
-      await _icon('$android$name/ic_launcher.png', px, mark: 0.8);
+      await _icon('$android$name/ic_launcher.png', px, mark: 0.6);
     }
     const ios = 'ios/Runner/Assets.xcassets/AppIcon.appiconset/';
     for (final file in Directory(ios).listSync().whereType<File>()) {
@@ -81,7 +73,7 @@ void main() => testWidgets('the icons', (tester) async {
           .firstMatch(file.path);
       if (size == null) continue;
       final px = double.parse(size.group(1)!) * int.parse(size.group(2)!);
-      await _icon(file.path, px.round(), mark: 0.8, bleed: true);
+      await _icon(file.path, px.round(), mark: 0.6, bleed: true);
     }
   });
 });

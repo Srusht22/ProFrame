@@ -9,15 +9,19 @@ import 'package:proframe/app/canvas/cad_painter.dart';
 import 'package:proframe/app/canvas/cad_view.dart';
 import 'package:proframe/app/canvas/design_painter.dart';
 import 'package:proframe/app/canvas/drawing_surface.dart';
+import 'package:proframe/app/canvas/floating_bar.dart';
 import 'package:proframe/app/canvas/view_controls.dart';
 import 'package:proframe/app/canvas/view_transform.dart';
 import 'package:proframe/app/screens/customer_screen.dart';
 import 'package:proframe/app/state/tools.dart';
 import 'package:proframe/app/state/workspace.dart';
 import 'package:proframe/app/theme/app_theme.dart';
+import 'package:proframe/app/viewer/angles_button.dart';
 import 'package:proframe/app/viewer/model_painter.dart';
 import 'package:proframe/app/viewer/model_view.dart';
 import 'package:proframe/app/viewer/view_mode.dart';
+import 'package:proframe/app/viewer/view_mode_switch.dart';
+import 'package:proframe/app/viewer/view_sheet.dart';
 import 'package:proframe/domain/solid/camera.dart';
 import 'package:proframe/domain/solid/mesh.dart';
 import 'package:proframe/domain/solid/mesh_builder.dart';
@@ -27,6 +31,7 @@ import 'a_customer_s_page_test.dart' as page;
 import 'a_design_in_every_view_test.dart' as every;
 import 'customers_screen_test.dart' as customers;
 import 'materials_read_as_materials_test.dart' as showcase;
+import 'new_design.dart';
 import 'the_designs_screen_test.dart' as screen;
 
 // Phase 19 of the CAD and 3D work: the polish, where it was more than looks.
@@ -95,7 +100,8 @@ void main() {
         for (final (view, widget) in [
           (WorkspaceView.draw, DrawingSurface),
           (WorkspaceView.plan, CadView),
-          (WorkspaceView.model, ModelView),
+          // A phone has no room over the model for any: the next test.
+          if (size != _phone) (WorkspaceView.model, ModelView),
         ]) {
           await every.showView(tester, view);
           final controls = find.byType(ViewControls);
@@ -144,6 +150,99 @@ void main() {
           expect(at.$1, closeTo(first.$1, 0.5), reason: '$view right');
           expect(at.$2, closeTo(first.$2, 0.5), reason: '$view bottom');
         }
+      });
+    }
+
+    // The user's words, over their phone with five bars ringed in red: *I
+    // cannot see the design because of those things.*
+    for (final size in const [
+      Size(360, 640),
+      _phone,
+      Size(440, 956),
+      Size(844, 390),
+    ]) {
+      testWidgets('on a ${size.width.round()} × ${size.height.round()} phone '
+          'nothing at all stands over the model, and all of it is behind '
+          'View', (tester) async {
+        final c = await _openAdam(tester, _phone);
+        await every.showView(tester, WorkspaceView.model);
+        // Turned on its side, or a smaller one.
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.binding.setSurfaceSize(size);
+        await tester.pumpAndSettle();
+        Rect picture() => tester.getRect(
+          find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is ModelPainter,
+          ),
+        );
+        final simple = picture();
+        for (final everything in [false, true]) {
+          if (everything) await showEverything(tester);
+          final view = picture();
+          final over = find.descendant(
+            of: find.byType(ModelView),
+            matching: find.byWidgetPredicate(
+              (w) =>
+                  w is FloatingBar ||
+                  w is Text ||
+                  w is Icon ||
+                  w is IconButton ||
+                  w is InkWell,
+            ),
+          );
+          for (final e in over.evaluate()) {
+            final at = tester.getRect(find.byWidget(e.widget));
+            expect(at.overlaps(view), isFalse, reason: '${e.widget}');
+          }
+          expect(find.byType(ViewControls), findsNothing);
+          expect(tester.takeException(), isNull);
+        }
+        expect(
+          picture().height,
+          simple.height,
+          reason: 'More takes nothing from the model',
+        );
+
+        // Everything there was is one press away.
+        final saved = jsonEncode(c.read(workspaceProvider).design.toJson());
+        await tester.tap(find.byKey(ViewSheet.buttonKey));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        for (final key in [
+          for (final m in ViewMode.values) ViewModeSwitch.keyOf(m),
+          Angle.keyOf(Angle.above),
+          for (final p in Projection.values) projectionKeyOf(p),
+          ViewSheet.groundKey,
+          ViewControls.resetKey,
+        ]) {
+          expect(find.byKey(key), findsOneWidget, reason: '$key');
+        }
+        expect(find.byType(SolidNumber), findsNWidgets(2));
+        expect(find.byType(ModelReadout), findsOneWidget);
+        final flat = find.byKey(projectionKeyOf(Projection.parallel));
+        await tester.ensureVisible(flat);
+        await tester.pumpAndSettle();
+        await tester.tap(flat);
+        await tester.pumpAndSettle();
+        expect(find.byType(ViewSheet), findsNothing, reason: 'it goes away');
+        expect(
+          c.read(workspaceProvider).camera.projection,
+          Projection.parallel,
+        );
+
+        // And the whole design is one press away from anywhere.
+        final fitted = c.read(workspaceProvider).camera.zoom;
+        c.read(workspaceProvider.notifier).zoomCamera(3);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(ModelView.wholeKey));
+        await tester.pumpAndSettle();
+        expect(
+          c.read(workspaceProvider).camera.zoom,
+          closeTo(fitted, fitted * 0.2),
+        );
+        expect(jsonEncode(c.read(workspaceProvider).design.toJson()), saved);
       });
     }
 

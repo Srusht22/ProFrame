@@ -18,6 +18,26 @@ as they were on the day that device moved to 1.11.0. Going forward again shows
 the newer work again, but not what was done while on the old version. So copy
 anything important before going back that far.
 
+## v1.12.0 — 25 December 2026
+
+**The whole design can be seen in 3D on a phone, and the first logo is back.**
+
+- On a phone nothing stands over the 3D design any more. The five bars and
+  boxes that covered it are gone from the picture.
+- They are all behind one button, **View**, above the design: how it looks,
+  where to look from, perspective or orthographic, and reset. Press one and
+  the list goes away, so the design is seen at once.
+- With **More** on, the depth, the profile and the other views are in the same
+  list, so the design keeps its full size.
+- One finger turns the design, two fingers bring it closer. The small frame
+  button shows all of it again.
+- On a tablet and a laptop nothing moved.
+- The first logo is back: the white frame with the cream open door, on the
+  loading page and the welcome page. The opening animation with the door, the
+  window and the sliding panel is back too.
+- The app's icon and the browser tab now show the same logo.
+- To have the other logo again, go back to v1.11.0.
+
 ## v1.11.0 — 25 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/e950064728ad500d3c596d7f30921639e8c32fc7) (`e950064`)

@@ -15,6 +15,7 @@ import 'package:proframe/app/viewer/model_painter.dart';
 import 'package:proframe/app/viewer/model_view.dart';
 import 'package:proframe/app/viewer/view_mode.dart';
 import 'package:proframe/app/viewer/view_mode_switch.dart';
+import 'package:proframe/app/viewer/view_sheet.dart';
 import 'package:proframe/domain/dimensions/measurements.dart';
 import 'package:proframe/domain/dimensions/units.dart';
 import 'package:proframe/domain/geometry/vec2.dart';
@@ -579,7 +580,7 @@ void main() {
       ('a laptop', every.laptop),
       ('a phone', const Size(390, 844)),
     ]) {
-      testWidgets('on $name: the selector sits in the band over the model, '
+      testWidgets('on $name: the selector is clear of the model, '
           'and every mode is the same geometry and changes nothing', (
         tester,
       ) async {
@@ -592,35 +593,39 @@ void main() {
         final geometry = every.facets(every.painterOf<ModelPainter>(tester));
         expect(state.viewMode, ViewMode.realistic);
 
-        // Where it is: in the top band, clear of the projection switch.
-        final view = tester.getRect(find.byType(ModelView));
-        final spread = find.byKey(ViewModeSwitch.keyOf(ViewMode.technical));
-        final menu = find.byKey(ViewModeSwitch.menuKey);
-        final switchRect = tester.getRect(find.byType(ViewModeSwitch));
-        final projection = tester.getRect(
-          find.byKey(const ValueKey('camera-perspective')),
+        final phone = size != every.laptop;
+        final menu = find.byKey(
+          phone ? ViewSheet.buttonKey : ViewModeSwitch.menuKey,
         );
-        final model = tester.getRect(
-          find
-              .descendant(
-                of: find.byType(ModelView),
-                matching: find.byType(CustomPaint),
-              )
-              .last,
-        );
-        expect(switchRect.left, greaterThanOrEqualTo(view.left));
-        expect(
-          switchRect.bottom,
-          lessThanOrEqualTo(model.top + ModelView.controlsTop),
-          reason: 'the model is framed clear of the band it is in',
-        );
-        expect(switchRect.overlaps(projection), isFalse);
-        if (size == every.laptop) {
+        // Where it is: in the top band, clear of the projection switch — or,
+        // on a phone, not over the model at all but behind **View**.
+        if (phone) {
+          expect(find.byType(ViewModeSwitch), findsNothing);
+          expect(menu, findsOneWidget);
+        } else {
+          final view = tester.getRect(find.byType(ModelView));
+          final spread = find.byKey(ViewModeSwitch.keyOf(ViewMode.technical));
+          final switchRect = tester.getRect(find.byType(ViewModeSwitch));
+          final projection = tester.getRect(
+            find.byKey(const ValueKey('camera-perspective')),
+          );
+          final model = tester.getRect(
+            find
+                .descendant(
+                  of: find.byType(ModelView),
+                  matching: find.byType(CustomPaint),
+                )
+                .last,
+          );
+          expect(switchRect.left, greaterThanOrEqualTo(view.left));
+          expect(
+            switchRect.bottom,
+            lessThanOrEqualTo(model.top + ModelView.controlsTop),
+            reason: 'the model is framed clear of the band it is in',
+          );
+          expect(switchRect.overlaps(projection), isFalse);
           expect(spread, findsOneWidget);
           expect(menu, findsNothing);
-        } else {
-          expect(menu, findsOneWidget);
-          expect(spread, findsNothing);
         }
 
         for (final mode in [...ViewMode.shown, ViewMode.realistic]) {

@@ -6037,4 +6037,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String kpClash(String name, String copy) {
     return '“$name” was also changed on another device. Both are kept: yours is “$copy”.';
   }
+
+  @override
+  String get mvView => 'View';
+
+  @override
+  String get mvHow => 'How it looks';
+
+  @override
+  String get mvFrom => 'Look from';
+
+  @override
+  String get mvWhole => 'Show all of it';
+
+  @override
+  String get mvHint =>
+      'Turn it with one finger. Use two fingers to bring it closer or move it.';
 }

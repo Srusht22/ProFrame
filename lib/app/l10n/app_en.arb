@@ -8499,5 +8499,25 @@
         "type": "String"
       }
     }
+  },
+  "mvView": "View",
+  "@mvView": {
+    "description": "Button beside the 3D model on a phone: opens everything about how it is looked at"
+  },
+  "mvHow": "How it looks",
+  "@mvHow": {
+    "description": "Heading: the ways the 3D model is drawn"
+  },
+  "mvFrom": "Look from",
+  "@mvFrom": {
+    "description": "Heading: the places the 3D model is looked at from"
+  },
+  "mvWhole": "Show all of it",
+  "@mvWhole": {
+    "description": "Button beside the 3D model: fits the whole design in the picture"
+  },
+  "mvHint": "Turn it with one finger. Use two fingers to bring it closer or move it.",
+  "@mvHint": {
+    "description": "How the 3D model is turned and brought closer on a phone"
   }
 }

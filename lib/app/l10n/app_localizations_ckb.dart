@@ -6031,4 +6031,20 @@ class AppLocalizationsCkb extends AppLocalizations {
   String kpClash(String name, String copy) {
     return '“$name” لەسەر ئامێرێکی تریش گۆڕدرابوو. هەردووکیان هەڵگیراون: ئەوەی تۆ “$copy”ە.';
   }
+
+  @override
+  String get mvView => 'بینین';
+
+  @override
+  String get mvHow => 'شێوازی پیشاندان';
+
+  @override
+  String get mvFrom => 'لە کوێوە سەیر دەکەیت';
+
+  @override
+  String get mvWhole => 'هەمووی پیشان بدە';
+
+  @override
+  String get mvHint =>
+      'بە یەک پەنجە بیسووڕێنە. بە دوو پەنجە نزیکی بکەرەوە یان بیجووڵێنە.';
 }

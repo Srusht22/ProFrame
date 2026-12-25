@@ -100,8 +100,11 @@ void expectFramedInView(Rect box, Size size, {String reason = ''}) =>
       box,
       size,
       reason: reason,
-      top: ModelView.controlsTop,
-      bottom: ModelView.controlsBottom,
+      // On a phone nothing lies over the model, so it has all of the view.
+      top: size.width < 600 ? ModelView.compactMargin : ModelView.controlsTop,
+      bottom: size.width < 600
+          ? ModelView.compactMargin
+          : ModelView.controlsBottom,
     );
 
 Future<ProviderContainer> showModel(
@@ -343,7 +346,8 @@ void main() {
 
     testWidgets('a drag turns it; Shift, two fingers or the middle button '
         'pan it, at the pointer\'s own speed at every zoom', (tester) async {
-      final c = await showModel(tester, door);
+      // Where there are zoom buttons: a phone is pinched.
+      final c = await showModel(tester, door, size: laptop);
       final middle = viewOf(tester).center;
 
       final yaw = c.read(workspaceProvider).camera.yawDegrees;
@@ -450,7 +454,7 @@ void main() {
     testWidgets('perspective and orthographic are one tap apart, named', (
       tester,
     ) async {
-      final c = await showModel(tester, door);
+      final c = await showModel(tester, door, size: laptop);
       expect(find.text('Perspective'), findsOneWidget);
       expect(find.text('Orthographic'), findsOneWidget);
       await tester.tap(find.text('Orthographic'));
@@ -467,7 +471,7 @@ void main() {
     testWidgets('a view the user set is theirs until the view or the design '
         'changes size', (tester) async {
       final c = await showModel(tester, door);
-      await tester.tap(find.byTooltip('Zoom in'));
+      c.read(workspaceProvider.notifier).zoomCamera(1.25);
       await tester.dragFrom(viewOf(tester).center, const Offset(50, 0));
       await tester.pumpAndSettle();
       final mine = c.read(workspaceProvider).camera;
@@ -507,7 +511,7 @@ void main() {
     });
 
     testWidgets('no move of the camera touches the design', (tester) async {
-      final c = await showModel(tester, door);
+      final c = await showModel(tester, door, size: laptop);
       final design = jsonEncode(c.read(workspaceProvider).design.toJson());
       final middle = viewOf(tester).center;
 

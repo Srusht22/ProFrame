@@ -35,96 +35,38 @@
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
-  <!-- Up at once, before the application has arrived: its mark, put together a
-       part at a time, and taken away once the application's own stands in its place.
-
-       The shapes are the ones the application draws it with (`LogoShapes`),
-       and test/app/the_logo_test.dart holds them to it. Each part is a layer
-       of its own, moved only by transform and opacity, so it goes on moving
-       smoothly while the browser is busy starting the application. -->
+  <!-- Up at once, before the application has arrived: its mark, drawn. Its
+       shapes are the application's own (`LogoShapes`), held to them by
+       test/app/the_logo_test.dart. -->
   <style>
     html, body { margin: 0; height: 100%; background: #013E37; }
-    #opening { --k: 1; --size: min(56vmin, 260px); position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, #14594F, #013E37 62%); transition: opacity .3s; }
-    /* Opened here before: the same, quicker. */
-    #opening.again { --k: .62; }
-    #opening .mark { position: relative; width: var(--size); aspect-ratio: 1; }
-    #opening svg, #opening .p, #opening .hung { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-    #opening .p { animation: come calc(var(--k) * var(--d, .5s)) calc(var(--k) * var(--at)) var(--e, cubic-bezier(.2,.8,.25,1)) both; will-change: transform, opacity; }
-    @keyframes come { from { opacity: 0; transform: var(--from); } 45% { opacity: 1; } to { opacity: 1; transform: var(--rest, none); } }
-
-    #opening .beam { --at: 0s; --d: .6s; --from: translateX(-23%); }
-    /* The measure, cut along it from one end to the other. */
-    #opening .marks { --at: .4s; animation: cut calc(var(--k) * .7s) calc(var(--k) * var(--at)) cubic-bezier(.4,0,.6,1) both; }
-    @keyframes cut { from { clip-path: inset(0 82% 0 0); } to { clip-path: inset(0 0 0 0); } }
-    #opening .jaw { --at: .75s; --d: .6s; --from: translateX(23%); }
-    #opening .frame { --at: 1.12s; --from: translateY(9%); }
-    /* Seen from as far off as the application sees it (`LaunchMotion.doorViewer`),
-       level with its foot, and left standing ajar as it is there. */
-    #opening .hung { perspective: calc(var(--size) * 1.15); perspective-origin: 23.5% 86%; }
-    #opening .door { --at: 1.38s; --d: .85s; --from: rotateY(0deg); --rest: rotateY(36deg); --e: cubic-bezier(.45,0,.25,1); transform-origin: 23.5% 86%; }
-    #opening .window { --at: 1.55s; --from: translateY(-11%); }
-    #opening .bit { --at: 1.9s; --d: .55s; --from: translateX(18%); }
-    /* The flutes running along it read as it turning. */
-    #opening .flutes { animation: turn .22s calc(var(--k) * 1.9s) linear 4; }
-    @keyframes turn { from { transform: none; } to { transform: translateX(11px); } }
-
-    #opening .star { opacity: 0; animation: glint 2.6s calc(var(--k) * var(--at)) ease-in-out infinite; }
-    #opening .one { --at: 2.2s; transform-origin: 100% 21%; }
-    #opening .two { --at: 2.45s; transform-origin: 4% 16.5%; }
-    @keyframes glint { 0%, 34%, 100% { opacity: 0; transform: scale(.1) rotate(-30deg); } 15% { opacity: 1; transform: none; } }
-
-    /* A fine ring round it, with a light running along it while it loads. */
-    #opening .ring { inset: -31%; width: auto; height: auto; animation: come .9s both; --from: scale(.94); --at: 0s; }
-    #opening .light { inset: -31%; width: 162%; height: 162%; animation: round 1.9s linear infinite; }
-    @keyframes round { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) {
-      #opening * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
-    }
+    #opening { position: fixed; inset: 0; display: grid; place-items: center; background: #013E37; }
+    #opening svg { width: 76px; height: 88px; }
+    #opening .frame { stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.1s ease-out forwards; }
+    #opening .leaf { opacity: 0; animation: come .5s .7s ease-out forwards; }
+    #opening .bar { width: 120px; height: 3px; border-radius: 2px; background: #14594F; overflow: hidden; margin-top: 26px; }
+    #opening .bar i { display: block; height: 100%; background: #FFEFB3; transform-origin: left; animation: fill 9s cubic-bezier(.1,.7,.2,1) forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes come { to { opacity: 1; } }
+    @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
+    @media (prefers-reduced-motion: reduce) { #opening * { animation-duration: .01s !important; animation-delay: 0s !important; } }
   </style>
   <div id="opening" role="img" aria-label="ProFrame">
-    <div class="mark">
-      <svg width="0" height="0" aria-hidden="true"><defs>
-        <linearGradient id="p" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="190" y2="190"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#F3EDE0"/><stop offset=".55" stop-color="#FFFFFF"/><stop offset="1" stop-color="#DCD2BE"/></linearGradient>
-        <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="10" y1="10" x2="190" y2="190"><stop offset="0" stop-color="#FFE3D6"/><stop offset=".35" stop-color="#E3A48F"/><stop offset=".55" stop-color="#FBD3C3"/><stop offset="1" stop-color="#B9705E"/></linearGradient>
-        <linearGradient id="r" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FBD3C3" stop-opacity="0"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
-        <clipPath id="b"><path d="M167.5 36.2 H194.5 L201.5 42 L194.5 47.8 H167.5 Z"/></clipPath>
-      </defs></svg>
-      <svg class="ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98" fill="none" stroke="#E3A48F" stroke-opacity=".32" stroke-width=".7"/></svg>
-      <svg class="light" viewBox="0 0 200 200"><path d="M100 2 A98 98 0 0 1 198 100" fill="none" stroke="url(#r)" stroke-width="1.6" stroke-linecap="round"/></svg>
-      <div class="p beam">
-        <svg viewBox="0 0 200 200"><path d="M3 30.5 H131 V53.5 H35.5 V175 Q35.5 178 33 176 L20.5 164.6 Q19.5 163.6 19.5 162 V67.5 H3 Q0.5 67.5 0.5 65 V33 Q0.5 30.5 3 30.5 Z" fill="url(#p)"/></svg>
-        <svg class="marks" viewBox="0 0 200 200"><path d="M40.8 30 V42.5 M48.0 30 V37.1 M55.2 30 V37.1 M62.4 30 V37.1 M69.6 30 V37.1 M76.8 30 V42.5 M84.0 30 V37.1 M91.2 30 V37.1 M98.4 30 V37.1 M105.6 30 V37.1 M112.8 30 V42.5 M120.0 30 V37.1 M127.2 30 V37.1" stroke="#013E37" stroke-width="2"/></svg>
-      </div>
-      <svg class="p frame" viewBox="0 0 200 200"><path d="M41 66 H84 V172 H79.5 V70.5 H45.5 V172 H41 Z" fill="url(#g)"/></svg>
-      <div class="hung"><svg class="p door" viewBox="0 0 200 200"><path d="M47 72 H79 V172 H47 Z" fill="url(#g)"/><circle cx="73.2" cy="128" r="2" fill="#013E37"/></svg></div>
-      <svg class="p window" viewBox="0 0 200 200"><path d="M88 66 H129 V172 H88 Z M92.5 70.5 V100.5 H106.8 V70.5 Z M110.2 70.5 V100.5 H124.5 V70.5 Z M92.5 104 V134 H106.8 V104 Z M110.2 104 V134 H124.5 V104 Z M92.5 137.5 V167.5 H106.8 V137.5 Z M110.2 137.5 V167.5 H124.5 V137.5 Z" fill="url(#g)"/></svg>
-      <svg class="p jaw" viewBox="0 0 200 200"><path d="M135 22.5 H162 Q164.5 22.5 164.5 25 V63 Q164.5 65.5 162 65.5 H150.5 V162 Q150.5 163.6 149.5 164.6 L137 176 Q134.5 178 134.5 175 V65.5 Q132.5 65.5 132.5 63 V25 Q132.5 22.5 135 22.5 Z" fill="url(#p)"/><path d="M142.5 33.5 H154.5 M142.5 40.5 H154.5 M142.5 47.5 H154.5" fill="none" stroke="#013E37" stroke-width="3" stroke-linecap="round"/></svg>
-      <svg class="p bit" viewBox="0 0 200 200"><path d="M167.5 36.2 H194.5 L201.5 42 L194.5 47.8 H167.5 Z" fill="url(#g)"/><g clip-path="url(#b)"><path class="flutes" d="M161.0 49 C161.0 43 154.2 41 154.2 35 M172.0 49 C172.0 43 165.2 41 165.2 35 M183.0 49 C183.0 43 176.2 41 176.2 35 M194.0 49 C194.0 43 187.2 41 187.2 35 M205.0 49 C205.0 43 198.2 41 198.2 35 M216.0 49 C216.0 43 209.2 41 209.2 35" fill="none" stroke="#013E37" stroke-width="2.3" stroke-linecap="round"/></g></svg>
-      <svg class="star one" viewBox="0 0 200 200"><path d="M200 29 Q200 42 213 42 Q200 42 200 55 Q200 42 187 42 Q200 42 200 29 Z" fill="#fff"/></svg>
-      <svg class="star two" viewBox="0 0 200 200"><path d="M8 23 Q8 33 18 33 Q8 33 8 43 Q8 33 -2 33 Q8 33 8 23 Z" fill="#fff"/></svg>
+    <div>
+      <svg viewBox="0 0 76 88" style="display:block;margin:0 auto"><rect class="frame" x="4" y="4" width="68" height="80" rx="8" fill="none" stroke="#FFFFFF" stroke-width="6"/><path class="leaf" d="M14 14 L47 24 L47 64 L14 74 Z" fill="#FFEFB3"/></svg>
+      <div class="bar"><i></i></div>
     </div>
   </div>
   <script>
-    (function () {
-      var o = document.getElementById('opening');
-      var before = false;
-      try { before = localStorage.getItem('flutter.proframe.welcomed') !== null; } catch (e) {}
-      if (before) o.className = 'again';
-      var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      // The application is started as soon as it has arrived, but not before
-      // the mark is whole: `flutter_bootstrap.js` waits for this. A tap goes
-      // straight on.
-      window.markIsWhole = new Promise(function (go) {
-        setTimeout(go, still ? 0 : before ? 1650 : 2650);
-        o.addEventListener('pointerdown', go);
-      });
-      // Called by the application once its own mark is really on the screen
-      // (`PageMark`), standing where this one does.
-      window.takeMarkAway = function () {
-        o.style.opacity = '0';
-        setTimeout(function () { o.remove(); }, 320);
-      };
-    })();
+    // The application is laid over this page, in its own green, so the mark
+    // stands until there is a picture to cover it. Flutter's word for that
+    // can come up to a second early: this is only cleared away well after.
+    window.addEventListener('flutter-first-frame', function () {
+      setTimeout(function () {
+        var o = document.getElementById('opening');
+        if (o) o.remove();
+      }, 2500);
+    });
   </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.

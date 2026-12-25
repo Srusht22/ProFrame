@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proframe/app/app.dart';
-import 'package:proframe/app/brand/brand_logo.dart';
-import 'package:proframe/app/brand/logo_motion.dart';
 import 'package:proframe/app/screens/customers_screen.dart';
 import 'package:proframe/app/screens/launch_screen.dart';
 import 'package:proframe/app/screens/workspace_screen.dart';
@@ -18,7 +16,7 @@ import 'new_design.dart';
 // home screen. Its name is the workshop's own, in Sorani Kurdish, set right
 // to left in typefaces that have every letter of it; it comes in a word at
 // a time and lifts away before the home screen comes up. The door in the
-// mark turns on its hinge and the calliper's jaw only runs along its beam.
+// mark turns on its hinge and the sliding panel only runs along its track.
 
 /// Every piece of text the name is set in, top to bottom and, within the
 /// master's name, in the order it is read.
@@ -212,7 +210,8 @@ void main() {
       // Between the two words' arrivals: the first read is there before
       // the second.
       await to(
-        (LaunchTiming.mainWords[0].begin + LaunchTiming.mainWords[1].begin) / 2,
+        (LaunchTiming.mainWords[0].begin + LaunchTiming.mainWords[1].begin) /
+            2,
       );
       expect(shown(brandMainWords[0]), greaterThan(shown(brandMainWords[1])));
 
@@ -262,44 +261,17 @@ void main() {
       expect(freeEdge(0.4), lessThan(freeEdge(0.2)));
     });
 
-    test('seen level with its foot, the door keeps its foot level', () {
-      final leaf = LaunchMotion.doorLeaf(
-        hingeX: 30,
-        top: 20,
-        bottom: 170,
-        width: 50,
-        angle: 0.5,
-        viewer: 260,
-        eye: 170,
-      );
-      expect(leaf[2].dy, 170);
-      expect(leaf[1].dy, greaterThan(20), reason: 'going away, it is shorter');
-    });
-
     test('the window tilts about its bottom edge, and shuts again', () {
       const sash = Rect.fromLTRB(95, 27, 173, 85);
-      List<Offset> corners(double angle) {
-        final turn = LaunchMotion.windowTurn(sash, angle, 260);
-        return [
-          for (final corner in [
-            sash.topLeft,
-            sash.topRight,
-            sash.bottomRight,
-            sash.bottomLeft,
-          ])
-            MatrixUtils.transformPoint(turn, corner),
-        ];
-      }
-
-      void same(Offset a, Offset b) =>
-          expect((a - b).distance, closeTo(0, 1e-6));
       for (final angle in [0.0, 0.1, LaunchMotion.windowWidest]) {
-        same(corners(angle)[2], sash.bottomRight);
-        same(corners(angle)[3], sash.bottomLeft);
+        final corners = LaunchMotion.windowSash(sash, angle, 260);
+        expect(corners[2], sash.bottomRight);
+        expect(corners[3], sash.bottomLeft);
       }
-      same(corners(0)[0], sash.topLeft);
-      same(corners(0)[1], sash.topRight);
-      final tipped = corners(0.2);
+      final shut = LaunchMotion.windowSash(sash, 0, 260);
+      expect(shut[0], sash.topLeft);
+      expect(shut[1], sash.topRight);
+      final tipped = LaunchMotion.windowSash(sash, 0.2, 260);
       expect(tipped[0].dy, greaterThan(sash.top), reason: 'the top drops');
       expect(tipped[1].dx - tipped[0].dx, lessThan(sash.width));
       expect(LaunchMotion.windowTilt(0), 0);
@@ -310,8 +282,8 @@ void main() {
       expect(LaunchMotion.windowTilt(1), 0, reason: 'it shuts again');
     });
 
-    test('the door stands ajar, opens wide, and comes back', () {
-      expect(LaunchMotion.doorAngle(0), LaunchMotion.doorResting);
+    test('it opens, and comes to rest partly open', () {
+      expect(LaunchMotion.doorAngle(0), 0);
       expect(
         LaunchMotion.doorAngle(0.45),
         closeTo(LaunchMotion.doorWidest, 1e-9),
@@ -323,17 +295,15 @@ void main() {
       expect(LaunchMotion.doorResting, greaterThan(0));
     });
 
-    test('the jaw runs out along the beam, and closes again', () {
-      expect(LaunchMotion.jaw(0), 0);
-      expect(LaunchMotion.jaw(0.35), closeTo(LaunchMotion.jawWidest, 1e-9));
-      expect(LaunchMotion.jaw(1), 0);
-      var last = 0.0;
+    test('the sliding panel runs along its track and settles', () {
+      var last = -1.0;
       for (var t = 0.0; t <= 1.0; t += 0.05) {
-        final out = LaunchMotion.jaw(t);
-        expect(out, inInclusiveRange(0, LaunchMotion.jawWidest));
-        expect((out - last).abs(), lessThan(4), reason: 'it never jumps');
-        last = out;
+        final along = LaunchMotion.slide(t);
+        expect(along, greaterThanOrEqualTo(last), reason: 'one way, no bounce');
+        last = along;
       }
+      expect(LaunchMotion.slide(0), 0);
+      expect(LaunchMotion.slide(1), LaunchMotion.slideResting);
     });
   });
 
@@ -427,7 +397,7 @@ void main() {
             .reduce((a, b) => a.expandToInclude(b));
         final mark = tester.getRect(
           find.byWidgetPredicate(
-            (w) => w is CustomPaint && w.painter is BrandLogoPainter,
+            (w) => w is CustomPaint && w.painter is LaunchEmblemPainter,
           ),
         );
         for (final part in [name, mark]) {

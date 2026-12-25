@@ -10327,6 +10327,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'“{name}” was also changed on another device. Both are kept: yours is “{copy}”.'**
   String kpClash(String name, String copy);
+
+  /// Button beside the 3D model on a phone: opens everything about how it is looked at
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get mvView;
+
+  /// Heading: the ways the 3D model is drawn
+  ///
+  /// In en, this message translates to:
+  /// **'How it looks'**
+  String get mvHow;
+
+  /// Heading: the places the 3D model is looked at from
+  ///
+  /// In en, this message translates to:
+  /// **'Look from'**
+  String get mvFrom;
+
+  /// Button beside the 3D model: fits the whole design in the picture
+  ///
+  /// In en, this message translates to:
+  /// **'Show all of it'**
+  String get mvWhole;
+
+  /// How the 3D model is turned and brought closer on a phone
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it with one finger. Use two fingers to bring it closer or move it.'**
+  String get mvHint;
 }
 
 class _AppLocalizationsDelegate

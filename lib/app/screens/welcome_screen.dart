@@ -369,7 +369,7 @@ class _Head extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      const BrandLogo(size: 52),
+      const BrandLogo(size: 34),
       const SizedBox(width: 12),
       Expanded(
         child: Text(

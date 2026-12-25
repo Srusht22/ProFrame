@@ -1818,3 +1818,8 @@ Messages of the first-open welcome page. None is verified.
 | `kpAllOnline` | Everything is saved online | In the menu: nothing is waiting to be sent | هەموو شتێک لەسەر ئینتەرنێت پاشەکەوت کراوە | Medium | Plain wording — awaiting review |  |
 | `kpWaiting` | {count, plural, =1{1 change not online yet} other{{count} changes not online yet}} | In the menu: what is waiting to be sent | {count, plural, other{{count} گۆڕانکاری هێشتا لەسەر ئینتەرنێت نین}} | Medium | Plain wording — awaiting review |  |
 | `kpClash` | “{name}” was also changed on another device. Both are kept: yours is “{copy}”. | Across the top after one design was changed on two devices | “{name}” لەسەر ئامێرێکی تریش گۆڕدرابوو. هەردووکیان هەڵگیراون: ئەوەی تۆ “{copy}”ە. | Medium | Plain wording — awaiting review |  |
+| `mvView` | View | Button beside the 3D model on a phone: opens everything about how it is looked at | بینین | Medium | Plain wording — awaiting review |  |
+| `mvHow` | How it looks | Heading: the ways the 3D model is drawn | شێوازی پیشاندان | Medium | Plain wording — awaiting review |  |
+| `mvFrom` | Look from | Heading: the places the 3D model is looked at from | لە کوێوە سەیر دەکەیت | Medium | Plain wording — awaiting review |  |
+| `mvWhole` | Show all of it | Button beside the 3D model: fits the whole design in the picture | هەمووی پیشان بدە | Medium | Plain wording — awaiting review |  |
+| `mvHint` | Turn it with one finger. Use two fingers to bring it closer or move it. | How the 3D model is turned and brought closer on a phone | بە یەک پەنجە بیسووڕێنە. بە دوو پەنجە نزیکی بکەرەوە یان بیجووڵێنە. | Medium | Plain wording — awaiting review |  |

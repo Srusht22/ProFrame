@@ -1023,38 +1023,32 @@ to it.
 ### The launch
 
 The app opens on its mark, once, and then the customers —
-`lib/app/screens/launch_screen.dart`. **The mark** (`BrandLogoPainter`,
-`lib/app/brand/brand_logo.dart`) was chosen by the user from two sheets of
-ideas, *D*, in *Pearl and Rose*: a calliper in pearl measuring a door and a
-window in rose gold held between its jaws, with a drill bit for its rod. In
-their words the big picture is *measurement and door and window, after that
-drill*. It replaced a drill press over a frame, in gold, which they did not
-like: too much a picture. **A new logo is shown to them as suggestions before
-it goes in the app.**
+`lib/app/screens/launch_screen.dart`.
+
+**The mark is the user's first one** (`BrandLogoPainter`,
+`lib/app/brand/brand_logo.dart`): a white frame with a cream door standing
+open in it. Two others came between — a drill press in gold (1.3.0), a
+calliper in pearl and rose gold (1.4.0 to 1.11.0) — and in 1.12.0 the user
+said they did not like them and to go back to the first. **It is not changed
+again unless they ask, and then a new one is shown to them as suggestions
+before it goes in the app.**
 
 - **One mark, drawn in two places.** `web/index.html` shows it while the
-  application loads, in SVG, and the application paints it. `LogoShapes`
-  holds the shapes as SVG paths and `test/app/the_logo_test.dart` holds the
-  page to the same strings, the same two colours and the same angle of the
-  door. `flutter test tool/render_logo_icons_test.dart` redraws every icon
-  from the painter; run it after changing the mark.
-- **It comes together a part at a time** (`LogoTiming`, and `--at` on the
-  page): the beam slides in, its measure is cut along it, the jaw closes, the
-  door's frame comes up and the door opens, the window drops in, and the bit
-  turns in last. Then each part works (`LaunchMotion`): the jaw runs out along
-  the beam and closes, the door — left standing ajar by the page — opens wide
-  on its hinge and comes back, the window tilts about its foot, the bit turns.
-- **Rose gold is not the orange they turned down**: the test holds every
-  colour of it to being a quiet one.
-- **The page hands over without a gap.** `flutter_bootstrap.js` starts the
-  application once the mark is whole (`markIsWhole`: 2.65 s the first time,
-  1.65 s after, a tap at once). The page lets go only when the application
-  is really on the screen (`PageMark.takeOver` → `takeMarkAway`):
-  `flutter-first-frame` comes up to a second before there is anything to
-  see. The launch then starts whole (`markBuilt`), at the page's own place
-  and size (`_FromThePage`), and moves up to make room for the name.
-- `config` and `initializeEngine` in `flutter_bootstrap.js` are both given
-  `canvasKitBaseUrl`; with either left out the renderer comes from Google.
+  application loads, in SVG — the frame drawn round, then the door — and the
+  application paints it, on the welcome page and on every icon. `LogoShapes`
+  holds its shapes and `test/app/the_logo_test.dart` holds the page to them.
+  `flutter test tool/render_logo_icons_test.dart` redraws every icon from the
+  painter; run it after changing the mark. (Before 1.3.0 the icons were
+  Flutter's own, so those did not go back.)
+- **The launch has its own emblem**, as it had before (`LaunchEmblemPainter`):
+  one frame holding a hinged door, a window and a sliding panel, drawn in,
+  each then showing how it works (`LaunchMotion`).
+- **The page hands over without a gap.** The application is laid over the
+  page, on the page's own green, so the mark stands until there is a picture
+  to cover it, and the launch starts at once. **It must not wait to be told
+  its first frame is on the screen**: on the web that word comes with a later
+  frame, and there is none while it waits, so the user looked at an empty
+  green screen for seconds. Film the start in a browser after changing it.
 
 **The name is the workshop's own and is never altered**:
 
@@ -3680,6 +3674,27 @@ painted as one batch; a sealed unit is lit once for all its faces; the
 floor's shadow is kept; and `ModelPainter.moving` takes a coarser grid on
 curved metal and glass until the model is still. The far sides are painted,
 not skipped: without them hairline gaps between thin faces show the floor.
+
+### Nothing stands over the model on a phone
+
+The user's words, over their phone with five bars ringed in red: *I cannot see
+the design because of those things.* The way it is shown, the projection, the
+angles, the zoom row and the readout lay over a picture that the rows above
+had already cut to a third of the screen.
+
+So where the model view is under 600 wide or the screen under 500 high
+(`ModelView.isCompact`), **nothing at all lies over it** and there is one row
+above it (`_PhoneBar`): how far the leaves are open, **Play**, the whole
+design back in the picture, and **View**. `ViewSheet` (`view_sheet.dart`)
+behind that button holds everything the bars held, in words; choosing one puts
+the sheet away, so it is seen at once. **More** adds to the sheet — the
+wireframe, the other named views, the ground, depth, profile and the readout —
+and takes nothing from the model. A phone is pinched to zoom, so it has no
+zoom buttons there. The model is framed with `compactMargin` round it, since
+there are no bars to keep clear of. Wider, everything is where it was. A new
+control on the model goes in both places, never over the model on a phone.
+`test/app/controls_and_selection_test.dart` holds it on three phones, and on
+one turned on its side.
 
 ### The welcome page
 

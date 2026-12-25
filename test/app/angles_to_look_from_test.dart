@@ -6,6 +6,7 @@ import 'package:proframe/app/state/workspace.dart';
 import 'package:proframe/app/viewer/angles_button.dart';
 import 'package:proframe/app/viewer/model_painter.dart';
 import 'package:proframe/app/viewer/view_mode.dart';
+import 'package:proframe/app/viewer/view_sheet.dart';
 import 'package:proframe/domain/solid/camera.dart';
 import 'package:proframe/domain/solid/mesh_builder.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -118,19 +119,27 @@ void main() {
       };
       final solid = faces();
 
-      final controls = tester.getRect(
-        find.byKey(const ValueKey('view-zoom-in')),
-      );
-      expect(
-        tester.getRect(find.byType(AnglesButton)).right,
-        lessThanOrEqualTo(controls.left),
-      );
+      final phone = size != every.laptop;
+      if (!phone) {
+        final controls = tester.getRect(
+          find.byKey(const ValueKey('view-zoom-in')),
+        );
+        expect(
+          tester.getRect(find.byType(AnglesButton)).right,
+          lessThanOrEqualTo(controls.left),
+        );
+      }
       for (final a in Angle.of(before.design)) {
-        final list = find.byKey(AnglesButton.buttonKey);
+        // On a phone they are behind **View**, off the model.
+        final list = find.byKey(
+          phone ? ViewSheet.buttonKey : AnglesButton.buttonKey,
+        );
         if (list.evaluate().isNotEmpty) {
           await tester.tap(list);
           await tester.pumpAndSettle();
         }
+        await tester.ensureVisible(find.byKey(Angle.keyOf(a)).last);
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(Angle.keyOf(a)).last);
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);

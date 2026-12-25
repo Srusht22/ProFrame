@@ -15,7 +15,6 @@ import '../../domain/text/names.dart';
 import '../canvas/floating_bar.dart';
 import '../canvas/view_controls.dart';
 import '../l10n/l10n.dart';
-import '../l10n/latin_digits.dart';
 import '../state/everything_shown.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
@@ -24,6 +23,7 @@ import 'model_painter.dart';
 import 'studio/studio_view.dart';
 import 'view_mode.dart';
 import 'view_mode_switch.dart';
+import 'view_sheet.dart';
 
 /// The model, and the means to walk round it.
 ///
@@ -77,7 +77,11 @@ List<ModelDimension> overallSizesOn(Design design, Camera camera, Mesh mesh) {
   // Which side is seen: the left where the eye looks across towards +x.
   final leftSeen = eye.lookingAt(Vec3(l, (t + b) / 2, back / 2)).x > 0;
   final rightSeen = eye.lookingAt(Vec3(r, (t + b) / 2, back / 2)).x < 0;
-  final depthAt = leftSeen ? l : rightSeen ? r : null;
+  final depthAt = leftSeen
+      ? l
+      : rightSeen
+      ? r
+      : null;
   final heightAt = depthAt == l ? r : l;
 
   ModelDimension? of(Vec3 a, Vec3 z, String label) {
@@ -123,6 +127,18 @@ class ModelView extends ConsumerStatefulWidget {
   static const double controlsTop = 52;
   static const double controlsBottom = 60;
 
+  /// Where the screen has no room for bars over the model — a phone, either
+  /// way up — **nothing stands over it**: what the bars hold is behind one
+  /// button in the row above (`ViewSheet`), and the model has the whole of
+  /// the view.
+  static bool isCompact(double width, Size screen) =>
+      width < 600 || screen.height < 500;
+
+  /// The clear edge left round the model there.
+  static const double compactMargin = 14;
+
+  static const wholeKey = ValueKey('model-whole');
+
   @override
   ConsumerState<ModelView> createState() => _ModelViewState();
 }
@@ -157,12 +173,13 @@ class _ModelViewState extends ConsumerState<ModelView>
 
   /// Runs on for a moment after the leaves last moved, so the picture is
   /// painted whole again once they have come to rest.
-  late final AnimationController _settle = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 140),
-  )..addStatusListener((status) {
-      if (status == AnimationStatus.completed && mounted) setState(() {});
-    });
+  late final AnimationController _settle =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 140),
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) setState(() {});
+      });
   double? _shownOpen;
 
   @override
@@ -248,6 +265,7 @@ class _ModelViewState extends ConsumerState<ModelView>
   /// The size of the view the model was last laid out in, for the controls
   /// outside it that frame the model — a named view.
   Size _size = Size.zero;
+  bool _compact = false;
 
   // **The solid is built from the design and the leaves' swing, and from
   // nothing else**, so it is built again when either changes and kept while
@@ -300,7 +318,24 @@ class _ModelViewState extends ConsumerState<ModelView>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(workspaceProvider);
+    // Simple unless the user asked for everything: the model and how far
+    // its leaves are open; the camera's views, the display styles and the
+    // solid's own figures under **More**.
+    final everything = ref.watch(everythingShownProvider);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _compact = ModelView.isCompact(
+          constraints.maxWidth,
+          MediaQuery.sizeOf(context),
+        );
+        return _view(context, state, everything);
+      },
+    );
+  }
+
+  Widget _view(BuildContext context, WorkspaceState state, bool everything) {
     final controller = ref.read(workspaceProvider.notifier);
+    final compact = _compact;
 
     if (state.design.frame == null) return const _NothingYet();
 
@@ -308,37 +343,56 @@ class _ModelViewState extends ConsumerState<ModelView>
 
     /// [camera] framing the model in the view as it was last laid out,
     /// between the controls over its top and its foot.
-    Camera framed(Camera camera) => camera.framing(
-      mesh,
+    Camera framed(Camera camera, [Mesh? of]) => camera.framing(
+      of ?? mesh,
       width: _size.width,
       height: _size.height,
-      top: ModelView.controlsTop,
-      bottom: ModelView.controlsBottom,
+      top: compact ? ModelView.compactMargin : ModelView.controlsTop,
+      bottom: compact ? ModelView.compactMargin : ModelView.controlsBottom,
     );
+    // Of the design as it then is, because the sheet these are handed to
+    // can change it.
+    void lookBy(Camera Function(Design design, Mesh mesh, Camera now) at) {
+      final now = ref.read(workspaceProvider);
+      final mesh = _meshOf(now.design, now.openFraction);
+      controller.frame(
+        at(now.design, mesh, now.camera),
+        what: framingOf(now.design, _size),
+      );
+    }
 
-    // Simple unless the user asked for everything: the model and how far
-    // its leaves are open; the camera's views, the display styles and the
-    // solid's own figures under **More**.
-    final everything = ref.watch(everythingShownProvider);
+    void look(Camera camera) => lookBy((_, mesh, _) => framed(camera, mesh));
+    void lookFrom(Angle angle) => lookBy(
+      (design, mesh, now) =>
+          angle.cameraFor(design, mesh, now, (camera) => framed(camera, mesh)),
+    );
 
     return Column(
       children: [
-        if (everything) ...[
-        _ViewToolbar(
-          camera: state.camera,
-          groundPlane: state.groundPlane,
-          controller: controller,
-          // A named view frames the model from that side, because a window
-          // seen from the side is seventy millimetres deep and would
-          // otherwise arrive as a sliver in the middle of an empty screen.
-          onLook: (view) => controller.frame(
-            framed(state.camera.lookingFrom(view)),
-            what: framingOf(state.design, _size),
+        if (compact) ...[
+          _PhoneBar(
+            design: state.design,
+            openFraction: state.openFraction,
+            controller: controller,
+            onWhole: () => look(state.camera),
+            onView: () =>
+                ViewSheet.open(context, onLook: look, onAngle: lookFrom),
           ),
-        ),
-        const Divider(height: 1),
+          const Divider(height: 1),
         ],
-        if (everything || state.design.openings.isNotEmpty) ...[
+        if (everything && !compact) ...[
+          _ViewToolbar(
+            camera: state.camera,
+            groundPlane: state.groundPlane,
+            controller: controller,
+            // A named view frames the model from that side, because a window
+            // seen from the side is seventy millimetres deep and would
+            // otherwise arrive as a sliver in the middle of an empty screen.
+            onLook: (view) => look(state.camera.lookingFrom(view)),
+          ),
+          const Divider(height: 1),
+        ],
+        if (!compact && (everything || state.design.openings.isNotEmpty)) ...[
           _SolidBar(
             design: state.design,
             openFraction: state.openFraction,
@@ -464,7 +518,8 @@ class _ModelViewState extends ConsumerState<ModelView>
                     // division the drawing sheet uses, so the hands do not
                     // have to learn two habits. With a mouse, holding Shift
                     // pans.
-                    _mode = details.pointerCount >= 2 ||
+                    _mode =
+                        details.pointerCount >= 2 ||
                             HardwareKeyboard.instance.isShiftPressed
                         ? _Drag.pan
                         : _Drag.orbit;
@@ -478,8 +533,7 @@ class _ModelViewState extends ConsumerState<ModelView>
                     if (details.pointerCount >= 2) {
                       _mode = _Drag.pan;
                       if (details.scale != 1) {
-                        controller
-                            .zoomCamera(1 + (details.scale - 1) * 0.28);
+                        controller.zoomCamera(1 + (details.scale - 1) * 0.28);
                       }
                     }
 
@@ -522,88 +576,80 @@ class _ModelViewState extends ConsumerState<ModelView>
                               : painted(camera, mesh, outlineOnly: true),
                         ),
                       ),
-                      // How the model is shown, and how it is projected,
-                      // across the top band the model is framed clear of —
-                      // the projection first, and the modes in the room
-                      // left beside it. Both only ways of looking.
-                      Positioned(
-                        top: 10,
-                        left: 12,
-                        right: 12,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Flexible(
-                              child: ViewModeSwitch(
-                                mode: state.viewMode,
-                                modes: [
-                                  ...ViewMode.shown,
-                                  if (everything) ViewMode.wireframe,
-                                ],
-                                onChanged: controller.setViewMode,
+                      if (!compact) ...[
+                        // How the model is shown, and how it is projected,
+                        // across the top band the model is framed clear of —
+                        // the projection first, and the modes in the room
+                        // left beside it. Both only ways of looking.
+                        Positioned(
+                          top: 10,
+                          left: 12,
+                          right: 12,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Flexible(
+                                child: ViewModeSwitch(
+                                  mode: state.viewMode,
+                                  modes: [
+                                    ...ViewMode.shown,
+                                    if (everything) ViewMode.wireframe,
+                                  ],
+                                  onChanged: controller.setViewMode,
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 8),
-                            _ProjectionSwitch(
-                              projection: camera.projection,
-                              onChanged: controller.setProjection,
-                            ),
-                          ],
+                              const SizedBox(width: 8),
+                              _ProjectionSwitch(
+                                projection: camera.projection,
+                                onChanged: controller.setProjection,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      // Where it is looked at from, one tap away, in the
-                      // room the view's own buttons leave along the foot.
-                      PositionedDirectional(
-                        start: 12,
-                        end: 12 + 190,
-                        bottom: 12,
-                        child: Align(
-                          alignment: AlignmentDirectional.bottomStart,
-                          child: AnglesButton(
-                            design: state.design,
-                            camera: kept,
-                            onLook: (angle) => controller.frame(
-                              angle.cameraFor(
-                                state.design,
-                                mesh,
-                                kept,
-                                framed,
+                        // Where it is looked at from, one tap away, in the
+                        // room the view's own buttons leave along the foot.
+                        PositionedDirectional(
+                          start: 12,
+                          end: 12 + 190,
+                          bottom: 12,
+                          child: Align(
+                            alignment: AlignmentDirectional.bottomStart,
+                            child: AnglesButton(
+                              design: state.design,
+                              camera: kept,
+                              onLook: lookFrom,
+                            ),
+                          ),
+                        ),
+                        PositionedDirectional(
+                          end: 12,
+                          bottom: 12,
+                          child: ViewControls(
+                            fitTooltip: context.l10n.mdFit,
+                            onIn: () => controller.zoomCamera(1.25),
+                            onOut: () => controller.zoomCamera(0.8),
+                            onFit: () =>
+                                controller.frame(framed(kept), what: what),
+                            // The view the design was first shown from, in the
+                            // projection the user has chosen, framed.
+                            onReset: () => controller.frame(
+                              framed(
+                                Camera.presentation.copyWith(
+                                  projection: camera.projection,
+                                ),
                               ),
                               what: what,
                             ),
                           ),
                         ),
-                      ),
-                      PositionedDirectional(
-                        end: 12,
-                        bottom: 12,
-                        child: ViewControls(
-                          fitTooltip: context.l10n.mdFit,
-                          onIn: () => controller.zoomCamera(1.25),
-                          onOut: () => controller.zoomCamera(0.8),
-                          onFit: () => controller.frame(
-                            framed(kept),
-                            what: what,
+                        if (everything)
+                          PositionedDirectional(
+                            start: 14,
+                            bottom: ModelView.controlsBottom,
+                            child: ModelReadout(state: state),
                           ),
-                          // The view the design was first shown from, in the
-                          // projection the user has chosen, framed.
-                          onReset: () => controller.frame(
-                            framed(
-                              Camera.presentation.copyWith(
-                                projection: camera.projection,
-                              ),
-                            ),
-                            what: what,
-                          ),
-                        ),
-                      ),
-                      if (everything)
-                        PositionedDirectional(
-                          start: 14,
-                          bottom: ModelView.controlsBottom,
-                          child: _Readout(state: state),
-                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -646,172 +692,146 @@ class _SolidBar extends StatelessWidget {
   /// its own share of a line instead of taking all of one.
   @override
   Widget build(BuildContext context) => Container(
-        color: context.palette.surface,
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(14, 7, 10, 7),
-        child: Wrap(
-          spacing: 14,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (everything) ...[
-            _SolidNumber(
-              label: context.l10n.mdDepth,
-              valueMm: design.depthMm,
-              onSet: controller.setDepth,
-            ),
-            if (design.frame case final frame?)
-              _SolidNumber(
-                label: context.l10n.mdProfile,
-                valueMm: frame.profileMm,
-                known: Measurements.knowsKey(
-                  design,
-                  Measurements.profileKey,
-                ),
-                onSet: controller.setProfile,
-              ),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 260),
-              child: Text(
-                context.l10n.mdBothDesign,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            ],
-            if (design.openings.isNotEmpty)
-              Tooltip(
-                message: context.l10n.mdOpenHelp,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      context.l10n.mdOpen,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontFamilyFallback: AppTheme.fontFallback,
-                        fontSize: 12.5,
-                        color: context.palette.muted,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    SizedBox(
-                      width: 128,
-                      child: Slider(
-                        value: openFraction,
-                        onChanged: controller.setOpenFraction,
-                      ),
-                    ),
-                    _PlayOpening(controller: controller),
-                  ],
-                ),
-              ),
-          ],
-        ),
-      );
-}
-
-/// A small number field for a millimetre figure.
-class _SolidNumber extends StatefulWidget {
-  final String label;
-  final double valueMm;
-  final ValueChanged<double> onSet;
-
-  /// False for a size nobody has given: shown empty, as `?`, rather than as
-  /// the sketch's guess.
-  final bool known;
-
-  const _SolidNumber({
-    required this.label,
-    required this.valueMm,
-    required this.onSet,
-    this.known = true,
-  });
-
-  @override
-  State<_SolidNumber> createState() => _SolidNumberState();
-}
-
-class _SolidNumberState extends State<_SolidNumber> {
-  String get _shown => widget.known ? Units.format(widget.valueMm) : '';
-
-  late final TextEditingController _field =
-      TextEditingController(text: _shown);
-  late final FocusNode _focus = FocusNode()
-    ..addListener(() {
-      if (!_focus.hasFocus) _commit();
-    });
-
-  @override
-  void didUpdateWidget(_SolidNumber old) {
-    super.didUpdateWidget(old);
-    if (!_focus.hasFocus &&
-        ((widget.valueMm - old.valueMm).abs() > 0.05 ||
-            widget.known != old.known)) {
-      _field.text = _shown;
-    }
-  }
-
-  @override
-  void dispose() {
-    _field.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _commit() {
-    final value = Units.parse(_field.text);
-    if (value == null) {
-      _field.text = _shown;
-      return;
-    }
-    if (widget.known && (value - widget.valueMm).abs() < 0.05) return;
-    widget.onSet(value);
-  }
-
-  @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            widget.label,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontFamilyFallback: AppTheme.fontFallback,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w600,
-              color: context.palette.muted,
-            ),
+    color: context.palette.surface,
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(14, 7, 10, 7),
+    child: Wrap(
+      spacing: 14,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (everything) ...[
+          SolidNumber(
+            label: context.l10n.mdDepth,
+            valueMm: design.depthMm,
+            onSet: controller.setDepth,
           ),
-          const SizedBox(width: 7),
-          SizedBox(
-            width: 92,
-            child: TextField(
-              controller: _field,
-              focusNode: _focus,
-              keyboardType: const TextInputType.numberWithOptions(),
-              inputFormatters: [
-                const LatinDigits(),
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-              ],
-              onSubmitted: (_) => _commit(),
-              style: const TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontFamilyFallback: AppTheme.fontFallback,
-                fontSize: 13.5,
-              ),
-              decoration: const InputDecoration(
-                hintText: '?',
-                suffixText: Units.symbol,
-                isDense: true,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-              ),
+          if (design.frame case final frame?)
+            SolidNumber(
+              label: context.l10n.mdProfile,
+              valueMm: frame.profileMm,
+              known: Measurements.knowsKey(design, Measurements.profileKey),
+              onSet: controller.setProfile,
+            ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 260),
+            child: Text(
+              context.l10n.mdBothDesign,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
         ],
-      );
+        if (design.openings.isNotEmpty)
+          Tooltip(
+            message: context.l10n.mdOpenHelp,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.l10n.mdOpen,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontFamilyFallback: AppTheme.fontFallback,
+                    fontSize: 12.5,
+                    color: context.palette.muted,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 128,
+                  child: Slider(
+                    value: openFraction,
+                    onChanged: controller.setOpenFraction,
+                  ),
+                ),
+                _PlayOpening(controller: controller),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
+/// The one row above the model on a phone: how far the leaves are open,
+/// the whole design back in the picture, and everything else about how it is
+/// looked at behind **View**. Beside the model, never over it.
+class _PhoneBar extends StatelessWidget {
+  final Design design;
+  final double openFraction;
+  final WorkspaceController controller;
+  final VoidCallback onWhole;
+  final VoidCallback onView;
+
+  const _PhoneBar({
+    required this.design,
+    required this.openFraction,
+    required this.controller,
+    required this.onWhole,
+    required this.onView,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final palette = context.palette;
+    return Container(
+      color: palette.surface,
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 10, 4),
+      child: Row(
+        children: [
+          if (design.openings.isEmpty)
+            const Spacer()
+          else ...[
+            Text(
+              l.mdOpen,
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontFamilyFallback: AppTheme.fontFallback,
+                fontSize: 12.5,
+                color: palette.muted,
+              ),
+            ),
+            Expanded(
+              child: Tooltip(
+                message: l.mdOpenHelp,
+                child: Slider(
+                  value: openFraction,
+                  onChanged: controller.setOpenFraction,
+                ),
+              ),
+            ),
+            _PlayOpening(controller: controller),
+          ],
+          IconButton(
+            key: ModelView.wholeKey,
+            tooltip: l.mvWhole,
+            onPressed: onWhole,
+            icon: const Icon(Icons.fit_screen_outlined, size: 22),
+            color: palette.primary,
+          ),
+          const SizedBox(width: 2),
+          FilledButton.tonalIcon(
+            key: ViewSheet.buttonKey,
+            onPressed: onView,
+            style: FilledButton.styleFrom(
+              backgroundColor: palette.primary.withValues(alpha: 0.1),
+              foregroundColor: palette.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              minimumSize: const Size(0, 42),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: const Icon(Icons.visibility_outlined, size: 19),
+            label: Text(l.mvView, maxLines: 1),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// The views, the projection and the way the model is drawn.
@@ -844,48 +864,48 @@ class _ViewToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        color: context.palette.surface,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              // Icons alone for the views: seven labels will not fit beside
-              // the projection and the styles on a tablet, and a scrolling
-              // toolbar hides the very controls it holds.
-              for (final (label, view, icon) in _views(context.l10n))
-                _Chip(
-                  icon: icon,
-                  on: _isAt(view),
-                  tooltip: context.l10n.mdViewOf(label),
-                  onTap: () => onLook(view),
-                ),
-              const SizedBox(width: 6),
-              const SizedBox(height: 22, child: VerticalDivider(width: 12)),
-              _Chip(
-                label: camera.projection.labelIn(context.words),
-                icon: camera.projection == Projection.perspective
-                    ? Icons.filter_center_focus
-                    : Icons.grid_goldenratio,
-                on: true,
-                onTap: () => controller.setProjection(
-                  camera.projection == Projection.perspective
-                      ? Projection.parallel
-                      : Projection.perspective,
-                ),
-              ),
-              const SizedBox(width: 6),
-              const SizedBox(height: 22, child: VerticalDivider(width: 12)),
-              _Chip(
-                tooltip: context.l10n.mdGround,
-                icon: Icons.horizontal_rule,
-                on: groundPlane,
-                onTap: () => controller.setGroundPlane(!groundPlane),
-              ),
-            ],
+    color: context.palette.surface,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          // Icons alone for the views: seven labels will not fit beside
+          // the projection and the styles on a tablet, and a scrolling
+          // toolbar hides the very controls it holds.
+          for (final (label, view, icon) in _views(context.l10n))
+            _Chip(
+              icon: icon,
+              on: _isAt(view),
+              tooltip: context.l10n.mdViewOf(label),
+              onTap: () => onLook(view),
+            ),
+          const SizedBox(width: 6),
+          const SizedBox(height: 22, child: VerticalDivider(width: 12)),
+          _Chip(
+            label: camera.projection.labelIn(context.words),
+            icon: camera.projection == Projection.perspective
+                ? Icons.filter_center_focus
+                : Icons.grid_goldenratio,
+            on: true,
+            onTap: () => controller.setProjection(
+              camera.projection == Projection.perspective
+                  ? Projection.parallel
+                  : Projection.perspective,
+            ),
           ),
-        ),
-      );
+          const SizedBox(width: 6),
+          const SizedBox(height: 22, child: VerticalDivider(width: 12)),
+          _Chip(
+            tooltip: context.l10n.mdGround,
+            icon: Icons.horizontal_rule,
+            on: groundPlane,
+            onTap: () => controller.setGroundPlane(!groundPlane),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _Chip extends StatelessWidget {
@@ -909,8 +929,9 @@ class _Chip extends StatelessWidget {
     final chip = Padding(
       padding: const EdgeInsets.only(right: 6),
       child: Material(
-        color:
-            on ? context.palette.primary.withValues(alpha: 0.1) : Colors.transparent,
+        color: on
+            ? context.palette.primary.withValues(alpha: 0.1)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           onTap: onTap,
@@ -936,7 +957,9 @@ class _Chip extends StatelessWidget {
                       fontFamilyFallback: AppTheme.fontFallback,
                       fontSize: 12.5,
                       fontWeight: on ? FontWeight.w600 : FontWeight.w500,
-                      color: on ? context.palette.primary : context.palette.muted,
+                      color: on
+                          ? context.palette.primary
+                          : context.palette.muted,
                     ),
                   ),
                 ],
@@ -962,109 +985,49 @@ class _ProjectionSwitch extends StatelessWidget {
 
   const _ProjectionSwitch({required this.projection, required this.onChanged});
 
-  static Key keyOf(Projection p) => ValueKey('camera-${p.name}');
-
   @override
   Widget build(BuildContext context) => FloatingBar(
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final p in Projection.values)
-                InkWell(
-                  key: keyOf(p),
-                  borderRadius: BorderRadius.circular(12),
-                  // The chosen one takes its tap too, rather than letting it
-                  // through to the model, where it would put down whatever
-                  // was picked.
-                  onTap: () {
-                    if (p != projection) onChanged(p);
-                  },
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: p == projection
-                          ? context.palette.band
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      p.labelIn(context.words),
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontFamilyFallback: AppTheme.fontFallback,
-                        fontSize: 12,
-                        fontWeight: p == projection
-                            ? FontWeight.w700
-                            : FontWeight.w500,
-                        color: p == projection
-                            ? context.palette.onBand
-                            : context.palette.muted,
-                      ),
-                    ),
-                  ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final p in Projection.values)
+          InkWell(
+            key: projectionKeyOf(p),
+            borderRadius: BorderRadius.circular(12),
+            // The chosen one takes its tap too, rather than letting it
+            // through to the model, where it would put down whatever
+            // was picked.
+            onTap: () {
+              if (p != projection) onChanged(p);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: p == projection
+                    ? context.palette.band
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                p.labelIn(context.words),
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontFamilyFallback: AppTheme.fontFallback,
+                  fontSize: 12,
+                  fontWeight: p == projection
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: p == projection
+                      ? context.palette.onBand
+                      : context.palette.muted,
                 ),
-            ],
+              ),
+            ),
           ),
-      );
-}
-
-/// Where the view is, and how big the thing being looked at is.
-class _Readout extends StatelessWidget {
-  final WorkspaceState state;
-  const _Readout({required this.state});
-
-  @override
-  Widget build(BuildContext context) {
-    final design = state.design;
-    final camera = state.camera;
-    return DefaultTextStyle(
-      style: TextStyle(
-        fontFamily: AppTheme.fontFamily,
-        fontFamilyFallback: AppTheme.fontFallback,
-        fontSize: 11.5,
-        color: context.palette.muted,
-      ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: context.palette.surface.withValues(alpha: 0.86),
-          borderRadius: BorderRadius.circular(8),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              context.figures(
-                '${_given(design, design.widthMm, MeasureAxis.across)} × '
-                '${_given(design, design.heightMm, MeasureAxis.down)} × '
-                '${Units.label(design.depthMm)}',
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              context.l10n.mdCounts(
-                design.sections.length,
-                design.dividers.length,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              context.l10n.mdCamera(
-                camera.yawDegrees.round(),
-                camera.pitchDegrees.round(),
-                camera.zoom.toStringAsFixed(2),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
 class _NothingYet extends StatelessWidget {
@@ -1072,28 +1035,31 @@ class _NothingYet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.view_in_ar_outlined,
-                  size: 44, color: context.palette.muted),
-              const SizedBox(height: 14),
-              Text(
-                context.l10n.mdNothing,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                context.l10n.mdNothingHelp,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(32),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.view_in_ar_outlined,
+            size: 44,
+            color: context.palette.muted,
           ),
-        ),
-      );
+          const SizedBox(height: 14),
+          Text(
+            context.l10n.mdNothing,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.l10n.mdNothingHelp,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Plays the leaves open, holds them there a moment, and closes them again
@@ -1140,26 +1106,22 @@ class _PlayOpeningState extends State<_PlayOpening>
 
   @override
   Widget build(BuildContext context) => IconButton(
-        tooltip: context.l10n.mdPlay,
-        visualDensity: VisualDensity.compact,
-        onPressed: _clock.isAnimating
-            ? null
-            : () {
-                if (MediaQuery.of(context).disableAnimations) return;
-                setState(() {});
-                _clock.forward(from: 0).whenComplete(() {
-                  if (mounted) setState(() {});
-                });
-              },
-        icon: Icon(
-          _clock.isAnimating
-              ? Icons.hourglass_top_rounded
-              : Icons.play_circle_outline_rounded,
-          color: context.palette.primary,
-        ),
-      );
+    tooltip: context.l10n.mdPlay,
+    visualDensity: VisualDensity.compact,
+    onPressed: _clock.isAnimating
+        ? null
+        : () {
+            if (MediaQuery.of(context).disableAnimations) return;
+            setState(() {});
+            _clock.forward(from: 0).whenComplete(() {
+              if (mounted) setState(() {});
+            });
+          },
+    icon: Icon(
+      _clock.isAnimating
+          ? Icons.hourglass_top_rounded
+          : Icons.play_circle_outline_rounded,
+      color: context.palette.primary,
+    ),
+  );
 }
-
-/// [mm] as a bare figure where the user has given it, and `?` where not.
-String _given(Design design, double mm, MeasureAxis axis) =>
-    Measurements.knowsOverall(design, axis) ? Units.format(mm) : '?';
