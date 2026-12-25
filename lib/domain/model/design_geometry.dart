@@ -190,6 +190,11 @@ class DesignGeometry {
     for (final section in design.topLevelSections) section.id,
   };
 
+  /// Whether [section] is, or is a pane of, something that opens: set in a
+  /// leaf rather than straight into the frame.
+  bool isInLeaf(SectionElement section) =>
+      OpeningLeaf.daylightAround(design, section.id) != null;
+
   /// What [section] is set in: the daylight of the leaf it is a pane of,
   /// or — a main division — the frame's. Null with no frame.
   Polygon? surroundOf(SectionElement section) =>

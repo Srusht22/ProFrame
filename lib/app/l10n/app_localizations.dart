@@ -10153,6 +10153,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not charged here, because it is inside another price: {parts}.'**
   String psPartlyIncluded(String parts);
+
+  /// Button on the 3D model: opens the list of places to look from
+  ///
+  /// In en, this message translates to:
+  /// **'Angle'**
+  String get agAngle;
+
+  /// A place to look at the 3D model from: turned a little, from its left
+  ///
+  /// In en, this message translates to:
+  /// **'Corner'**
+  String get agCorner;
+
+  /// The same from its right
+  ///
+  /// In en, this message translates to:
+  /// **'Other corner'**
+  String get agOtherCorner;
+
+  /// Looking down on the 3D model from in front
+  ///
+  /// In en, this message translates to:
+  /// **'From above'**
+  String get agAbove;
+
+  /// The 3D model drawn isometric, as an engineer draws one
+  ///
+  /// In en, this message translates to:
+  /// **'Isometric'**
+  String get agIso;
+
+  /// Close up to the handle of the 3D model
+  ///
+  /// In en, this message translates to:
+  /// **'Handle'**
+  String get agHandle;
+
+  /// The page with the whole design set out on paper, and the button that opens it
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing sheet'**
+  String get shTitle;
+
+  /// Written under the drawing of the design seen square on
+  ///
+  /// In en, this message translates to:
+  /// **'Front view'**
+  String get shElevation;
+
+  /// Written under the design cut level and looked down on
+  ///
+  /// In en, this message translates to:
+  /// **'Cut from above'**
+  String get shPlan;
+
+  /// Written under the design cut upright and seen from its side
+  ///
+  /// In en, this message translates to:
+  /// **'Cut from the side'**
+  String get shSide;
+
+  /// After Front view, on the sheet
+  ///
+  /// In en, this message translates to:
+  /// **'seen from inside'**
+  String get shFromInside;
+
+  /// After Front view, on the sheet
+  ///
+  /// In en, this message translates to:
+  /// **'seen from outside'**
+  String get shFromOutside;
+
+  /// In the sheet's information box: how much smaller than life it is drawn
+  ///
+  /// In en, this message translates to:
+  /// **'Scale'**
+  String get shScale;
+
+  /// In place of the scale while sizes are not given
+  ///
+  /// In en, this message translates to:
+  /// **'Not to scale yet — sizes missing'**
+  String get shNoScale;
+
+  /// In the sheet's information box
+  ///
+  /// In en, this message translates to:
+  /// **'Customer'**
+  String get shCustomer;
+
+  /// In the sheet's information box
+  ///
+  /// In en, this message translates to:
+  /// **'Design'**
+  String get shDesign;
+
+  /// In the sheet's information box: door, window…
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get shType;
+
+  /// In the sheet's information box: overall width and height
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get shSize;
+
+  /// In the sheet's information box: when the design was last changed
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get shDate;
+
+  /// Button on the drawing sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Save as picture'**
+  String get shSave;
+
+  /// After saving the drawing sheet
+  ///
+  /// In en, this message translates to:
+  /// **'The sheet is saved as a picture.'**
+  String get shSaved;
+
+  /// Saving the drawing sheet did not work
+  ///
+  /// In en, this message translates to:
+  /// **'The sheet could not be saved. Please try again.'**
+  String get shNotSaved;
 }
 
 class _AppLocalizationsDelegate

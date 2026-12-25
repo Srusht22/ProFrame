@@ -14,6 +14,37 @@ each with a link to exactly that version, so any of them can be gone back to.
 What people have saved on their devices — customers, designs, prices — is
 read by every version below, in either direction.
 
+## v1.10.0 — 25 December 2026
+
+**A new CAD drawing, like an architect's, and a new 3D, like a product photo.**
+
+CAD:
+
+- The frame, bars, panels and handles are shown in their real colours.
+- Glass, frosted glass and tinted glass are easy to tell apart. Small shadows
+  show how deep each part sits.
+- New lettering. The full width and height stand out, and small sizes are
+  quieter. The dashed opening lines no longer cross the words.
+- **Drawing sheet** is a new button on the CAD page. It puts the whole design
+  on one page: the front, a cut from above that shows how each door opens, a
+  cut from the side, and a box with your workshop's name, the customer, the
+  size, the material, the colour, the date and the scale. You can save it as a
+  picture.
+
+3D:
+
+- The model is now drawn by the phone's or computer's graphics chip, with
+  soft shadows, real reflections in the glass and round, shiny handles.
+- **Angle**: one tap to look from a corner, the front, the back, above,
+  isometric, or close to the handle.
+- A white door now stands out from the background.
+- Handles and locks sit in the middle of the door's edge piece. Before, half
+  of the plate was hidden inside the frame.
+- On a device without a graphics chip the 3D looks as it did before.
+
+Your designs, sizes and prices are not changed. An older version shows the
+same designs with its older look.
+
 ## v1.9.0 — 25 December 2026
 
 [This version on GitHub](https://github.com/Srusht22/ProFrame/tree/f75de9e2aeda84542e508f007996952d8b46b186) (`f75de9e`)

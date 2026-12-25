@@ -1,7 +1,7 @@
 name: proframe
 description: "Draw a door or window by hand. The drawing becomes editable geometry, and the geometry becomes the 2D design and the 3D model — exactly as drawn."
 publish_to: 'none'
-version: 1.9.0+13
+version: 1.10.0+14
 
 environment:
   sdk: ^3.13.2
@@ -57,6 +57,15 @@ flutter:
         - asset: assets/fonts/NotoSansArabic-Regular.ttf
         - asset: assets/fonts/NotoSansArabic-Bold.ttf
           weight: 700
+    # The technical drawing's lettering: a drafting hand, narrow so a figure
+    # fits over a narrow light, its figures all one width. See
+    # assets/fonts/OFL-IBMPlexSansCondensed.txt.
+    - family: IBM Plex Sans Condensed
+      fonts:
+        - asset: assets/fonts/IBMPlexSansCondensed-500.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSansCondensed-600.ttf
+          weight: 600
     # The workshop's name on the launch. The master's name is written in a
     # Ruqaa hand, the way a craftsman signs; the lines either side of it in
     # a clean modern sans. Both have every letter of Sorani Kurdish the name

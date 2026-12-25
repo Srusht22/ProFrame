@@ -138,6 +138,13 @@ void main() {
           'image_picker',
           'drawImage',
         ]) {
+          // The one other picture put on the screen is the model as the
+          // graphics chip has just drawn it, from the solid's own facets:
+          // see "the graphics chip is given facets" below.
+          if (used == 'drawImage' &&
+              path == 'lib/app/viewer/studio/studio_view.dart') {
+            continue;
+          }
           expect(
             text.contains(used),
             isFalse,
@@ -150,6 +157,57 @@ void main() {
       for (final file in filesUnder('lib/domain')) {
         expect(file.readAsStringSync(), isNot(contains('dart:ui')));
       }
+    });
+
+    test('the graphics chip is given facets, and nothing else: the studio '
+        'opens no picture, no model file and no address', () {
+      // What the page runs on the chip. It is handed corners, colours and
+      // triangles, and everything it shows is worked out from them.
+      final studio = File('web/studio/studio.js').readAsStringSync();
+      for (final way in [
+        r'\bfetch\s*\(',
+        r'XMLHttpRequest',
+        r'new\s+Image\b',
+        r'\bImage\s*\(',
+        r'https?://',
+        r'\bimport\b',
+        r'importScripts',
+        r'\.(png|jpe?g|webp|hdr|exr|ktx2?|gltf|glb|obj|fbx|stl)\b',
+        r'data:',
+        r'\.src\s*=',
+      ]) {
+        expect(RegExp(way).hasMatch(studio), isFalse, reason: way);
+      }
+
+      // Dart's side of it: the only thing it opens is that one script, and
+      // the only picture it takes back is the canvas the chip drew on.
+      final door = File('lib/app/viewer/studio/studio_stage_web.dart')
+          .readAsStringSync();
+      expect(
+        [for (final m in RegExp(r"\.\.src = '([^']*)'").allMatches(door)) m[1]],
+        ['studio/studio.js'],
+      );
+      expect(
+        RegExp(r'createImageFrom\w+').allMatches(door),
+        hasLength(1),
+      );
+      expect(door, contains('StudioMesh'));
+
+      // And what it is given is the solid's facets.
+      final mesh = File('lib/app/viewer/studio/studio_mesh.dart')
+          .readAsStringSync();
+      expect(mesh, contains('in mesh.facets'));
+      expect(mesh, isNot(contains('dart:ui')));
+
+      // Both sides agree how many pictures make a finished one.
+      expect(
+        RegExp(r'const STILL = (\d+)').firstMatch(studio)![1],
+        RegExp(r'static const still = (\d+)')
+            .firstMatch(
+              File('lib/app/viewer/studio/studio_stage.dart')
+                  .readAsStringSync(),
+            )![1],
+      );
     });
 
     test('the one file that talks to the network asks only the backend\'s '

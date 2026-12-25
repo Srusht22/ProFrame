@@ -670,8 +670,7 @@ void main() {
     });
 
     test('5–7. glass, panel and frame are each drawn as what they are — a '
-        'tint, a quiet solid tone and the structural tone — none a coloured '
-        'rectangle', () {
+        'tint, and the solid parts in the colours they are made in', () {
       final glass = _inside(view, lights[0].outline, inset: 40);
       final panel = _inside(view, panesOf(window).last.outline, inset: 12);
       final jamb = Polygon([
@@ -704,13 +703,18 @@ void main() {
         ]),
         lessThan(4),
       );
-      // The frame is the structural tone.
-      final structure = [
-        (Cad.paper.structure.r * 255).round(),
-        (Cad.paper.structure.g * 255).round(),
-        (Cad.paper.structure.b * 255).round(),
-      ];
-      expect(_distance(frameColour, structure), lessThan(10), reason: '$jamb');
+      // The frame is in the colour it is made in, as the panel is: since
+      // 1.10.0 an elevation shows the thing as it will stand there.
+      final made = Color(d.frame!.finish.colour);
+      expect(
+        _distance(frameColour, [
+          (made.r * 255).round(),
+          (made.g * 255).round(),
+          (made.b * 255).round(),
+        ]),
+        lessThan(10),
+        reason: '$jamb',
+      );
       // Three different things, and the two that are the drawing's own are
       // quiet: the only colour on the sheet is the one the user picked.
       expect(_distance(glassColour, frameColour), greaterThan(8));
@@ -771,12 +775,17 @@ void main() {
       final y = view.toScreen(Vec2(0, outline.top + 1100)).dy;
       final from = view.toScreen(outline.topLeft).dx - 4;
       final to = view.toScreen(Vec2(d.frame!.innerOutline.left, 0)).dx + 3;
+      // Each line is where the light turns, whichever way: dark on a pale
+      // frame, and pale on a dark one, as this anthracite is.
+      final across = <double>[];
+      for (var x = from; x <= to; x++) {
+        final here = sheet.light(Offset(x, y));
+        if (across.isEmpty || (here - across.last).abs() > 3) across.add(here);
+      }
       var lines = 0;
-      var inLine = false;
-      for (var x = from; x <= to; x += 0.5) {
-        final on = sheet.light(Offset(x, y)) < 200;
-        if (on && !inLine) lines++;
-        inLine = on;
+      for (var i = 1; i + 1 < across.length; i++) {
+        final before = across[i] - across[i - 1];
+        if (before * (across[i + 1] - across[i]) < 0) lines++;
       }
       expect(lines, greaterThanOrEqualTo(3));
     });

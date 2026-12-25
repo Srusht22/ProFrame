@@ -21,6 +21,7 @@ import '../screens/app_menu.dart';
 import '../state/access.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import '../viewer/spent_pictures.dart';
 import 'design_in_place.dart';
 import 'site_dialogs.dart';
 import 'site_part_sheet.dart';
@@ -155,7 +156,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
   @override
   void dispose() {
     for (final picture in _pictures.values) {
-      picture.dispose();
+      SpentPictures.add(picture);
     }
     super.dispose();
   }
@@ -726,7 +727,7 @@ class _SitePhotoScreenState extends ConsumerState<SitePhotoScreen> {
     });
     // Once it is no longer painted.
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _pictures.remove(photo.id)?.dispose(),
+      (_) => SpentPictures.add(_pictures.remove(photo.id)),
     );
     await _show(_at);
   }

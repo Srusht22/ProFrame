@@ -4,11 +4,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../domain/dimensions/dimension_chain.dart';
 import '../../domain/dimensions/measurements.dart';
 import '../../domain/dimensions/units.dart';
 import '../../domain/geometry/polygon.dart';
 import '../../domain/geometry/segment.dart';
 import '../../domain/geometry/vec2.dart';
+import '../../domain/hardware/furniture.dart';
 import '../../domain/hardware/opening_hardware.dart';
 import '../../domain/model/design.dart';
 import '../../domain/model/design_geometry.dart';
@@ -17,6 +19,7 @@ import '../../domain/model/elements.dart';
 import '../../domain/model/materials.dart';
 import '../../domain/model/opening_leaf.dart';
 import '../../domain/model/surface.dart';
+import '../../domain/solid/depth_layout.dart';
 import '../../domain/text/names.dart';
 import '../../domain/text/words.dart';
 import 'cad_layers.dart';
@@ -90,7 +93,6 @@ class CadPainter extends CustomPainter {
     // something else by a route the model does not have.
     final tree = DesignTree.of(design);
 
-    if (layers.grid) _shadow(canvas);
     if (layers.sketch) _sketch(canvas);
     _infill(canvas, tree.sections);
     _frame(canvas);
@@ -159,17 +161,6 @@ class CadPainter extends CustomPainter {
     }
   }
 
-  /// A soft shadow on the sheet under the frame, so the design lies on it.
-  /// The sheet's, like its dots, and gone with them: nothing of the drawing.
-  void _shadow(Canvas canvas) {
-    canvas.drawPath(
-      view.pathOf(design.frame!.outline).shift(const Offset(0, 7)),
-      Paint()
-        ..color = Color.fromRGBO(15, 23, 42, ink.isDark ? 0.55 : 0.16)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 13),
-    );
-  }
-
   /// The user's own marks, as an underlay — the drafting equivalent of the
   /// pencil under the ink. Faint, so the drawing reads, and there so the
   /// user can check the drawing against what they actually drew.
@@ -224,9 +215,19 @@ class CadPainter extends CustomPainter {
       final cad = section.finish.material.surface.cad;
       final ground = _groundOf(section);
       canvas.drawPath(path, Cad.fill(ground));
+      if (layers.hatching && cad.inGlassTint) _sky(canvas, path);
       if (layers.hatching) {
         if (cad.stipple) _stipple(canvas, outline);
-        _indicate(canvas, outline, path, cad.hatch, ground);
+        _indicate(canvas, outline, path, cad.hatch);
+        // How far back it sits in what holds it.
+        final layout = DepthLayout.of(design);
+        final holder = DesignGeometry.of(design).isInLeaf(section)
+            ? layout.leaf
+            : layout.frame;
+        final band = cad.inGlassTint
+            ? layout.glazingIn(holder)
+            : layout.panelIn(holder);
+        _castOn(canvas, path, holder.front - band.front);
       }
 
       canvas.drawPath(path, Cad.stroke(ink.medium, Cad.detail));
@@ -237,7 +238,10 @@ class CadPainter extends CustomPainter {
       // frame, not an outline.
       final bead = DesignGeometry.of(design).beadLineOf(section, outline);
       if (bead != null) {
-        canvas.drawPath(view.pathOf(bead), Cad.stroke(ink.light, Cad.hairline));
+        canvas.drawPath(
+          view.pathOf(bead),
+          Cad.stroke(ink.light.withValues(alpha: 0.8), Cad.hairline),
+        );
       }
     }
   }
@@ -257,83 +261,91 @@ class CadPainter extends CustomPainter {
       }
       final section = design.sectionById(branch.sectionId);
       if (section == null) continue;
-      if (view.lengthToScreen(section.widthMm) < 62) continue;
-      if (view.lengthToScreen(section.heightMm) < 44) continue;
-
-      final finish = section.finish;
-      final look = GlassLook.of(finish);
-      // A panel's colour is named as well as shown, as a joiner's schedule
-      // names it: PANEL · BROWN. A colour of the user's own has no name to
-      // give.
-      final colour = PanelColour.of(finish);
-      final word = finish.material.surface.cad.inGlassTint
-          ? (look == null || look == GlassLook.clear
-                ? words.cadGlass
-                : words.cadLookGlass(look.labelIn(words).toUpperCase()))
-          : [
-              finish.material
-                  .labelIn(words)
-                  .toUpperCase()
-                  .replaceFirst('SOLID ', ''),
-              ?colour?.labelIn(words).toUpperCase(),
-            ].join(' · ');
-      // Only where the word fits inside the part it names.
-      final wide = Cad.label(
-        word,
-        size: Cad.smallTextSize,
-        weight: FontWeight.w700,
-        spacing: 1.1,
-      ).width;
-      if (view.lengthToScreen(section.widthMm) < wide + 10) continue;
-      final marked = design.openingOf(section.id)?.markAt != null;
-      final at =
-          view.toScreen(section.outline.centroid) +
-          Offset(0, marked ? -37 : -18);
-      // Inside what fills the part, and clear of any mark on it: a name
-      // over a sash or under a badge says less than none.
-      final written = Rect.fromCenter(
-        center: at,
-        width: wide + 6,
-        height: 14,
-      );
-      final within = view.pathOf(OpeningLeaf.fillOf(design, section));
-      if (![
-        written.topLeft,
-        written.topRight,
-        written.bottomLeft,
-        written.bottomRight,
-      ].every(within.contains)) {
-        continue;
-      }
-      if (design.openings.any((o) {
-        final on = design.sectionById(o.sectionId);
-        final mark = on == null ? null : _badgeAt(o, on);
-        return mark != null &&
-            Rect.fromCircle(
-              center: mark,
-              radius: 13,
-            ).overlaps(written);
-      })) {
-        continue;
-      }
+      final name = _nameOf(section);
+      if (name == null) continue;
       Cad.write(
         canvas,
-        word,
-        at,
+        name.word,
+        name.at.center,
         colour: readableOn(_groundOf(section), ink.medium),
         paper: _groundOf(section),
         size: Cad.smallTextSize,
-        weight: FontWeight.w700,
-        spacing: 1.1,
+        weight: FontWeight.w500,
+        spacing: _nameSpacing,
       );
     }
+  }
+
+  static const double _nameSpacing = 1.3;
+
+  /// What fills [section] in a word or two, and where it is written; null
+  /// where there is no room for it.
+  ({String word, Rect at})? _nameOf(SectionElement section) {
+    if (view.lengthToScreen(section.widthMm) < 62) return null;
+    if (view.lengthToScreen(section.heightMm) < 44) return null;
+
+    final finish = section.finish;
+    final look = GlassLook.of(finish);
+    // A panel's colour is named as well as shown, as a joiner's schedule
+    // names it: PANEL · BROWN. A colour of the user's own has no name to
+    // give.
+    final colour = PanelColour.of(finish);
+    final word = finish.material.surface.cad.inGlassTint
+        ? (look == null || look == GlassLook.clear
+              ? words.cadGlass
+              : words.cadLookGlass(look.labelIn(words).toUpperCase()))
+        : [
+            finish.material
+                .labelIn(words)
+                .toUpperCase()
+                .replaceFirst('SOLID ', ''),
+            ?colour?.labelIn(words).toUpperCase(),
+          ].join(' · ');
+    // Only where the word fits inside the part it names.
+    final wide = Cad.label(
+      word,
+      size: Cad.smallTextSize,
+      weight: FontWeight.w500,
+      spacing: _nameSpacing,
+    ).width;
+    if (view.lengthToScreen(section.widthMm) < wide + 10) return null;
+    final marked = design.openingOf(section.id)?.markAt != null;
+    final at =
+        view.toScreen(section.outline.centroid) +
+        Offset(0, marked ? -37 : -18);
+    // Inside what fills the part, and clear of any mark on it: a name
+    // over a sash or under a badge says less than none.
+    final written = Rect.fromCenter(center: at, width: wide + 6, height: 14);
+    final within = view.pathOf(OpeningLeaf.fillOf(design, section));
+    if (![
+      written.topLeft,
+      written.topRight,
+      written.bottomLeft,
+      written.bottomRight,
+    ].every(within.contains)) {
+      return null;
+    }
+    if (design.openings.any((o) {
+      final on = design.sectionById(o.sectionId);
+      final mark = on == null ? null : _badgeAt(o, on);
+      return mark != null &&
+          Rect.fromCircle(center: mark, radius: 13).overlaps(written);
+    })) {
+      return null;
+    }
+    return (word: word, at: written);
   }
 
   /// The tone a part is laid in, which lettering on it is masked by.
   Color _groundOf(SectionElement section) {
     final cad = section.finish.material.surface.cad;
     if (cad.inGlassTint) {
-      return Color.lerp(ink.glass, Color(section.finish.colour), cad.shade)!;
+      final tint =
+          Color.lerp(ink.glass, Color(section.finish.colour), cad.shade)!;
+      // Frosted glass holds the light, so it is paler than clear.
+      return cad.stipple
+          ? Color.lerp(tint, const Color(0xFFFFFFFF), ink.isDark ? 0.14 : 0.5)!
+          : tint;
     }
     return layers.hatching ? Color(section.finish.colour) : ink.sheet;
   }
@@ -344,13 +356,13 @@ class CadPainter extends CustomPainter {
     Polygon outline,
     Path path,
     CadHatch hatch,
-    Color ground,
   ) {
     switch (hatch) {
       case CadHatch.glazing:
         _glazingMark(canvas, outline);
       case CadHatch.diagonal:
-        _setIn(canvas, path, ground);
+        // The panel's own colour says it, and its name on it.
+        break;
       case CadHatch.solid:
         canvas.drawPath(path, Cad.fill(ink.heavy.withValues(alpha: 0.85)));
       case CadHatch.none:
@@ -378,6 +390,22 @@ class CadPainter extends CustomPainter {
       row++;
     }
     canvas.restore();
+  }
+
+  /// Glass is not one tone from head to foot: it takes the sky at the top
+  /// and the ground at the bottom.
+  void _sky(Canvas canvas, Path path) {
+    final box = path.getBounds();
+    if (box.height < 4) return;
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = ui.Gradient.linear(box.topCenter, box.bottomCenter, [
+          Color.fromRGBO(70, 120, 150, ink.isDark ? 0.22 : 0.16),
+          const Color.fromRGBO(255, 255, 255, 0),
+          Color.fromRGBO(255, 255, 255, ink.isDark ? 0.03 : 0.34),
+        ], const [0, 0.5, 1]),
+    );
   }
 
   /// The light lying across a pane: two slanting bands over its upper
@@ -408,22 +436,6 @@ class CadPainter extends CustomPainter {
       ..restore();
   }
 
-  /// A fine line set in from a solid part's edge, a constant distance on the
-  /// screen: the drawing's mark for a panel, as a raised panel is drawn.
-  void _setIn(Canvas canvas, Path path, Color ground) {
-    final bounds = path.getBounds();
-    const inset = 7.0;
-    if (bounds.width < inset * 4 || bounds.height < inset * 4) return;
-    // The part's own outline drawn twice as wide as the inset, seen only
-    // within the part: a band whose inner edge is the line, at any shape.
-    canvas
-      ..save()
-      ..clipPath(path)
-      ..drawPath(path, Cad.stroke(grooveIn(ground), 2 * (inset + Cad.detail)))
-      ..drawPath(path, Cad.stroke(ground, 2 * inset))
-      ..restore();
-  }
-
   /// The frame, drawn as a profile: the outside heavy, the daylight edge
   /// lighter, exactly on the outline the user drew.
   void _frame(Canvas canvas) {
@@ -436,14 +448,16 @@ class CadPainter extends CustomPainter {
     // made of, under its lines — which is what tells it at a glance from
     // the glass and the panels it holds.
     if (layers.hatching && !inner.isEmpty) {
-      _structure(canvas, frame.outline, inner);
+      _structure(canvas, frame.outline, inner, frame.finish.colour);
+      _sightline(canvas);
     }
     final heavy = Cad.stroke(ink.heavy, Cad.outline, round: true);
     for (final edge in lines.outside) {
       canvas.drawLine(view.toScreen(edge.a), view.toScreen(edge.b), heavy);
     }
     if (!inner.isEmpty) {
-      final medium = Cad.stroke(ink.medium, Cad.profile, round: true);
+      final on = _edgeOn(frame.finish.colour);
+      final medium = Cad.stroke(on, Cad.profile, round: true);
       for (final edge in lines.daylight) {
         canvas.drawLine(view.toScreen(edge.a), view.toScreen(edge.b), medium);
       }
@@ -452,7 +466,22 @@ class CadPainter extends CustomPainter {
       // a PVC profile, an extrusion's shadow step. Fine lines, because they
       // are edges of the face and not its outline; from the same profile the
       // solid is swept along, so the two show one frame.
-      final sightline = Cad.stroke(ink.medium, Cad.hairline);
+      final sightline = Cad.stroke(
+        on.withValues(alpha: 0.72),
+        Cad.hairline,
+      );
+      // The mitre two members meet on, at every corner that has both.
+      if (frame.openEdges.isEmpty &&
+          inner.corners.length == frame.outline.corners.length) {
+        final joint = Cad.stroke(on, Cad.annotation);
+        for (var i = 0; i < inner.corners.length; i++) {
+          canvas.drawLine(
+            view.toScreen(frame.outline.corners[i]),
+            view.toScreen(inner.corners[i]),
+            joint,
+          );
+        }
+      }
       for (final edge in DesignGeometry.of(design).frameSightlines) {
         canvas.drawLine(
           view.toScreen(edge.a),
@@ -472,12 +501,91 @@ class CadPainter extends CustomPainter {
   /// on every renderer. A path difference was tried first and is not to come
   /// back — the web's renderer filled the whole of the outer with it, over
   /// the glass and the panels.
-  void _structure(Canvas canvas, Polygon outer, Polygon inner) {
+  ///
+  /// **In the colour the members are made in**, as the glass and the panels
+  /// are in theirs: an elevation shows the thing as it will stand there.
+  void _structure(Canvas canvas, Polygon outer, Polygon inner, int colour) {
     final ring = Path()
       ..fillType = PathFillType.evenOdd
       ..addPath(view.pathOf(outer), Offset.zero)
       ..addPath(view.pathOf(inner), Offset.zero);
-    canvas.drawPath(ring, Cad.fill(ink.structure));
+    canvas.drawPath(ring, Cad.fill(Color(colour)));
+  }
+
+  /// The ink an edge is drawn in on a member of [colour]: the drawing's own
+  /// wherever it reads there, and on a dark member a line of light, as the
+  /// edge of a dark frame catches it.
+  Color _edgeOn(int colour) {
+    final on = Color(colour);
+    final light = on.computeLuminance();
+    if (light > 0.18) {
+      return ink.isDark ? const Color(0xFF343C47) : ink.medium;
+    }
+    return Color.lerp(on, const Color(0xFFFFFFFF), 0.5)!;
+  }
+
+  /// The part of the frame's face that falls away to the daylight, a shade
+  /// lighter where it is turned up to the light and darker where it is
+  /// turned from it — the light of every elevation, over the left shoulder.
+  /// It is the band between the profile's own sightline and the daylight, so
+  /// it is as wide as the solid's.
+  void _sightline(Canvas canvas) {
+    final geometry = DesignGeometry.of(design);
+    final profile = geometry.frameProfile;
+    if (profile == null || profile.sightlines.isEmpty) return;
+    final from = geometry.frameLineAt(profile.sightlines.first);
+    final to = geometry.frameLineAt(profile.width);
+    if (from.length != to.length) return;
+    final middle = design.frame!.outline.centroid;
+    for (var i = 0; i < from.length; i++) {
+      final a = view.toScreen(from[i].a), b = view.toScreen(from[i].b);
+      final c = view.toScreen(to[i].b), d = view.toScreen(to[i].a);
+      final into = view.toScreen(middle) - (a + b) / 2;
+      final run = b - a;
+      var across = Offset(-run.dy, run.dx);
+      if (across.distance == 0) continue;
+      across = across / across.distance;
+      if (across.dx * into.dx + across.dy * into.dy < 0) across = -across;
+      _shade(canvas, Path()..addPolygon([a, b, c, d], true), across);
+    }
+  }
+
+  /// [path], a slope whose way out is [out] across the drawing, in the light.
+  void _shade(Canvas canvas, Path path, Offset out) {
+    final lit = -(out.dx * 0.6 + out.dy * 0.8);
+    canvas.drawPath(
+      path,
+      Cad.fill(
+        (lit > 0 ? const Color(0xFFFFFFFF) : const Color(0xFF000000))
+            .withValues(alpha: lit.abs() * (lit > 0 ? 0.30 : 0.22)),
+      ),
+    );
+  }
+
+  /// The shadow what stands proud of [outline] lays on it: down and to the
+  /// right, at forty-five degrees and as long as the step is deep, as an
+  /// architect casts the shadows of an elevation. What it says is depth —
+  /// how far back the glass and the panels sit — and it is measured, from
+  /// the solid's own layout.
+  void _castOn(Canvas canvas, Path path, double stepMm, {double by = 1}) {
+    final off = view.lengthToScreen(stepMm);
+    if (off < 0.6) return;
+    canvas
+      ..save()
+      ..clipPath(path)
+      ..drawPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(path.getBounds().inflate(off + 2))
+          ..addPath(path, Offset(off, off)),
+        Paint()
+          ..color = Color.fromRGBO(16, 24, 36, (ink.isDark ? 0.42 : 0.2) * by)
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            math.min(1.6, off * 0.12),
+          ),
+      )
+      ..restore();
   }
 
   /// Each bar as its two faces, at the angle it was drawn at.
@@ -499,12 +607,16 @@ class CadPainter extends CustomPainter {
       // them.
       canvas.drawPath(
         view.pathOf(body),
-        Cad.fill(layers.hatching ? ink.structure : ink.sheet),
+        Cad.fill(
+          layers.hatching ? Color(divider.finish.colour) : ink.sheet,
+        ),
       );
       canvas.drawPath(
         view.pathOf(body),
-        Cad.stroke(inside ? ink.medium : ink.heavy,
-            inside ? Cad.glazingBar : Cad.bar),
+        Cad.stroke(
+          inside ? ink.medium : ink.heavy,
+          inside ? Cad.glazingBar : Cad.bar,
+        ),
       );
 
       // The centre line, as a drawing shows the axis of a member.
@@ -539,8 +651,22 @@ class CadPainter extends CustomPainter {
       final edge = opening.mechanism.hingeEdge;
       // How a leaf opens is a reference line, not the leaf: thin, and in the
       // lighter ink, so the swing never reads as a member.
-      Paint pen(Color colour) =>
-          Cad.stroke(colour, Cad.glazingBar, round: true);
+      Paint pen(Color colour) => Cad.stroke(colour, 0.9);
+      // And it breaks round whatever is written in the leaf, as a drawing's
+      // lines do: no line runs through a figure.
+      final written = layers.annotations || layers.dimensions
+          ? _writtenIn(tree, branch)
+          : <Rect>[];
+      void clear(Canvas canvas) {
+        for (final words in written) {
+          canvas.clipPath(
+            Path()
+              ..fillType = PathFillType.evenOdd
+              ..addRect(view.pathOf(section.outline).getBounds().inflate(60))
+              ..addRect(words),
+          );
+        }
+      }
 
       if (edge == null) {
         final middle = view.toScreen(box.centroid);
@@ -556,7 +682,11 @@ class CadPainter extends CustomPainter {
           ..moveTo(tip.dx, tip.dy)
           ..relativeLineTo(-reach * towards * 0.24, reach * 0.18);
         _overTheParts(canvas, branch, ink.opening, (canvas, colour) {
-          canvas.drawPath(arrow, pen(colour));
+          canvas.save();
+          clear(canvas);
+          canvas
+            ..drawPath(arrow, pen(colour))
+            ..restore();
         });
         continue;
       }
@@ -569,10 +699,7 @@ class CadPainter extends CustomPainter {
         ..moveTo(view.toScreen(hingeA).dx, view.toScreen(hingeA).dy)
         ..lineTo(view.toScreen(apex).dx, view.toScreen(apex).dy)
         ..lineTo(view.toScreen(hingeB).dx, view.toScreen(hingeB).dy);
-      final dashes = Cad.dashed(swing);
-      _overTheParts(canvas, branch, ink.opening, (canvas, colour) {
-        canvas.drawPath(dashes, pen(colour));
-      });
+      final dashes = Cad.dashed(swing, dash: 9, gap: 4);
 
       // Which way it opens, in words, because a triangle alone does not say.
       TextPainter tagIn(Color colour) => Cad.label(
@@ -623,11 +750,21 @@ class CadPainter extends CustomPainter {
       }
       // Left off a leaf too small on the screen to hold it beside its mark.
       final mark = _badgeAt(opening, section);
-      if (mark == null ||
+      final said =
+          mark == null ||
           !Rect.fromCircle(
             center: mark,
             radius: _badgeOf(section),
-          ).overlaps(word)) {
+          ).overlaps(word);
+      if (said) written.add(word.inflate(3));
+      _overTheParts(canvas, branch, ink.opening, (canvas, colour) {
+        canvas.save();
+        clear(canvas);
+        canvas
+          ..drawPath(dashes, pen(colour))
+          ..restore();
+      });
+      if (said) {
         _overTheParts(canvas, branch, ink.opening, (canvas, colour) {
           tagIn(colour).paint(canvas, word.topLeft);
         });
@@ -635,6 +772,57 @@ class CadPainter extends CustomPainter {
 
       _openingMark(canvas, opening, section);
     }
+  }
+
+  /// Where anything is written on the parts inside [branch]: their names and
+  /// their sizes.
+  List<Rect> _writtenIn(DesignTree tree, TreeSection branch) {
+    final sizes = Measurements.of(design);
+    final out = <Rect>[];
+    void walk(TreeSection at) {
+      if (!at.isLeaf) return at.panes.forEach(walk);
+      final section = design.sectionById(at.sectionId);
+      if (section == null) return;
+      if (layers.annotations) {
+        if (_nameOf(section) case final name?) out.add(name.at.inflate(3));
+      }
+      if (layers.dimensions) {
+        final on = CadDimensions.sectionSizeAt(design, view, section);
+        if (on == null) return;
+        final text = Measurements.sizeOf(
+          design,
+          section,
+          sizes,
+          DimensionLayout.places,
+        );
+        final words = Cad.label(
+          text,
+          size: _sizeOfSize(section, text),
+          weight: FontWeight.w600,
+        );
+        out.add(
+          Rect.fromCenter(
+            center: on,
+            width: words.width + 8,
+            height: words.height + 8,
+          ),
+        );
+      }
+    }
+
+    walk(branch);
+    return out;
+  }
+
+  /// How large a part's own size is written: as every other figure where the
+  /// part has the room, and smaller in a narrow one rather than out over its
+  /// edge.
+  double _sizeOfSize(SectionElement section, String text) {
+    final wide = Cad.label(text, weight: FontWeight.w600).width + 6;
+    final room = view.lengthToScreen(
+      OpeningLeaf.fillOf(design, section).width,
+    );
+    return Cad.textSize * (room / wide).clamp(0.6, 1.0);
   }
 
   /// Draws over the parts inside [branch] in [colour], and again over each
@@ -707,9 +895,60 @@ class CadPainter extends CustomPainter {
     if (inner == null) return;
 
     final outer = OpeningLeaf.outerOf(section);
-    if (layers.hatching) _structure(canvas, outer, inner);
-    canvas.drawPath(view.pathOf(outer), Cad.stroke(ink.medium, Cad.profile));
-    canvas.drawPath(view.pathOf(inner), Cad.stroke(ink.medium, Cad.profile));
+    final colour = frame.finish.colour;
+    if (layers.hatching) {
+      _structure(canvas, outer, inner, colour);
+      _bevel(canvas, outer, inner);
+    }
+    canvas.drawPath(view.pathOf(outer), Cad.stroke(ink.heavy, Cad.profile));
+    canvas.drawPath(
+      view.pathOf(inner),
+      Cad.stroke(_edgeOn(colour), Cad.glazingBar),
+    );
+    if (outer.corners.length == inner.corners.length) {
+      final joint = Cad.stroke(_edgeOn(colour), Cad.annotation);
+      for (var i = 0; i < outer.corners.length; i++) {
+        canvas.drawLine(
+          view.toScreen(outer.corners[i]),
+          view.toScreen(inner.corners[i]),
+          joint,
+        );
+      }
+    }
+  }
+
+  /// The sash's sightline, as [_sightline] is the frame's: the last of the
+  /// way across it, turned to the glass.
+  void _bevel(Canvas canvas, Polygon outer, Polygon inner) {
+    final n = inner.corners.length;
+    if (outer.corners.length != n) return;
+    final profile = DesignGeometry.of(design).frameProfile;
+    if (profile == null || profile.sightlines.isEmpty) return;
+    final at = (profile.sightlines.first / profile.width).clamp(0.0, 1.0);
+    final middle = view.toScreen(inner.centroid);
+    Offset mark(int i) => Offset.lerp(
+      view.toScreen(outer.corners[i % n]),
+      view.toScreen(inner.corners[i % n]),
+      at,
+    )!;
+    for (var i = 0; i < n; i++) {
+      final a = mark(i), b = mark(i + 1);
+      final run = b - a;
+      if (run.distance == 0) continue;
+      var across = Offset(-run.dy, run.dx) / run.distance;
+      final into = middle - (a + b) / 2;
+      if (across.dx * into.dx + across.dy * into.dy < 0) across = -across;
+      _shade(
+        canvas,
+        Path()..addPolygon([
+          a,
+          b,
+          view.toScreen(inner.corners[(i + 1) % n]),
+          view.toScreen(inner.corners[i]),
+        ], true),
+        across,
+      );
+    }
   }
 
   /// How big the badge on [section]'s mark is: a thumb's tip on a leaf of any
@@ -761,19 +1000,20 @@ class CadPainter extends CustomPainter {
 
     final chosen = opening.id == selectedId;
 
-    // The glyph in a badge of the openings' own ink, where it was drawn.
+    // The glyph in a drawing's own round tag, in the openings' ink, where it
+    // was drawn.
     final on = _badgeAt(opening, section)!;
     final radius = _badgeOf(section);
     final text = Cad.label(
       glyph,
-      colour: ink.isDark ? ink.sheet : const Color(0xFFFFFFFF),
-      size: radius * 1.1,
-      weight: FontWeight.w700,
+      colour: ink.opening,
+      size: radius * 1.25,
+      weight: FontWeight.w600,
     );
-    // A rim of the sheet round it, so it stands off a panel of any colour.
+    // On the sheet's own ground, so it reads on a panel of any colour.
     canvas
-      ..drawCircle(on, radius + 1.4, Cad.fill(ink.sheet))
-      ..drawCircle(on, radius, Cad.fill(ink.opening));
+      ..drawCircle(on, radius, Cad.fill(ink.sheet))
+      ..drawCircle(on, radius, Cad.stroke(ink.opening, Cad.bar));
     if (chosen) {
       canvas.drawCircle(on, radius + 2, Cad.stroke(ink.selection, 2.2));
     }
@@ -821,20 +1061,31 @@ class CadPainter extends CustomPainter {
             Cad.stroke(ink.hidden, Cad.hairline),
           );
         } else {
-          canvas.drawPath(path, Cad.fill(ink.sheet));
+          // In the finish it is bought in, edged so it stands off whatever
+          // it is on.
+          final colour = Color(piece.finish.colour);
+          canvas.drawPath(
+            path,
+            Cad.fill(layers.hatching ? colour : ink.sheet),
+          );
           canvas.drawPath(
             path,
             onFrame
                 ? Cad.stroke(ink.medium, Cad.hairline)
-                : Cad.stroke(ink.heavy, Cad.glazingBar),
+                : Cad.stroke(
+                    layers.hatching && colour.computeLuminance() < 0.18
+                        ? Color.lerp(colour, const Color(0xFFFFFFFF), 0.62)!
+                        : const Color(0xFF12161C),
+                    Cad.detail,
+                  ),
           );
         }
       }
-      // A cross at the exact point, because that is where it goes — on the
-      // piece. A pull is set in from the point it is placed by, onto the
-      // middle of its stile, and a cross off to its side would mark nothing.
-      if (onFrame || !shapes.any((s) => s.contains(piece.at))) continue;
-      final at = view.toScreen(piece.at);
+      // A cross at the exact point it is centred on, because that is where
+      // it goes.
+      final centre = Furniture.of(design, piece)?.at ?? piece.at;
+      if (onFrame || !shapes.any((s) => s.contains(centre))) continue;
+      final at = view.toScreen(centre);
       final scale = math.max(design.widthMm, design.heightMm);
       final tick = view.lengthToScreen(math.max(scale * 0.006, 8));
       final paint = Cad.stroke(
@@ -857,8 +1108,8 @@ class CadPainter extends CustomPainter {
     );
     for (final placed in layout.figures) {
       final colour = ink.measuring(placed.run.of);
-      final paint = Cad.stroke(colour, Cad.glazingBar);
-      final witness = Cad.stroke(colour.withValues(alpha: 0.45), Cad.detail);
+      final paint = Cad.stroke(colour, Cad.detail);
+      final witness = Cad.stroke(colour.withValues(alpha: 0.5), Cad.hairline);
       // Witness lines, standing off the geometry so they never touch it.
       canvas
         ..drawLine(placed.witnessFrom.$1, placed.witnessFrom.$2, witness)
@@ -869,15 +1120,30 @@ class CadPainter extends CustomPainter {
       if (placed.leader case (final from, final to)) {
         canvas.drawLine(from, to, paint);
       }
-      _end(canvas, placed.from, colour);
-      _end(canvas, placed.to, colour);
-      Cad.pill(
+      Cad.slash(canvas, placed.from, colour);
+      Cad.slash(canvas, placed.to, colour);
+      if (!placed.known) {
+        // A size nobody has given is asked for in its own colour.
+        Cad.pill(
+          canvas,
+          placed.text,
+          placed.figure,
+          colour: ink.unknown,
+          ink: ink,
+          turned: placed.turned,
+        );
+        continue;
+      }
+      Cad.write(
         canvas,
         placed.text,
         placed.figure,
-        // A size nobody has given is asked for in its own colour.
-        colour: placed.known ? colour : ink.unknown,
-        ink: ink,
+        colour: colour,
+        paper: ink.sheet,
+        size: placed.run.of == ChainRunOf.overall
+            ? Cad.overallTextSize
+            : Cad.textSize,
+        weight: FontWeight.w600,
         turned: placed.turned,
       );
     }
@@ -888,9 +1154,9 @@ class CadPainter extends CustomPainter {
         name.at,
         colour: ink.measuring(name.of),
         paper: ink.sheet,
-        size: Cad.smallTextSize - 0.5,
-        weight: FontWeight.w600,
-        spacing: 1.1,
+        size: DimensionLayout.nameSize,
+        weight: FontWeight.w500,
+        spacing: DimensionLayout.nameSpacing,
         turned: name.turned,
       );
     }
@@ -933,28 +1199,18 @@ class CadPainter extends CustomPainter {
       final at = CadDimensions.sectionSizeAt(design, view, section);
       if (at == null) continue;
 
-      // As large as every other figure where the pane has the room, and
-      // smaller in a narrow one rather than out over its edge.
       final text = Measurements.sizeOf(design, section, sizes, places);
-      final wide = Cad.label(text, weight: FontWeight.w700).width + 6;
-      final room = view.lengthToScreen(
-        OpeningLeaf.fillOf(design, section).width,
-      );
       Cad.write(
         canvas,
         text,
         at,
         colour: readableOn(_groundOf(section), ink.heavy),
         paper: _groundOf(section),
-        size: Cad.textSize * (room / wide).clamp(0.6, 1.0),
-        weight: FontWeight.w700,
+        size: _sizeOfSize(section, text),
+        weight: FontWeight.w600,
       );
     }
   }
-
-  /// The dot a measurement starts and stops at.
-  void _end(Canvas canvas, Offset at, Color colour) =>
-      canvas.drawCircle(at, 2.8, Cad.fill(colour));
 
   /// The dimensions the user drew themselves, where they put them.
   void _userDimensions(Canvas canvas) {
@@ -969,8 +1225,8 @@ class CadPainter extends CustomPainter {
       canvas.drawLine(view.toScreen(dimension.a), from, paint);
       canvas.drawLine(view.toScreen(dimension.b), to, paint);
       canvas.drawLine(from, to, paint);
-      _end(canvas, from, ink.dimension);
-      _end(canvas, to, ink.dimension);
+      Cad.slash(canvas, from, ink.dimension);
+      Cad.slash(canvas, to, ink.dimension);
 
       // A dimension the user drew measures the sketch, which has a scale
       // only once the design's sizes are given; one they typed is theirs.
@@ -979,12 +1235,13 @@ class CadPainter extends CustomPainter {
           : Measurements.complete(design)
               ? '${Units.label(dimension.valueMm)} ~'
               : '? ${Units.symbol}';
-      Cad.pill(
+      Cad.write(
         canvas,
         text,
         Offset((from.dx + to.dx) / 2, (from.dy + to.dy) / 2),
         colour: ink.dimension,
-        ink: ink,
+        paper: ink.sheet,
+        weight: FontWeight.w600,
         turned: (to.dy - from.dy).abs() >= (to.dx - from.dx).abs(),
       );
     }

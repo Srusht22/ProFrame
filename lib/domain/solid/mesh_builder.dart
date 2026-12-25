@@ -1492,7 +1492,7 @@ abstract final class MeshBuilder {
     const steps = Furniture.knobSteps;
     for (var i = 0; i <= steps; i++) {
       final t = i / steps;
-      path.add(Vec3(piece.at.x, piece.at.y, face + 4 * scale + 52 * scale * t));
+      path.add(Vec3(f.at.x, f.at.y, face + 4 * scale + 52 * scale * t));
       radii.add(f.knobRadius(t));
     }
     _tube(out, path, radii, id, finish, put);

@@ -18,6 +18,7 @@ import '../../domain/model/elements.dart';
 import '../../domain/text/names.dart';
 import '../l10n/l10n.dart';
 import '../l10n/latin_digits.dart';
+import '../sheet/sheet_screen.dart';
 import '../state/everything_shown.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
@@ -25,6 +26,7 @@ import 'cad_layers.dart';
 import 'cad_painter.dart';
 import 'dimension_handles.dart';
 import 'dimension_layout.dart';
+import 'floating_bar.dart';
 import 'view_controls.dart';
 import 'view_transform.dart';
 
@@ -37,6 +39,8 @@ class CadView extends ConsumerStatefulWidget {
   final Set<String> highlighted;
 
   const CadView({super.key, this.highlighted = const {}});
+
+  static const sheetKey = ValueKey('cad-sheet');
 
   @override
   ConsumerState<CadView> createState() => _CadViewState();
@@ -297,7 +301,21 @@ class _CadViewState extends ConsumerState<CadView> {
                         children: [
                           Padding(
                             padding: const EdgeInsets.all(12),
-                            child: ViewControls(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                if (state.design.frame != null)
+                                  Flexible(
+                                    child: _SheetButton(
+                                      onTap: () => Navigator.of(context).push(
+                                        SheetScreen.route(state.design),
+                                      ),
+                                    ),
+                                  )
+                                else
+                                  const SizedBox.shrink(),
+                                const SizedBox(width: 12),
+                                ViewControls(
                               fitTooltip: context.l10n.cadFit,
                               onIn: () => setState(
                                 () => _view = _transform.zoomed(
@@ -315,6 +333,8 @@ class _CadViewState extends ConsumerState<CadView> {
                                 _fittedTo = state.design.bounds;
                                 _view = _fitted(state.design.bounds, size);
                               }),
+                                ),
+                              ],
                             ),
                           ),
                           if (everything)
@@ -1399,6 +1419,48 @@ class _Chip extends StatelessWidget {
 
 /// The strip along the bottom that a drafting program has: where the pointer
 /// is, what is selected, what the drawing is at.
+/// Opens the design set out on a sheet of paper.
+class _SheetButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _SheetButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => FloatingBar(
+    child: InkWell(
+      key: CadView.sheetKey,
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.article_outlined,
+              size: 19,
+              color: context.palette.primary,
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                context.l10n.shTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: context.palette.primary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _StatusBar extends StatelessWidget {
   final WorkspaceState state;
   final Vec2? pointer;

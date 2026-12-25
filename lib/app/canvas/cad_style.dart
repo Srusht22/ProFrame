@@ -17,28 +17,28 @@ abstract final class Cad {
   /// parts are; and the only full colours on it are the ones that say what
   /// a figure measures ([CadColours.measuring]).
   static const CadColours paper = CadColours(
-    sheet: Color(0xFFF9FAFC),
-    border: Color(0xFFCBD5E1),
-    heavy: Color(0xFF1B2433),
-    medium: Color(0xFF3B485B),
-    light: Color(0xFF6B788B),
-    dimension: Color(0xFFBE185D),
+    sheet: Color(0xFFFDFDFC),
+    border: Color(0xFFCBD0D6),
+    heavy: Color(0xFF12161C),
+    medium: Color(0xFF343C47),
+    light: Color(0xFF6F7883),
+    dimension: Color(0xFFB4232F),
     hidden: Color(0xFF8A96A8),
-    glass: Color(0xFFDCEEF9),
-    glassLine: Color(0xFF8DB4CC),
-    shine: Color(0x8CFFFFFF),
+    glass: Color(0xFFDFEDF4),
+    glassLine: Color(0xFF86A9BC),
+    shine: Color(0x80FFFFFF),
     hatch: Color(0xFFA89C88),
     panel: Color(0xFFF1ECE3),
-    structure: Color(0xFFDDE4EC),
-    grid: Color(0xFFE1E6EC),
-    gridStrong: Color(0xFFD5DBE4),
+    structure: Color(0xFFE6E8EA),
+    grid: Color(0xFFECEEF0),
+    gridStrong: Color(0xFFDCE0E4),
     selection: Color(0xFFC9861A),
     grip: Color(0xFF2563EB),
     snap: Color(0xFF0D9488),
-    overall: Color(0xFF2563EB),
+    overall: Color(0xFF12161C),
     opening: Color(0xFF156B3A),
-    division: Color(0xFF0F766E),
-    daylight: Color(0xFF52607A),
+    division: Color(0xFF5B6672),
+    daylight: Color(0xFF404A56),
     unknown: Color(0xFF013E37),
   );
 
@@ -67,10 +67,10 @@ abstract final class Cad {
     selection: Color(0xFFE8B84A),
     grip: Color(0xFF7CB0FF),
     snap: Color(0xFF4FD0B3),
-    overall: Color(0xFF7CB0FF),
+    overall: Color(0xFFF1F4F8),
     opening: Color(0xFF8FDDC0),
-    division: Color(0xFF4FD0B3),
-    daylight: Color(0xFFA3B1C6),
+    division: Color(0xFF97A3B1),
+    daylight: Color(0xFFB6C0CC),
     unknown: Color(0xFFFFEFB3),
   );
 
@@ -101,12 +101,26 @@ abstract final class Cad {
   static const double annotation = 0.6;
   static const double hairline = 0.4;
 
-  static const double textSize = 11;
-  static const double smallTextSize = 9.5;
+  /// The hand the drawing is lettered in, and what stands in for a letter it
+  /// does not have: the Kurdish of the words beside the figures.
+  static const String family = 'IBM Plex Sans Condensed';
+  static const List<String> fallback = ['Noto Sans', 'Noto Sans Arabic'];
+
+  static const double textSize = 12.5;
+  static const double smallTextSize = 10;
+
+  /// The whole design's own size is written larger than what it is divided
+  /// into: the first figure anybody looks for.
+  static const double overallTextSize = 15;
+
+  /// The stroke a measurement starts and stops at: a building drawing's
+  /// slash, at forty-five degrees, a step heavier than the line it is on.
+  static const double tick = 4.6;
+  static const double tickWeight = 1.7;
 
   /// How far the first row of dimensions sits outside the drawing, and the
   /// step out to each row after it, in pixels.
-  static const double dimensionGap = 54;
+  static const double dimensionGap = 46;
   static const double dimensionStep = 34;
 
   /// The gap between the geometry and the start of its witness line, so the
@@ -155,27 +169,45 @@ abstract final class Cad {
     text: TextSpan(
       text: text,
       style: TextStyle(
-        fontFamily: 'Noto Sans',
-        fontFamilyFallback: const ['Noto Sans Arabic'],
+        fontFamily: family,
+        fontFamilyFallback: fallback,
         fontSize: size,
         height: 1.1,
         fontWeight: weight,
         color: colour,
-        letterSpacing: spacing,
+        // Never in a joined hand: spacing its letters pulls words apart.
+        letterSpacing: _joined.hasMatch(text) ? 0 : spacing,
         // Figures all one width, so a column of them lines up and a size
         // does not shift as it is typed over.
         fontFeatures: const [FontFeature.tabularFigures()],
       ),
     ),
-    textDirection: TextDirection.ltr,
+    textDirection: _joined.hasMatch(text)
+        ? TextDirection.rtl
+        : TextDirection.ltr,
   )..layout();
 
-  /// The room round a figure inside its pill, either side and above and
-  /// below.
+  /// The way [text] is read.
+  static TextDirection directionOf(String text) =>
+      _joined.hasMatch(text) ? TextDirection.rtl : TextDirection.ltr;
+
+  static final _joined = RegExp(r'[\u0600-\u06FF]');
+
+  /// The end of a measurement on a dimension line, square to the drawing
+  /// whichever way the line runs.
+  static void slash(Canvas canvas, Offset at, Color colour) =>
+      canvas.drawLine(
+        at + const Offset(-tick, tick),
+        at + const Offset(tick, -tick),
+        stroke(colour, tickWeight),
+      );
+
+  /// The room kept clear round a figure, either side and above and below —
+  /// and what a finger has to hit.
   static const Size pillPadding = Size(7, 3.5);
 
-  /// A figure in a pill of [colour], centred on [at]: white on the colour of
-  /// what it measures on a light sheet, dark on it on a dark one. [turned]
+  /// A size nobody has given yet, in a pill of [colour] centred on [at], so
+  /// it is seen among the figures as the one thing still to do. [turned]
   /// reads it up the page.
   static void pill(
     Canvas canvas,
@@ -187,8 +219,8 @@ abstract final class Cad {
   }) {
     final words = label(
       text,
-      colour: ink.isDark ? ink.sheet : const Color(0xFFFFFFFF),
-      weight: FontWeight.w700,
+      colour: colour,
+      weight: FontWeight.w600,
     );
     final box = Rect.fromCenter(
       center: Offset.zero,
@@ -199,10 +231,14 @@ abstract final class Cad {
       ..save()
       ..translate(at.dx, at.dy);
     if (turned) canvas.rotate(-math.pi / 2);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(box, const Radius.circular(6)),
-      fill(colour),
+    final shape = RRect.fromRectAndRadius(
+      box.deflate(1),
+      const Radius.circular(5),
     );
+    canvas
+      ..drawRRect(shape, fill(ink.sheet))
+      ..drawRRect(shape, fill(colour.withValues(alpha: 0.07)))
+      ..drawRRect(shape, stroke(colour, 1.1));
     words.paint(canvas, Offset(-words.width / 2, -words.height / 2));
     canvas.restore();
   }
@@ -226,18 +262,20 @@ abstract final class Cad {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          fontFamily: 'Noto Sans',
-          fontFamilyFallback: const ['Noto Sans Arabic'],
+          fontFamily: family,
+          fontFamilyFallback: fallback,
           fontSize: size,
           height: 1.1,
           fontWeight: weight,
-          letterSpacing: spacing,
+          letterSpacing: _joined.hasMatch(text) ? 0 : spacing,
           fontFeatures: const [FontFeature.tabularFigures()],
           color: foreground == null ? colour : null,
           foreground: foreground,
         ),
       ),
-      textDirection: TextDirection.ltr,
+      textDirection: _joined.hasMatch(text)
+          ? TextDirection.rtl
+          : TextDirection.ltr,
     )..layout();
 
     final rim = make(

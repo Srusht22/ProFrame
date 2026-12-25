@@ -19,7 +19,9 @@ import '../l10n/latin_digits.dart';
 import '../state/everything_shown.dart';
 import '../state/workspace.dart';
 import '../theme/app_theme.dart';
+import 'angles_button.dart';
 import 'model_painter.dart';
+import 'studio/studio_view.dart';
 import 'view_mode.dart';
 import 'view_mode_switch.dart';
 
@@ -375,10 +377,20 @@ class _ModelViewState extends ConsumerState<ModelView>
               final swinging = _settle.isAnimating;
               camera = _shown(camera);
               final moving = _handling || swinging || _from3d != null;
-              final faces = camera.project(mesh);
-              final painter = ModelPainter(
-                faces: faces,
-                floor: state.groundPlane && state.viewMode.drawsFloor
+              // Worked out only where they are needed: to paint the model on
+              // a device with no graphics chip to draw it, to outline what
+              // is picked, and to say what a tap is on. Turning the model
+              // needs none of it.
+              ModelPainter painted(
+                Camera camera,
+                Mesh mesh, {
+                bool outlineOnly = false,
+              }) => ModelPainter(
+                faces: camera.project(mesh),
+                floor:
+                    !outlineOnly &&
+                        state.groundPlane &&
+                        state.viewMode.drawsFloor
                     ? _floorUnder(mesh)?.seenBy(
                         camera,
                         mesh,
@@ -401,11 +413,16 @@ class _ModelViewState extends ConsumerState<ModelView>
                 highlighted: partsOfOpening(state.design, state.selectedId),
                 palette: context.palette,
                 moving: moving,
+                outlineOnly: outlineOnly,
               );
+              final looking = camera;
               // Millimetres of model a pixel covers at the target, as the
               // view is zoomed now — so a drag moves the model exactly as far
               // as the pointer, at every zoom.
-              _mmPerPixel = painter.millimetresPerPixel / camera.zoom;
+              _mmPerPixel =
+                  Camera.viewSpan(mesh) /
+                  (size.shortestSide * Camera.spanShare) /
+                  camera.zoom;
               Offset fromMiddle(Offset at) =>
                   (at - size.center(Offset.zero)) * _mmPerPixel;
 
@@ -485,12 +502,25 @@ class _ModelViewState extends ConsumerState<ModelView>
                     _from = null;
                     _handling = false;
                   }),
-                  onTapUp: (details) =>
-                      controller.select(painter.elementAt(details.localPosition)),
+                  onTapUp: (details) => controller.select(
+                    painted(looking, mesh).elementAt(details.localPosition),
+                  ),
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: CustomPaint(size: size, painter: painter),
+                        child: StudioView(
+                          mesh: mesh,
+                          camera: camera,
+                          mode: state.viewMode,
+                          size: size,
+                          night: context.palette.isDark,
+                          floor: state.groundPlane,
+                          moving: moving,
+                          painted: () => painted(looking, mesh),
+                          over: (camera, mesh) => state.selectedId == null
+                              ? null
+                              : painted(camera, mesh, outlineOnly: true),
+                        ),
                       ),
                       // How the model is shown, and how it is projected,
                       // across the top band the model is framed clear of —
@@ -522,6 +552,29 @@ class _ModelViewState extends ConsumerState<ModelView>
                           ],
                         ),
                       ),
+                      // Where it is looked at from, one tap away, in the
+                      // room the view's own buttons leave along the foot.
+                      PositionedDirectional(
+                        start: 12,
+                        end: 12 + 190,
+                        bottom: 12,
+                        child: Align(
+                          alignment: AlignmentDirectional.bottomStart,
+                          child: AnglesButton(
+                            design: state.design,
+                            camera: kept,
+                            onLook: (angle) => controller.frame(
+                              angle.cameraFor(
+                                state.design,
+                                mesh,
+                                kept,
+                                framed,
+                              ),
+                              what: what,
+                            ),
+                          ),
+                        ),
+                      ),
                       PositionedDirectional(
                         end: 12,
                         bottom: 12,
@@ -548,7 +601,7 @@ class _ModelViewState extends ConsumerState<ModelView>
                       if (everything)
                         PositionedDirectional(
                           start: 14,
-                          bottom: 12,
+                          bottom: ModelView.controlsBottom,
                           child: _Readout(state: state),
                         ),
                     ],

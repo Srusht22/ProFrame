@@ -1784,3 +1784,30 @@ Messages of the first-open welcome page. None is verified.
 | `mnTitle` | Menu | The burger button on every page's top bar | مێنیو | Medium | Plain wording — awaiting review |  |
 | `mnFactory` | Factory | Heading in the menu over the factory's pages | کارگە | Medium | Plain wording — awaiting review |  |
 | `psPartlyIncluded` | Not charged here, because it is inside another price: {parts}. | Under a part of the price where some of it is inside another price | لێرە نرخی بۆ دانانرێت، چونکە لەناو نرخێکی تردایە: {parts}. | Medium | Plain wording — awaiting review |  |
+
+## Added with the drawing sheet and the 3D angles
+
+| Key | English | Context | Proposed Sorani | Confidence | Reason / status | Approved Sorani |
+| --- | --- | --- | --- | --- | --- | --- |
+| `agAngle` | Angle | Button on the 3D model: opens the list of places to look from | گۆشەی بینین | Medium | Plain wording — awaiting review |  |
+| `agCorner` | Corner | A place to look at the 3D model from: turned a little, from its left | لە گۆشەوە | Medium | Plain wording — awaiting review |  |
+| `agOtherCorner` | Other corner | The same from its right | لە گۆشەکەی ترەوە | Medium | Plain wording — awaiting review |  |
+| `agAbove` | From above | Looking down on the 3D model from in front | لە سەرەوە | Medium | Plain wording — awaiting review |  |
+| `agIso` | Isometric | The 3D model drawn isometric, as an engineer draws one | ئایزۆمەتریک | Low | Trade term — awaiting review |  |
+| `agHandle` | Handle | Close up to the handle of the 3D model | دەسک | High | The term used for the handle — awaiting review |  |
+| `shTitle` | Drawing sheet | The page with the whole design set out on paper, and the button that opens it | پەڕەی نەخشە | Medium | Plain wording — awaiting review |  |
+| `shElevation` | Front view | Written under the drawing of the design seen square on | دیمەنی پێشەوە | Medium | Plain wording — awaiting review |  |
+| `shPlan` | Cut from above | Written under the design cut level and looked down on | بڕین لە سەرەوە | Low | Trade term — awaiting review |  |
+| `shSide` | Cut from the side | Written under the design cut upright and seen from its side | بڕین لە تەنیشتەوە | Low | Trade term — awaiting review |  |
+| `shFromInside` | seen from inside | After Front view, on the sheet | لە ناوەوە بینراوە | Medium | Plain wording — awaiting review |  |
+| `shFromOutside` | seen from outside | After Front view, on the sheet | لە دەرەوە بینراوە | Medium | Plain wording — awaiting review |  |
+| `shScale` | Scale | In the sheet's information box: how much smaller than life it is drawn | پێوەر | Medium | Trade term — awaiting review |  |
+| `shNoScale` | Not to scale yet — sizes missing | In place of the scale while sizes are not given | هێشتا بە پێوەر نییە — پێوانەکان ماون | Medium | Plain wording — awaiting review |  |
+| `shCustomer` | Customer | In the sheet's information box | کڕیار | High | The term used throughout — awaiting review |  |
+| `shDesign` | Design | In the sheet's information box | دیزاین | High | The term used throughout — awaiting review |  |
+| `shType` | Type | In the sheet's information box: door, window… | جۆر | High | Plain wording — awaiting review |  |
+| `shSize` | Size | In the sheet's information box: overall width and height | قەبارە | Medium | Plain wording — awaiting review |  |
+| `shDate` | Date | In the sheet's information box: when the design was last changed | بەروار | High | Plain wording — awaiting review |  |
+| `shSave` | Save as picture | Button on the drawing sheet | پاشەکەوتکردن وەک وێنە | Medium | Plain wording — awaiting review |  |
+| `shSaved` | The sheet is saved as a picture. | After saving the drawing sheet | پەڕەکە وەک وێنە پاشەکەوت کرا. | Medium | Plain wording — awaiting review |  |
+| `shNotSaved` | The sheet could not be saved. Please try again. | Saving the drawing sheet did not work | پەڕەکە پاشەکەوت نەکرا. تکایە دووبارە هەوڵبدەرەوە. | Medium | Plain wording — awaiting review |  |

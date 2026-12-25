@@ -102,7 +102,12 @@ class ModelPainter extends CustomPainter {
     this.setting,
     this.measuring,
     this.backdrop = true,
+    this.outlineOnly = false,
   });
+
+  /// Whether only the outline of what is picked is painted: over the
+  /// graphics chip's picture of the model, which has everything else.
+  final bool outlineOnly;
 
   /// Pixels per view unit.
   double get _scale {
@@ -133,6 +138,13 @@ class ModelPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (outlineOnly) {
+      final picked = _outsideOf(faces, {...highlighted, ?selectedId});
+      for (final MapEntry(key: i, value: outside) in picked.entries) {
+        _picked(canvas, _pathOf(faces[i]), faces[i], outside);
+      }
+      return;
+    }
     if (backdrop) _backdrop(canvas, size);
     if (faces.isEmpty) return;
     if (mode.drawsFloor && groundPlane && floor != null) {
@@ -1318,8 +1330,8 @@ class ModelPainter extends CustomPainter {
     final away = middle - _place(dimension.awayFrom);
     if (away.dx * n.dx + away.dy * n.dy < 0) n = -n;
 
-    // As the technical drawing writes one: a line with a dot at each end and
-    // the figure in a pill beside it.
+    // As the technical drawing writes one: a line with a slash at each end
+    // and the figure beside it.
     final known = !dimension.label.startsWith('?');
     final overall = measuring ?? ink.overall;
     final from = a + n * _dimensionOff, to = b + n * _dimensionOff;
@@ -1327,9 +1339,9 @@ class ModelPainter extends CustomPainter {
     canvas
       ..drawLine(a + n * Cad.witnessGap, from, witness)
       ..drawLine(b + n * Cad.witnessGap, to, witness)
-      ..drawLine(from, to, Cad.stroke(overall, Cad.glazingBar))
-      ..drawCircle(from, 2.8, Cad.fill(overall))
-      ..drawCircle(to, 2.8, Cad.fill(overall));
+      ..drawLine(from, to, Cad.stroke(overall, Cad.glazingBar));
+    Cad.slash(canvas, from, overall);
+    Cad.slash(canvas, to, overall);
 
     // Read up the page where the line runs up it, as the drawing does.
     final turned = u.dy.abs() > u.dx.abs() * 2;
@@ -1338,11 +1350,24 @@ class ModelPainter extends CustomPainter {
     final high = text.height + 2 * Cad.pillPadding.height;
     final w = turned ? high : long, h = turned ? long : high;
     final reach = n.dx.abs() * w / 2 + n.dy.abs() * h / 2;
+    if (known) {
+      Cad.write(
+        canvas,
+        dimension.label,
+        (from + to) / 2 + n * (reach + 2),
+        colour: overall,
+        paper: measuring == null ? ink.sheet : const Color(0x00000000),
+        size: Cad.overallTextSize,
+        weight: FontWeight.w600,
+        turned: turned,
+      );
+      return;
+    }
     Cad.pill(
       canvas,
       dimension.label,
       (from + to) / 2 + n * (reach + 4),
-      colour: known ? overall : ink.unknown,
+      colour: ink.unknown,
       ink: ink,
       turned: turned,
     );

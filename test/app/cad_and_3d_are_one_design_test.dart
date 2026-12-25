@@ -475,8 +475,9 @@ void main() {
             reason: '${pane.id} in the solid',
           );
 
-          // The technical drawing: the glass tint over the pane, or paper
-          // with hatching on it.
+          // The technical drawing: the glass tint over the pane — a little
+          // deeper towards its head and paler towards its foot, since
+          // 1.10.0 — or a panel in its own colour.
           final fill = _bounds(geometry.fillOf(pane));
           var tinted = 0, looked = 0;
           for (var i = 1; i < 6; i++) {
@@ -488,7 +489,8 @@ void main() {
                 ),
               );
               looked++;
-              if (_apartColour(_px(cad, at), Cad.paper.glass.toARGB32()) <= 2) {
+              if (_apartColour(_px(cad, at), Cad.paper.glass.toARGB32()) <=
+                  16) {
                 tinted++;
               }
             }

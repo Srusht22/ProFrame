@@ -5920,4 +5920,70 @@ class AppLocalizationsCkb extends AppLocalizations {
   String psPartlyIncluded(String parts) {
     return 'لێرە نرخی بۆ دانانرێت، چونکە لەناو نرخێکی تردایە: $parts.';
   }
+
+  @override
+  String get agAngle => 'گۆشەی بینین';
+
+  @override
+  String get agCorner => 'لە گۆشەوە';
+
+  @override
+  String get agOtherCorner => 'لە گۆشەکەی ترەوە';
+
+  @override
+  String get agAbove => 'لە سەرەوە';
+
+  @override
+  String get agIso => 'ئایزۆمەتریک';
+
+  @override
+  String get agHandle => 'دەسک';
+
+  @override
+  String get shTitle => 'پەڕەی نەخشە';
+
+  @override
+  String get shElevation => 'دیمەنی پێشەوە';
+
+  @override
+  String get shPlan => 'بڕین لە سەرەوە';
+
+  @override
+  String get shSide => 'بڕین لە تەنیشتەوە';
+
+  @override
+  String get shFromInside => 'لە ناوەوە بینراوە';
+
+  @override
+  String get shFromOutside => 'لە دەرەوە بینراوە';
+
+  @override
+  String get shScale => 'پێوەر';
+
+  @override
+  String get shNoScale => 'هێشتا بە پێوەر نییە — پێوانەکان ماون';
+
+  @override
+  String get shCustomer => 'کڕیار';
+
+  @override
+  String get shDesign => 'دیزاین';
+
+  @override
+  String get shType => 'جۆر';
+
+  @override
+  String get shSize => 'قەبارە';
+
+  @override
+  String get shDate => 'بەروار';
+
+  @override
+  String get shSave => 'پاشەکەوتکردن وەک وێنە';
+
+  @override
+  String get shSaved => 'پەڕەکە وەک وێنە پاشەکەوت کرا.';
+
+  @override
+  String get shNotSaved => 'پەڕەکە پاشەکەوت نەکرا. تکایە دووبارە هەوڵبدەرەوە.';
 }

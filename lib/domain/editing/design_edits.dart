@@ -5,6 +5,7 @@ import '../geometry/polygon.dart';
 import '../geometry/segment.dart';
 import '../geometry/tolerances.dart';
 import '../geometry/vec2.dart';
+import '../hardware/furniture.dart';
 import '../hardware/opening_hardware.dart';
 import '../model/design.dart';
 import '../model/elements.dart';
@@ -1278,7 +1279,15 @@ abstract final class DesignEdits {
       if (at != null && at.distanceTo(point) <= slopMm * 1.6) return opening;
     }
     for (final piece in design.hardware) {
-      if (piece.at.distanceTo(point) <= slopMm * 2) return piece;
+      // On it as it is seen: a handle stands in the middle of its stile.
+      final seen = Furniture.of(design, piece)?.at ?? piece.at;
+      if (math.min(
+            piece.at.distanceTo(point),
+            seen.distanceTo(point),
+          ) <=
+          slopMm * 2) {
+        return piece;
+      }
     }
     for (final text in design.texts) {
       if (text.at.distanceTo(point) <= math.max(slopMm, text.sizeMm)) {

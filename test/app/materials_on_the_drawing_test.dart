@@ -173,21 +173,46 @@ void main() {
         final glass = _patch(rgba, at.glass);
         final panel = _patch(rgba, at.panel);
 
-        // The frame: the flat structural tone.
+        // The frame: flat, in the colour it is made in — since 1.10.0, as the
+        // panel has been since 1.6.0.
         expect(
-          _near(_modal(frame), ink.structure),
+          _near(_modal(frame), Color(door.frame!.finish.colour)),
           isTrue,
           reason: _modal(frame).toRadixString(16),
         );
-        // Glass: the sheet's glass tint, evenly.
+        // Glass: the sheet's glass tint, going without a step from the sky
+        // it takes at its head to the ground at its foot.
         expect(
-          _near(_modal(glass), ink.glass),
+          _near(_modal(glass), ink.glass, by: 20),
           isTrue,
           reason: _modal(glass).toRadixString(16),
         );
-        expect(glass[_modal(glass)]! / 289, greaterThan(0.9));
-        // A panel: the colour the user gave it, evenly, with the line set in
-        // from its edge.
+        for (final c in glass.keys) {
+          expect(_near(c, Color(_modal(glass)), by: 4), isTrue);
+        }
+        if (!ink.isDark) {
+          final light = door.topLevelSections.firstWhere(
+            (s) => door.openingOf(s.id) == null,
+          );
+          final whole = OpeningLeaf.fillOf(door, light);
+          double at(double down) => Color(
+            _modal(
+              _patch(
+                rgba,
+                _viewOf(door).toScreen(
+                  Vec2(
+                    whole.left + whole.width * 0.88,
+                    whole.top + whole.height * down,
+                  ),
+                ),
+                half: 3,
+              ),
+            ),
+          ).computeLuminance();
+          expect(at(0.95), greaterThan(at(0.08)));
+        }
+        // A panel: the colour the user gave it, evenly, in the shadow of
+        // what it is set back in along its edge.
         final given = Color(_panelSection(door).finish.colour);
         expect(
           _near(_modal(panel), given),
@@ -201,13 +226,15 @@ void main() {
         );
         expect(
           [
-            for (var x = 4; x <= 10; x++)
+            for (var x = 1; x <= 5; x++)
               _argb(rgba, line.dx.round() + x, line.dy.round()),
           ].any(
-            (c) => _near(c, grooveIn(given), by: 60) && !_near(c, given, by: 20),
+            (c) =>
+                Color(c).computeLuminance() <
+                given.computeLuminance() * 0.93,
           ),
           isTrue,
-          reason: 'the line set in from the edge',
+          reason: 'the shadow along the edge',
         );
 
         // And the three are not one another.
@@ -217,13 +244,16 @@ void main() {
       });
     }
 
-    test('a mullion is the frame\'s structure, not an infill', () async {
+    test('a mullion is a member like the frame, in its own colour, not an '
+        'infill', () async {
       final rgba = await _paint(door);
       final at = _where(door);
       expect(
         _near(
           _argb(rgba, at.bar.dx.round(), at.bar.dy.round()),
-          Cad.paper.structure,
+          Color(
+            door.dividers.firstWhere((b) => b.parentId == null).finish.colour,
+          ),
         ),
         isTrue,
       );

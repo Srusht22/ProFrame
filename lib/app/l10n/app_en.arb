@@ -8360,5 +8360,93 @@
         "type": "String"
       }
     }
+  },
+  "agAngle": "Angle",
+  "@agAngle": {
+    "description": "Button on the 3D model: opens the list of places to look from"
+  },
+  "agCorner": "Corner",
+  "@agCorner": {
+    "description": "A place to look at the 3D model from: turned a little, from its left"
+  },
+  "agOtherCorner": "Other corner",
+  "@agOtherCorner": {
+    "description": "The same from its right"
+  },
+  "agAbove": "From above",
+  "@agAbove": {
+    "description": "Looking down on the 3D model from in front"
+  },
+  "agIso": "Isometric",
+  "@agIso": {
+    "description": "The 3D model drawn isometric, as an engineer draws one"
+  },
+  "agHandle": "Handle",
+  "@agHandle": {
+    "description": "Close up to the handle of the 3D model"
+  },
+  "shTitle": "Drawing sheet",
+  "@shTitle": {
+    "description": "The page with the whole design set out on paper, and the button that opens it"
+  },
+  "shElevation": "Front view",
+  "@shElevation": {
+    "description": "Written under the drawing of the design seen square on"
+  },
+  "shPlan": "Cut from above",
+  "@shPlan": {
+    "description": "Written under the design cut level and looked down on"
+  },
+  "shSide": "Cut from the side",
+  "@shSide": {
+    "description": "Written under the design cut upright and seen from its side"
+  },
+  "shFromInside": "seen from inside",
+  "@shFromInside": {
+    "description": "After Front view, on the sheet"
+  },
+  "shFromOutside": "seen from outside",
+  "@shFromOutside": {
+    "description": "After Front view, on the sheet"
+  },
+  "shScale": "Scale",
+  "@shScale": {
+    "description": "In the sheet's information box: how much smaller than life it is drawn"
+  },
+  "shNoScale": "Not to scale yet — sizes missing",
+  "@shNoScale": {
+    "description": "In place of the scale while sizes are not given"
+  },
+  "shCustomer": "Customer",
+  "@shCustomer": {
+    "description": "In the sheet's information box"
+  },
+  "shDesign": "Design",
+  "@shDesign": {
+    "description": "In the sheet's information box"
+  },
+  "shType": "Type",
+  "@shType": {
+    "description": "In the sheet's information box: door, window…"
+  },
+  "shSize": "Size",
+  "@shSize": {
+    "description": "In the sheet's information box: overall width and height"
+  },
+  "shDate": "Date",
+  "@shDate": {
+    "description": "In the sheet's information box: when the design was last changed"
+  },
+  "shSave": "Save as picture",
+  "@shSave": {
+    "description": "Button on the drawing sheet"
+  },
+  "shSaved": "The sheet is saved as a picture.",
+  "@shSaved": {
+    "description": "After saving the drawing sheet"
+  },
+  "shNotSaved": "The sheet could not be saved. Please try again.",
+  "@shNotSaved": {
+    "description": "Saving the drawing sheet did not work"
   }
 }

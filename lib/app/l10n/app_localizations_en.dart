@@ -5923,4 +5923,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String psPartlyIncluded(String parts) {
     return 'Not charged here, because it is inside another price: $parts.';
   }
+
+  @override
+  String get agAngle => 'Angle';
+
+  @override
+  String get agCorner => 'Corner';
+
+  @override
+  String get agOtherCorner => 'Other corner';
+
+  @override
+  String get agAbove => 'From above';
+
+  @override
+  String get agIso => 'Isometric';
+
+  @override
+  String get agHandle => 'Handle';
+
+  @override
+  String get shTitle => 'Drawing sheet';
+
+  @override
+  String get shElevation => 'Front view';
+
+  @override
+  String get shPlan => 'Cut from above';
+
+  @override
+  String get shSide => 'Cut from the side';
+
+  @override
+  String get shFromInside => 'seen from inside';
+
+  @override
+  String get shFromOutside => 'seen from outside';
+
+  @override
+  String get shScale => 'Scale';
+
+  @override
+  String get shNoScale => 'Not to scale yet — sizes missing';
+
+  @override
+  String get shCustomer => 'Customer';
+
+  @override
+  String get shDesign => 'Design';
+
+  @override
+  String get shType => 'Type';
+
+  @override
+  String get shSize => 'Size';
+
+  @override
+  String get shDate => 'Date';
+
+  @override
+  String get shSave => 'Save as picture';
+
+  @override
+  String get shSaved => 'The sheet is saved as a picture.';
+
+  @override
+  String get shNotSaved => 'The sheet could not be saved. Please try again.';
 }

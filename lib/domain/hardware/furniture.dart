@@ -31,7 +31,7 @@ class Furniture {
   /// How big the ironmongery is for this leaf: see [scaleFor].
   final double scale;
 
-  /// A sash stile's width, which a pull is centred on.
+  /// A sash stile's width, which whatever is worked by hand is centred on.
   final double stile;
 
   /// How long a sliding panel's pull is: [OpeningHardware.pullLengthOf].
@@ -81,7 +81,15 @@ class Furniture {
   static double scaleFor(Polygon leaf) =>
       (math.min(leaf.width, leaf.height) / 900).clamp(0.55, 1.6);
 
-  Vec2 get at => piece.at;
+  /// Where the piece is centred. A hinge is on the edge the leaf turns
+  /// about. **Whatever is worked by hand — a lever, a fastener, a knob, a
+  /// pull, a lock — is in the middle of its stile**, on the leaf's own
+  /// material: [HardwareElement.at] says which edge of the leaf it is on and
+  /// how far along, and a plate centred on that very edge had half of itself
+  /// buried in the frame beside it.
+  Vec2 get at => piece.kind == HardwareKind.hinge
+      ? piece.at
+      : piece.at + inward * (stile / 2);
 
   bool get sideHung => hinge == OpeningEdge.left || hinge == OpeningEdge.right;
 
@@ -225,8 +233,8 @@ class Furniture {
       final along = handleAlong(t);
       path.add(
         Vec3(
-          piece.at.x + handleHangs.x * handleReach * along,
-          piece.at.y + handleHangs.y * handleReach * along,
+          at.x + handleHangs.x * handleReach * along,
+          at.y + handleHangs.y * handleReach * along,
           face + 11 * scale + handleStand * outOf,
         ),
       );
@@ -308,9 +316,8 @@ class Furniture {
 
   // ----------------------------------------------------------------- a pull
 
-  /// A pull is centred on its stile rather than on the stile's outer edge,
-  /// so it is on the panel's own material and not over the frame.
-  Vec2 get pullAt => Vec2(at.x + inward.x * stile / 2, at.y);
+  /// A pull, like everything worked by hand, is centred on its stile.
+  Vec2 get pullAt => at;
 
   double get pullRadius => 12 * scale;
 

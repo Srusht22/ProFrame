@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proframe/domain/geometry/vec2.dart';
 import 'package:proframe/domain/model/design.dart';
+import 'package:proframe/domain/model/elements.dart';
 import 'package:proframe/domain/model/infill.dart';
 import 'package:proframe/domain/model/materials.dart';
+import 'package:proframe/domain/model/opening_leaf.dart';
 import 'package:proframe/domain/recognition/interpreter.dart';
 import 'package:proframe/domain/sketch/stroke.dart';
 import 'package:proframe/domain/solid/mesh.dart';
@@ -211,16 +213,25 @@ void main() {
   // beads' lines on the glass; the designs' own fingerprints did not move. Before that the solids were: door
   // 8d14e9dad135c003 / 4d07d3ee035bbfbf, window 6522b314a64d229f /
   // 2aa8882908f50747, sliding 69ec0b3f0d12b02d / 97efb4a8b4f5b30f.
+  //
+  // Then when whatever is worked by hand was centred on its stile (1.10.0):
+  // a lever, a fastener and a lock used to be centred on the very edge of
+  // the leaf, with half their plate buried in the frame. Each is the piece
+  // it was, half a stile further onto its own leaf, and nothing else moved —
+  // the test below puts them back and finds the solid as it was. A sliding
+  // panel's pull was always on its stile. Before that the solids were: door
+  // 71a9140f78d40c09 / c6e142a513e43739, window e21c512d074e62cb /
+  // 45dee86148b7ac59.
   const pinned = <String, Map<String, String>>{
     'door': {
       'design': 'ae3cfe6089559a06',
-      'shut': '71a9140f78d40c09',
-      'open': 'c6e142a513e43739',
+      'shut': 'f1b65eeb5ac4149b',
+      'open': '916bb223ee395fb1',
     },
     'window': {
       'design': '4f27d2f58f42a604',
-      'shut': 'e21c512d074e62cb',
-      'open': '45dee86148b7ac59',
+      'shut': 'd01d80e169879aac',
+      'open': '5e9f91f0959257dd',
     },
     'sliding': {
       'design': '9253e5c841c1026c',
@@ -239,6 +250,32 @@ void main() {
       expect(found, pinned[name], reason: '$name: $found');
     });
   }
+
+  test('put back on the edge of the leaf, the handles are all that moved', () {
+    const before = {
+      'door': '71a9140f78d40c09',
+      'window': 'e21c512d074e62cb',
+    };
+    for (final MapEntry(key: name, value: was) in before.entries) {
+      final design = designs[name]!;
+      final half = OpeningLeaf.profileFor(design.frame!) / 2;
+      final worked = {
+        for (final p in design.hardware)
+          if (p.kind != HardwareKind.hinge) p.id,
+      };
+      expect(worked, isNotEmpty);
+      final edge = design.openings.single.mechanism.hingeEdge;
+      final back = edge == OpeningEdge.left ? half : -half;
+      final mesh = MeshBuilder.build(design);
+      final put = Mesh([
+        for (final f in mesh.facets)
+          worked.contains(f.elementId)
+              ? f.moved(Vec3(back, 0, 0))
+              : f,
+      ]);
+      expect(fnv(meshGeometry(put)), was, reason: name);
+    }
+  });
 
   test('the fingerprints see geometry and nothing else', () {
     final design = designs['door']!;

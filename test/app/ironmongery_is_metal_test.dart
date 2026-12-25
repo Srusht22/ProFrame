@@ -16,6 +16,7 @@ import 'package:proframe/domain/model/design.dart';
 import 'package:proframe/domain/model/design_geometry.dart';
 import 'package:proframe/domain/model/elements.dart';
 import 'package:proframe/domain/model/materials.dart';
+import 'package:proframe/domain/model/opening_leaf.dart';
 import 'package:proframe/domain/solid/camera.dart';
 import 'package:proframe/domain/solid/mesh.dart';
 import 'package:proframe/domain/solid/mesh_builder.dart';
@@ -262,8 +263,9 @@ void main() {
       expect(after.at.x, closeTo(closingEdge(moved, after), 1e-6));
       expect(after.at.x, lessThan(lever.at.x - 100));
       expect(after.at.y, closeTo(lever.at.y, 1e-6));
-      // And the piece as built stands on that point: its plate is centred
-      // on it. (It is sized from its leaf, so a narrower leaf's lever is a
+      // And the piece as built stands on its stile: its plate is centred
+      // half the stile's width in from that edge, on the leaf's own
+      // material and not half buried in the frame beside it. (It is sized from its leaf, so a narrower leaf's lever is a
       // little smaller — in proportion, never a fixed size.)
       for (final (d, piece) in [(door, lever), (moved, after)]) {
         final plate = _facetsOf(d, piece).firstWhere(
@@ -277,7 +279,10 @@ void main() {
         final ys = [for (final c in plate.corners) c.y];
         expect(
           (xs.reduce(math.min) + xs.reduce(math.max)) / 2,
-          closeTo(piece.at.x, 1e-6),
+          closeTo(
+            piece.at.x - OpeningLeaf.profileFor(d.frame!) / 2,
+            1e-6,
+          ),
         );
         expect(
           (ys.reduce(math.min) + ys.reduce(math.max)) / 2,
@@ -544,7 +549,8 @@ void main() {
       return 0.2126 * rgba[i] + 0.7152 * rgba[i + 1] + 0.0722 * rgba[i + 2];
     }
 
-    test('a keyhole is drawn solid; the plate round it is the sheet', () async {
+    test('a keyhole is drawn solid; the plate round it is in the finish it '
+        'is bought in', () async {
       final lock = _piece(door, HardwareKind.lock);
       final bores = DesignGeometry.of(door).boresOf(lock);
       expect(bores, isNotEmpty);
@@ -555,10 +561,20 @@ void main() {
         Vec2(plate.centroid.x, plate.top + (plate.height * 0.12)),
       );
       expect(lum(rgba, hole), lessThan(90), reason: 'a hole');
-      expect(lum(rgba, onPlate), greaterThan(200), reason: 'the plate');
+      // Since 1.10.0 a piece is drawn in its own finish, as the frame and
+      // the panels are in theirs.
+      final made = Color(lock.finish.colour);
+      expect(
+        lum(rgba, onPlate),
+        closeTo(
+          (0.2126 * made.r + 0.7152 * made.g + 0.0722 * made.b) * 255,
+          4,
+        ),
+        reason: 'the plate',
+      );
     });
 
-    test('a piece is lines and the sheet, not a rendering', () async {
+    test('a piece is lines and one flat colour, not a rendering', () async {
       final lever = _piece(door, HardwareKind.lever);
       final (rgba, view) = await cad(door, lever.at);
       // Across the lever's plate, off its lines, the drawing is one flat

@@ -141,15 +141,21 @@ class DimensionLayout {
   static double outFor(DimensionChain chain) =>
       Cad.dimensionGap + chain.row * Cad.dimensionStep;
 
-  static TextPainter figureText(String text) =>
-      Cad.label(text, weight: FontWeight.w700);
+  static TextPainter figureText(String text, {bool whole = false}) => Cad.label(
+    text,
+    size: whole ? Cad.overallTextSize : Cad.textSize,
+    weight: FontWeight.w600,
+  );
 
   static TextPainter nameText(String text) => Cad.label(
     text.toUpperCase(),
-    size: Cad.smallTextSize - 0.5,
-    weight: FontWeight.w600,
-    spacing: 1.1,
+    size: nameSize,
+    weight: FontWeight.w500,
+    spacing: nameSpacing,
   );
+
+  static const double nameSize = 9.5;
+  static const double nameSpacing = 1.4;
 
   /// The rows, most wanted first: the whole, what the whole is divided
   /// into, the openings, what each part is divided into.
@@ -274,10 +280,15 @@ class DimensionLayout {
           known: known,
           places: places,
         );
-        final painter = figureText(text);
+        final painter = figureText(
+          text,
+          whole: known && run.of == ChainRunOf.overall,
+        );
         // The words and the pill round them.
         final length = painter.width + 2 * Cad.pillPadding.width;
         final height = painter.height + 2 * Cad.pillPadding.height;
+        // Clear of its line, however large it is written.
+        final beside = math.max(figureOff, height / 2 + 1.5);
         // Over the middle of the run where it fits; where not, just past one
         // end of it or the other, whichever is nearer once clear of what is
         // already written.
@@ -287,20 +298,20 @@ class DimensionLayout {
           fits ? middle : hi + clearance + length / 2,
           length,
           height,
-          figureOff,
+          beside,
           1,
         );
         final back = clear(
           fits ? middle : lo - clearance - length / 2,
           length,
           height,
-          figureOff,
+          beside,
           -1,
         );
         var centre = (back - middle).abs() < (onward - middle).abs()
             ? back
             : onward;
-        var off = figureOff;
+        var off = beside;
         // Over its run where it fits there; otherwise no further from it
         // than its own length — and never alongside another run of the row,
         // where it would be read as that run's.
@@ -330,10 +341,10 @@ class DimensionLayout {
           // further off again: whichever first has the room.
           final tier = height + 3;
           for (final o in [
-            figureOff + tier,
-            -figureOff,
-            figureOff + 2 * tier,
-            -figureOff - tier,
+            beside + tier,
+            -beside,
+            beside + 2 * tier,
+            -beside - tier,
           ]) {
             final up = clear(middle, length, height, o, 1);
             final down = clear(middle, length, height, o, -1);
@@ -424,7 +435,7 @@ class DimensionLayout {
   /// How far a figure stands off its dimension line, in pixels: just above
   /// a row across, just left of a row down, read up the page — as a drawing
   /// writes them, so the line runs unbroken under its figure.
-  static const double figureOff = 13.5;
+  static const double figureOff = 11.5;
 
   /// Whether the figure for [run], in a chain along [axis], is one the
   /// user has given.

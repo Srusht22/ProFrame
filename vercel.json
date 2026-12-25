@@ -25,7 +25,7 @@
       ]
     },
     {
-      "source": "/(flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json)",
+      "source": "/(flutter_bootstrap.js|flutter_service_worker.js|version.json|manifest.json|studio/studio.js)",
       "headers": [
         {
           "key": "Cache-Control",

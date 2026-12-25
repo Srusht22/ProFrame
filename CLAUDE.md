@@ -3547,6 +3547,89 @@ nothing else moves at all.
 
 ## The look of CAD and 3D
 
+### The look since version 1.10.0
+
+The user's words: *build full Architectural CAD and Premium Product 3D, much
+better in the visualization way and in the highest versions for both of them,
+even for speed, writing, angles.* **Where a section below describes how the
+drawing or the model looks and this one says otherwise, this one is how it
+is.** Geometry did not move, but for one thing said below: handles and locks now
+stand on their stile. The pinned designs are what they were.
+
+**The technical drawing is an architect's elevation** (`cad_style.dart`,
+`cad_painter.dart`, `dimension_layout.dart`):
+
+- **Every member is in the colour it is made in** (`_structure`), as panels
+  have been since 1.6.0: the frame, a sash, a bar and the ironmongery. Lines
+  on a dark finish are light (`_edgeOn`), and members meet on a mitre.
+- **Light is over the left shoulder.** The sightline and a sash's bevel are
+  lit or shaded by which way they face (`_shade`), and what stands proud lays
+  a forty-five degree shadow on the glass or panel set back from it, **as
+  long as the step is deep** (`_castOn`, measured from `DepthLayout`).
+- Glass goes from the sky at its head to the ground at its foot; frosted is
+  paler and stippled, tinted deeper.
+- **Figures are lettered, not in pills**: IBM Plex Sans Condensed
+  (`Cad.family`, bundled, OFL), just off a line that ends in slashes. The
+  overall size is the largest and heaviest, divisions quieter, openings the
+  one green. Only a size nobody has given is in a box, `?`.
+- **No line runs through a word**: a leaf's swing is clipped out round
+  whatever is written in it (`_writtenIn`).
+- Letters of a joined script are never spaced apart (`Cad._joined`).
+
+**The drawing sheet** (`lib/app/sheet/`, **Drawing sheet** on the technical
+drawing): A3, the elevation by `CadPainter` itself, a cut from above with the
+leaves' swings, a cut from the side, all at one scale a drawing is made at,
+and an information box — the workshop's name, the customer, the design, its
+type, size, material, colour, date and scale (*Not to scale yet* until every
+size is given). **The cuts are the solid cut through** (`SectionCut`): every
+line is where a plane meets a facet, and nothing is drawn that was not built.
+**Save as picture** hands a PNG to the browser; nothing is sent anywhere.
+
+**What is worked by hand is centred on its stile** (`Furniture.at`): a lever,
+a fastener, a knob and a lock stood on the very edge of the leaf, half their
+plate buried in the frame, which only the close up showed.
+`HardwareElement.at` still says which edge and how far along.
+
+**A picture asked of the web's renderer can come back the size of the
+screen**, with a corner of what was asked for, when a frame goes by while it
+is made. `SheetScreen._save` reads the picture's own size and asks again.
+
+**The model is drawn by the device's graphics chip** (`lib/app/viewer/studio/`
+and `web/studio/studio.js`, WebGL2, our own, no library):
+
+- **It is handed `MeshBuilder`'s facets and nothing else** (`StudioMesh`):
+  corners, colours, surfaces. A turned part is subdivided so a handle's edge
+  is a curve; every corner stays where the solid has it.
+- Moving, a picture a frame, at a resolution the device keeps up with. Still,
+  sixteen sets of the studio's light are added to one picture
+  (`StudioStage.still`): soft shadows, light shut out of corners, smooth
+  edges, glass that reflects the lights and shows what is behind it.
+- The camera is `EyeSpace`, so a tap picks what is seen.
+- **`ModelPainter` is still there and still right.** It draws Technical and
+  the wireframe, the outline of what is picked, and everything on a device
+  with no chip — and in every VM test, which therefore says nothing about
+  `studio.js`: look at that in a browser.
+- **A picture taken off the screen is let go through `SpentPictures`, never
+  by `dispose()`.** Flutter's web engine paints on a thread of its own and
+  stops for good if the last hold on a browser-made picture is dropped there:
+  on a busy machine the application froze. It is kept until a frame painted
+  without it has been reported finished.
+- **Never on a pretended chip**: `failIfMajorPerformanceCaveat`, and a device
+  that takes too long over five moving pictures running is painted for from
+  then on (`_tooSlow`). A headless browser has no chip, so to look at the
+  studio there, take that flag off in the page's own `getContext`.
+- The backdrop is a middle grey, so a white frame stands out from it.
+- `no_stock_content_test.dart` holds that the script opens no picture, model
+  file or address, and `vercel.json` never lets an old one be kept.
+
+**Where it is looked at from** (`Angle`, `angles_button.dart`): Corner, Other
+corner, Front, Back, From above, Isometric (without perspective) and close up
+to the Handle — side by side where there is room, else behind **Angle**. Ways
+of looking and nothing else.
+
+`test/app/the_drawing_sheet_test.dart`, `angles_to_look_from_test.dart` and
+`the_studio_is_given_the_solid_test.dart` hold it.
+
 ### The look since version 1.1.0
 
 The user's words: *we do not like the visualizing of 3D and CAD, it is like

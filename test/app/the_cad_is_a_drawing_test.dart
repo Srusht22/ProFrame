@@ -137,7 +137,9 @@ void main() {
       var ink = 0.0;
       for (var x = from; x <= to; x++) {
         final dark = _dark(_at(rgba, x, y));
-        if (dark > 0.08) {
+        // Ink, and not the tint the glass is laid in, which since 1.10.0 is
+        // a shade deeper than it was.
+        if (dark > 0.14) {
           ink += dark;
         } else if (ink > 0) {
           runs.add(ink);
@@ -156,8 +158,8 @@ void main() {
   });
 
   group('the inks', () {
-    test('one family of slates: every line of the drawing is a cool, quiet '
-        'grey, and only what measures is in full colour', () {
+    test('graphite: every line of the drawing is a quiet grey, and so is '
+        'every size but an opening\'s, which is green', () {
       const c = Cad.paper;
       for (final ink in [c.heavy, c.medium, c.light, c.hidden, c.hatch]) {
         expect(_chroma(ink), lessThanOrEqualTo(34), reason: '$ink');
@@ -165,9 +167,16 @@ void main() {
       for (final ink in [c.sheet, c.grid, c.gridStrong]) {
         expect(_chroma(ink), lessThanOrEqualTo(16), reason: '$ink');
       }
+      // Since 1.10.0 a figure is lettered as an architect letters one, in
+      // the drawing's own ink; what opens is the one thing in a colour.
       for (final of in ChainRunOf.values) {
-        if (of == ChainRunOf.daylight) continue;
-        expect(_chroma(c.measuring(of)), greaterThan(80), reason: '$of');
+        expect(
+          _chroma(c.measuring(of)),
+          of == ChainRunOf.opening
+              ? greaterThan(80)
+              : lessThanOrEqualTo(34),
+          reason: '$of',
+        );
       }
     });
 
@@ -180,8 +189,9 @@ void main() {
       }
     });
 
-    test('each kind of figure is in an ink of its own, read on the sheet and '
-        'with its figure read on it, clear of the geometry', () {
+    test('each kind of figure is in an ink of its own and read on the sheet: '
+        'the overall size the strongest, what it is divided into quieter',
+        () {
       for (final c in [Cad.paper, Cad.night]) {
         final inks = [
           c.overall,
@@ -194,16 +204,17 @@ void main() {
         expect(inks.toSet(), hasLength(6), reason: 'told apart');
         for (final ink in inks) {
           expect(_contrast(ink, c.sheet), greaterThanOrEqualTo(4.5));
-          expect(ink, isNot(c.heavy));
           expect(ink, isNot(c.selection));
-          // The figure on its pill: white on a light sheet's, the sheet's
-          // own dark on a dark one's.
+        }
+        // The first figure anybody looks for is the one that is read first:
+        // the heaviest ink, and the largest letters.
+        for (final quieter in [c.opening, c.division, c.daylight]) {
           expect(
-            _contrast(ink, c.isDark ? c.sheet : const Color(0xFFFFFFFF)),
-            greaterThanOrEqualTo(4.5),
-            reason: '$ink',
+            _contrast(c.overall, c.sheet),
+            greaterThan(_contrast(quieter, c.sheet) * 1.3),
           );
         }
+        expect(Cad.overallTextSize, greaterThan(Cad.textSize * 1.15));
       }
     });
   });
