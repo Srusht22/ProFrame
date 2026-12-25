@@ -1759,6 +1759,36 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     }
   }
 
+  /// Whether the design in hand holds a change not kept yet. The workspace
+  /// screen says so, which keeps it a moment after the user stops.
+  bool unkept = false;
+
+  /// Keeps the design now where it holds a change not kept — before what
+  /// another device changed is brought down, so the two are put together
+  /// rather than one landing on the other.
+  Future<void> keepIfUnkept() async {
+    if (unkept) await keep();
+  }
+
+  /// The design in hand as it is now kept, where it is one of [replaced] —
+  /// changed on another device and brought down from the backend. How it is
+  /// being looked at stays; what could be undone was done to the design as it
+  /// was, and goes with it.
+  Future<void> renew(Set<String> replaced) async {
+    final id = state.design.id;
+    if (!replaced.contains(id) || unkept) return;
+    final Design? now;
+    try {
+      now = await ref.read(designStoreProvider).load(id);
+    } on Object {
+      return;
+    }
+    if (now == null || state.design.id != id || unkept) return;
+    _undo.clear();
+    _redo.clear();
+    state = state.copyWith(design: now, clearSelection: true);
+  }
+
   /// Set while [complete] is under way, so a second press is not a second
   /// completion.
   bool _completing = false;

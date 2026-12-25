@@ -6,8 +6,10 @@ import 'brand/page_mark.dart';
 import 'l10n/kurdish_framework.dart';
 import 'l10n/l10n.dart';
 import 'screens/accounts/account_gate.dart';
+import 'screens/keeping_strip.dart';
 import 'screens/launch_screen.dart';
 import 'state/appearance.dart';
+import 'state/kept_online.dart';
 import 'state/language.dart';
 import 'theme/app_theme.dart';
 
@@ -43,6 +45,9 @@ class ProFrameApp extends ConsumerWidget {
       GlobalWidgetsLocalizations.delegate,
       GlobalCupertinoLocalizations.delegate,
     ],
+    // Over every page: whether the user's work is kept, and keeping it.
+    builder: (_, page) =>
+        OnlineKeeper(child: KeepingStrip(child: page ?? const SizedBox())),
     // The workshop's mark plays once as the app opens, and then hands
     // over to the customers: a customer, then their designs — or, with
     // accounts, to whoever is signed in (`AccountGate`).

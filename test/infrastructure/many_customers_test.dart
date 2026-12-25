@@ -81,9 +81,11 @@ void main() {
       '${DesignStore.designKeyPrefix}${numbered(0).id}',
     )!;
     // A line of the index is a small part of the design it stands for:
-    // no strokes, no geometry.
-    expect(index.length / 200, lessThan(design.length / 10));
-    expect(index, isNot(contains('samples')));
+    // no strokes, no geometry. (A tenth of it until 1.11.0, when the ink
+    // itself came to be written in a sixth of the room.)
+    expect(index.length / 200, lessThan(design.length / 5));
+    expect(index, isNot(contains('"ink"')));
+    expect(design, contains('"ink"'));
   });
 
   test('a search among thousands finds the one', () async {

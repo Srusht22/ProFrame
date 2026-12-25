@@ -1137,4 +1137,156 @@ void main() {
       );
     });
   });
+  // Since 1.11.0: room for a factory with thousands of designs, and several
+  // devices of one owner kept in step.
+  group('a big factory, and several devices', () {
+    Future<void> put(Shop a, int depth, int expected) => run(
+      "select owner_put_design('${a.design}', ${j({
+        ...designJson(a.design, a.customer),
+        'depthMm': depth,
+      })}, $expected)",
+      as: a.owner,
+    );
+
+    Future<int> changes(Shop a) async =>
+        int.parse(await run('select changes from factories', as: a.owner));
+
+    check('a design keeps its last three versions, not every one', () async {
+      final a = await shop('a');
+      for (var n = 1; n <= 9; n++) {
+        await put(a, 70 + n, n);
+      }
+      expect(
+        await run('select revision from design_revisions order by revision'),
+        '8\n9\n10',
+      );
+      expect(await run("select data->>'depthMm' from designs"), '79');
+    });
+
+    check('the version a waiting request was drawn from is kept until it is '
+        'decided, and what a request made for good', () async {
+      final a = await shop('a');
+      final w = await worker(a, 'w@x.test');
+      await run("select assign_design('design-a', ${q(w)})", as: a.owner);
+      final r = await run(
+        "select submit_change_request('design-a', 1, "
+        "${j({...designJson('design-a', 'customer-a'), 'depthMm': 99})}, "
+        "'deeper', gen_random_uuid())",
+        as: w,
+      );
+      for (var n = 1; n <= 6; n++) {
+        await put(a, 70 + n, n);
+      }
+      expect(
+        await run('select revision from design_revisions order by revision'),
+        '1\n5\n6\n7',
+      );
+      expect(
+        await run("select request_base(${q(r)})->>'depthMm'", as: a.owner),
+        '70',
+      );
+    });
+
+    check('every change has a number, and what came after one is asked for by '
+        'it — a design deleted among them', () async {
+      final a = await shop('a');
+      final b = await shop('b');
+      final seen = await changes(a);
+      final other = await changes(b);
+      await put(a, 71, 1);
+      await run("select owner_put_document('proframe.x', '1', null)", as: a.owner);
+      expect(await changes(a), seen + 2);
+      expect(await changes(b), other, reason: 'another factory\'s own');
+      expect(
+        await run('select id from designs where change > $seen', as: a.owner),
+        'design-a',
+      );
+      expect(
+        await run('select id from customers where change > $seen', as: a.owner),
+        '',
+      );
+      final then = await changes(a);
+      await run("select owner_delete_design('design-a')", as: a.owner);
+      expect(
+        await run(
+          'select id, deleted_at is not null from designs '
+          'where change > $then',
+          as: a.owner,
+        ),
+        'design-a|t',
+      );
+    });
+
+    check('two devices writing at once are two numbers', () async {
+      final a = await shop('a');
+      final seen = await changes(a);
+      await Future.wait([
+        for (var n = 0; n < 6; n++)
+          run(
+            "select owner_put_document('proframe.x$n', '1', null)",
+            as: a.owner,
+          ),
+      ]);
+      expect(await changes(a), seen + 6);
+      expect(
+        await run(
+          'select count(distinct change) from factory_documents',
+          as: a.owner,
+        ),
+        '6',
+      );
+    });
+
+    check('a document taken off is told of, empty, and can be put back',
+        () async {
+      final a = await shop('a');
+      await run("select owner_put_document('proframe.x', 'v', null)", as: a.owner);
+      await run("select owner_delete_document('proframe.x')", as: a.owner);
+      expect(
+        await run(
+          "select value = '', deleted_at is not null from factory_documents",
+          as: a.owner,
+        ),
+        't|t',
+      );
+      expect(
+        await run("select owner_put_document('proframe.x', 'w', null)",
+            as: a.owner),
+        '2',
+      );
+      expect(
+        await run('select value, deleted_at is null from factory_documents',
+            as: a.owner),
+        'w|t',
+      );
+    });
+
+    check('a list of designs is read without opening one', () async {
+      final a = await shop('a');
+      expect(
+        await run(
+          'select id, name, category, customer_id, made_at, edited_at '
+          'from designs',
+          as: a.owner,
+        ),
+        'design-a|Front door|door|customer-a|2026-10-13T08:00:00.000|'
+        '2026-10-13T08:00:00.000',
+      );
+    });
+
+    check('nobody but the database numbers a change or trims a history',
+        () async {
+      final a = await shop('a');
+      for (final call in [
+        "select private.trim_history(gen_random_uuid(), 'design-a', 9)",
+        'update factories set changes = 0',
+        'update designs set change = 0',
+      ]) {
+        await expectLater(
+          run(call, as: a.owner),
+          refusedWith('permission denied'),
+        );
+      }
+    });
+  });
 }

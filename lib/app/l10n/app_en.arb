@@ -8448,5 +8448,56 @@
   "shNotSaved": "The sheet could not be saved. Please try again.",
   "@shNotSaved": {
     "description": "Saving the drawing sheet did not work"
+  },
+  "kpNotKept": "Not saved: this device did not keep your last change. Do not close the app.",
+  "@kpNotKept": {
+    "description": "Across the top when the device refused to keep a change"
+  },
+  "kpTryAgain": "Try again",
+  "@kpTryAgain": {
+    "description": "Button: keep or send again what was not"
+  },
+  "kpOffline": "{count, plural, =1{1 change is waiting for the internet} other{{count} changes are waiting for the internet}}. Keep the app open and they will be saved online.",
+  "@kpOffline": {
+    "description": "Across the top while changes wait for a connection",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kpNotOnline": "{count, plural, =1{1 change could not be saved online} other{{count} changes could not be saved online}}.",
+  "@kpNotOnline": {
+    "description": "Across the top when the server refused changes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kpAllOnline": "Everything is saved online",
+  "@kpAllOnline": {
+    "description": "In the menu: nothing is waiting to be sent"
+  },
+  "kpWaiting": "{count, plural, =1{1 change not online yet} other{{count} changes not online yet}}",
+  "@kpWaiting": {
+    "description": "In the menu: what is waiting to be sent",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "kpClash": "“{name}” was also changed on another device. Both are kept: yours is “{copy}”.",
+  "@kpClash": {
+    "description": "Across the top after one design was changed on two devices",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "copy": {
+        "type": "String"
+      }
+    }
   }
 }

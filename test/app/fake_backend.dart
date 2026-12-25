@@ -619,22 +619,89 @@ class FakeBackend implements Backend {
     });
   }
 
+  /// How many whole records of each kind have been sent.
+  final sent = <RecordKind, int>{for (final k in RecordKind.values) k: 0};
+
+  /// Whether the backend can be reached.
+  bool reachable = true;
+
+  Map<String, _Row> _rowsOf(RecordKind kind) =>
+      switch (kind) {
+        RecordKind.customer => customers,
+        RecordKind.design => designs,
+        RecordKind.document => documents,
+      }[_owner.factoryId] ??
+      const {};
+
   @override
-  Future<FactoryRecords> records() async {
-    final o = _owner;
-    Map<String, Kept> of(Map<String, _Row>? rows) => {
-      for (final MapEntry(:key, :value)
-          in (rows ?? const <String, _Row>{}).entries)
-        if (!value.deleted) key: Kept(value.value, value.revision),
+  Future<int> changes() async {
+    if (!reachable) throw BackendError('network');
+    _owner;
+    return _Row.clock;
+  }
+
+  /// How often the listing has been asked for.
+  int listings = 0;
+
+  @override
+  Future<FactoryListing> listing({int? since}) async {
+    if (!reachable) throw BackendError('network');
+    listings++;
+    Iterable<MapEntry<String, _Row>> rows(RecordKind kind, bool there) =>
+        _rowsOf(kind).entries.where(
+          (e) =>
+              e.value.deleted != there &&
+              (since == null ? there : e.value.change > since),
+        );
+    Map<String, int> revisions(RecordKind kind) => {
+      for (final MapEntry(:key, :value) in rows(kind, true))
+        key: value.revision,
     };
-    return FactoryRecords(
-      customers: of(customers[o.factoryId]),
-      designs: of(designs[o.factoryId]),
-      documents: of(documents[o.factoryId]),
+    return FactoryListing(
+      whole: since == null,
+      upTo: _Row.clock,
+      customers: revisions(RecordKind.customer),
+      designs: {
+        for (final MapEntry(:key, :value) in rows(RecordKind.design, true))
+          key: _lineOf(jsonDecode(value.value) as Map, value.revision),
+      },
+      documents: revisions(RecordKind.document),
+      gone: {
+        for (final kind in RecordKind.values)
+          kind: {for (final e in rows(kind, false)) e.key},
+      },
     );
   }
 
+  static DesignLine _lineOf(Map<dynamic, dynamic> data, int revision) =>
+      DesignLine(
+        revision: revision,
+        name: '${data['name'] ?? ''}',
+        category: data['category'],
+        customerId: '${data['customerId']}',
+        customer: data['customer'] as String?,
+        createdAt: '${data['createdAt']}',
+        updatedAt: '${data['updatedAt']}',
+      );
+
+  @override
+  Future<Map<String, Kept>> fetch(
+    RecordKind kind,
+    Iterable<String> ids,
+  ) async {
+    if (!reachable) throw BackendError('network');
+    final rows = _rowsOf(kind);
+    final found = {
+      for (final id in ids)
+        if (rows[id] case final row? when !row.deleted)
+          id: Kept(row.value, row.revision),
+    };
+    sent[kind] = sent[kind]! + found.length;
+    return found;
+  }
+
   int _put(Map<String, _Row> rows, String id, String json, int? expected) {
+    if (!reachable) throw BackendError('network');
     final row = rows[id];
     if (row == null) {
       rows[id] = _Row(json);
@@ -680,14 +747,17 @@ class FakeBackend implements Backend {
 
   @override
   Future<void> deleteDesign(String id) async {
+    if (!reachable) throw BackendError('network');
     final o = _owner;
     designs[o.factoryId]?[id]?.deleted = true;
     assigned.removeWhere((a) => a.factory == o.factoryId && a.design == id);
   }
 
   @override
-  Future<void> deleteCustomer(String id) async =>
-      customers[_owner.factoryId]?[id]?.deleted = true;
+  Future<void> deleteCustomer(String id) async {
+    if (!reachable) throw BackendError('network');
+    customers[_owner.factoryId]?[id]?.deleted = true;
+  }
 
   @override
   Future<int> putDocument(String key, String value, int? expected) async =>
@@ -700,7 +770,7 @@ class FakeBackend implements Backend {
 
   @override
   Future<void> deleteDocument(String key) async =>
-      documents[_owner.factoryId]?.remove(key);
+      documents[_owner.factoryId]?[key]?.deleted = true;
 
   // ------------------------------------------------------------- labour
 
@@ -927,9 +997,26 @@ class _Invite {
   _Invite(this.factory, this.name, this.email, this.code);
 }
 
+/// One record, and the number of the last change made to it.
 class _Row {
-  String value;
+  static int clock = 0;
+  int change = ++clock;
+
+  String _value;
+  String get value => _value;
+  set value(String to) {
+    _value = to;
+    change = ++clock;
+  }
+
   int revision = 1;
-  bool deleted = false;
-  _Row(this.value);
+
+  bool _deleted = false;
+  bool get deleted => _deleted;
+  set deleted(bool to) {
+    _deleted = to;
+    change = ++clock;
+  }
+
+  _Row(this._value);
 }

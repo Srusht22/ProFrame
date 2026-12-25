@@ -5,6 +5,7 @@ import '../../domain/pricing/pricing_access.dart';
 import '../l10n/l10n.dart';
 import '../state/access.dart';
 import '../state/cloud.dart';
+import '../state/kept_online.dart';
 import '../theme/app_theme.dart';
 import 'accounts/approvals_screen.dart';
 import 'accounts/workers_screen.dart';
@@ -72,6 +73,7 @@ class AppMenu extends ConsumerWidget {
 
   static const buttonKey = ValueKey('app-menu-button');
   static const listKey = ValueKey('app-menu');
+  static const onlineKey = ValueKey('menu-online');
   static ValueKey<String> placeKey(AppPlace place) =>
       ValueKey('menu-${place.name}');
 
@@ -205,6 +207,32 @@ class AppMenu extends ConsumerWidget {
           ] else if (ref.offers(Capability.usersManage) ||
               ref.offers(Capability.permissionsManage))
             row(AppPlace.staff),
+          if (ref.watch(syncStateProvider) case final sync?)
+            Padding(
+              key: onlineKey,
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 18, 8, 0),
+              child: Row(
+                children: [
+                  Icon(
+                    sync.isDone
+                        ? Icons.cloud_done_outlined
+                        : Icons.cloud_upload_outlined,
+                    size: 20,
+                    color: SideMenu.quiet,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      sync.isDone ? l.kpAllOnline : l.kpWaiting(sync.waiting),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: SideMenu.quiet,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

@@ -164,11 +164,28 @@ void main() {
     // the device had not changed it since.
     final sync = read('owner_sync.dart');
     final gone = sync.substring(
-      sync.indexOf('if (server.containsKey(key)) continue;'),
+      sync.indexOf('for (final key in gone) {'),
     );
     expect(
-      gone.indexOf('_hash(local) == synced[key]!.hash'),
-      lessThan(gone.indexOf('prefs.remove(key)')),
+      gone.indexOf('was != null && !_differs(local, was)'),
+      inInclusiveRange(0, gone.indexOf('prefs.remove(key)')),
+    );
+    // And what it takes off besides is its own notes, and the two
+    // counters, which are worked out again from the records there are.
+    expect(
+      [
+        for (final (p, l) in lines)
+          if (p.endsWith('owner_sync.dart')) l,
+      ],
+      [
+        // What was put aside for an owner, once it is back; the mark of how
+        // far the device had seen, so everything is asked for again.
+        r"await prefs.remove('$asidePrefix$owner');",
+        'await prefs.remove(upToKey);',
+        'await _quietly(() => prefs.remove(key));',
+        'await prefs.remove(QuotationStore.sequenceKey);',
+        'await prefs.remove(CustomerStore.receiptSequenceKey);',
+      ],
     );
     // The session is the only thing the client removes of its own.
     expect(

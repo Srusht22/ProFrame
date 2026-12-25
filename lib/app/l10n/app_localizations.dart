@@ -10285,6 +10285,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The sheet could not be saved. Please try again.'**
   String get shNotSaved;
+
+  /// Across the top when the device refused to keep a change
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: this device did not keep your last change. Do not close the app.'**
+  String get kpNotKept;
+
+  /// Button: keep or send again what was not
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get kpTryAgain;
+
+  /// Across the top while changes wait for a connection
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change is waiting for the internet} other{{count} changes are waiting for the internet}}. Keep the app open and they will be saved online.'**
+  String kpOffline(int count);
+
+  /// Across the top when the server refused changes
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change could not be saved online} other{{count} changes could not be saved online}}.'**
+  String kpNotOnline(int count);
+
+  /// In the menu: nothing is waiting to be sent
+  ///
+  /// In en, this message translates to:
+  /// **'Everything is saved online'**
+  String get kpAllOnline;
+
+  /// In the menu: what is waiting to be sent
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 change not online yet} other{{count} changes not online yet}}'**
+  String kpWaiting(int count);
+
+  /// Across the top after one design was changed on two devices
+  ///
+  /// In en, this message translates to:
+  /// **'“{name}” was also changed on another device. Both are kept: yours is “{copy}”.'**
+  String kpClash(String name, String copy);
 }
 
 class _AppLocalizationsDelegate

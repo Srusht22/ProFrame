@@ -93,7 +93,11 @@ class _WorkspaceScreenState extends ConsumerState<WorkspaceScreen> {
 
   late final WorkspaceController _controller;
   Timer? _keeping;
-  bool _unkept = false;
+
+  /// Kept on the controller, which others ask before the design is changed
+  /// under it (`WorkspaceController.keepIfUnkept`).
+  bool get _unkept => _controller.unkept;
+  set _unkept(bool value) => _controller.unkept = value;
 
   /// Every size the form has already been opened for, so it comes back
   /// only for a size that is new — a line drawn and read — and never

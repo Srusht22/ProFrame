@@ -497,36 +497,139 @@ class SupabaseBackend implements Backend {
   Future<void> reject(String requestId, {required String note}) =>
       _rpc('reject_request', {'p_request': requestId, 'p_note': note});
 
+  /// The most rows asked for at once. The service sends a thousand at most,
+  /// whatever is asked, and says nothing about the rest.
+  static const pageOf = 1000;
+
+  /// How many whole records are asked for at once.
+  static const fetchOf = 40;
+
+  /// Every row of [table] the caller may see, [columns] of each, a page at a
+  /// time in order of [key] — each page beginning after the last row of the
+  /// one before, so a row added meanwhile moves nothing.
+  Future<List<Map<String, Object?>>> _everyRow(
+    String table,
+    String columns, {
+    String key = 'id',
+    String filter = '',
+  }) async {
+    final all = <Map<String, Object?>>[];
+    while (true) {
+      final after = all.isEmpty
+          ? ''
+          : '&$key=gt.${Uri.encodeQueryComponent('${all.last[key]}')}';
+      final page = await _select(
+        table,
+        'select=$columns$filter$after&order=$key.asc&limit=$pageOf',
+      );
+      all.addAll(page);
+      if (page.length < pageOf) return all;
+    }
+  }
+
+  /// An owner reads every member's factory row that is theirs, which is one.
   @override
-  Future<FactoryRecords> records() async {
-    Map<String, Kept> of(
-      List<Map<String, Object?>> rows,
-      String key,
-      String value,
-    ) => {
-      for (final row in rows)
-        '${row[key]}': Kept(
-          row[value] is String ? row[value]! as String : jsonEncode(row[value]),
-          (row['revision']! as num).toInt(),
-        ),
+  Future<int> changes() async {
+    final rows = await _select('factories', 'select=changes&limit=1');
+    if (rows.isEmpty) throw BackendError('no_account');
+    return (rows.first['changes']! as num).toInt();
+  }
+
+  @override
+  Future<FactoryListing> listing({int? since}) async {
+    // Asked first: anything kept while the rest is being read is after this
+    // number, and is asked for the next time.
+    final upTo = await changes();
+    final filter = since == null
+        ? '&deleted_at=is.null'
+        : '&change=gt.$since';
+    final (customers, designs, documents) = await (
+      _everyRow('customers', 'id,revision,deleted_at', filter: filter),
+      _everyRow(
+        'designs',
+        'id,revision,name,category,customer_id,made_for,made_at,edited_at,'
+            'deleted_at',
+        filter: filter,
+      ),
+      _everyRow(
+        'factory_documents',
+        'key,revision,deleted_at',
+        key: 'key',
+        filter: filter,
+      ),
+    ).wait;
+    bool there(Map<String, Object?> row) => row['deleted_at'] == null;
+    return FactoryListing(
+      whole: since == null,
+      upTo: upTo,
+      customers: {
+        for (final row in customers.where(there))
+          '${row['id']}': _revision(row['revision']),
+      },
+      designs: {
+        for (final row in designs.where(there))
+          '${row['id']}': DesignLine(
+            revision: _revision(row['revision']),
+            name: '${row['name'] ?? ''}',
+            category: row['category'],
+            customerId: '${row['customer_id']}',
+            customer: row['made_for'] as String?,
+            createdAt: '${row['made_at']}',
+            updatedAt: '${row['edited_at']}',
+          ),
+      },
+      documents: {
+        for (final row in documents.where(there))
+          '${row['key']}': _revision(row['revision']),
+      },
+      gone: {
+        RecordKind.customer: {
+          for (final row in customers)
+            if (!there(row)) '${row['id']}',
+        },
+        RecordKind.design: {
+          for (final row in designs)
+            if (!there(row)) '${row['id']}',
+        },
+        RecordKind.document: {
+          for (final row in documents)
+            if (!there(row)) '${row['key']}',
+        },
+      },
+    );
+  }
+
+  @override
+  Future<Map<String, Kept>> fetch(
+    RecordKind kind,
+    Iterable<String> ids,
+  ) async {
+    final (table, key, value) = switch (kind) {
+      RecordKind.customer => ('customers', 'id', 'data'),
+      RecordKind.design => ('designs', 'id', 'data'),
+      RecordKind.document => ('factory_documents', 'key', 'value'),
     };
-    final customers = await _select(
-      'customers',
-      'select=id,data,revision&deleted_at=is.null',
-    );
-    final designs = await _select(
-      'designs',
-      'select=id,data,revision&deleted_at=is.null',
-    );
-    final documents = await _select(
-      'factory_documents',
-      'select=key,value,revision',
-    );
-    return FactoryRecords(
-      customers: of(customers, 'id', 'data'),
-      designs: of(designs, 'id', 'data'),
-      documents: of(documents, 'key', 'value'),
-    );
+    final wanted = ids.toSet().toList();
+    final found = <String, Kept>{};
+    for (var i = 0; i < wanted.length; i += fetchOf) {
+      // Each in quotes, so a comma or a bracket in one is part of it.
+      final names = [
+        for (final id in wanted.skip(i).take(fetchOf))
+          '"${id.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"',
+      ].join(',');
+      for (final row in await _select(
+        table,
+        'select=$key,$value,revision&deleted_at=is.null'
+        '&$key=in.(${Uri.encodeQueryComponent(names)})',
+      )) {
+        final kept = row[value];
+        found['${row[key]}'] = Kept(
+          kept is String ? kept : jsonEncode(kept),
+          _revision(row['revision']),
+        );
+      }
+    }
+    return found;
   }
 
   int _revision(Object? v) => (v! as num).toInt();

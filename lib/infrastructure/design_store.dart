@@ -226,6 +226,19 @@ class DesignStore {
   /// which reads as the device always could.
   final Future<Authority> Function()? readsAs;
 
+  /// Brings a design the list has and the device does not down from the
+  /// backend, where the owner's records are kept on one — set by
+  /// `OwnerSync` while an owner is signed in. Null for a device on its own,
+  /// where a design not on the device is nowhere.
+  static Future<void> Function(String id)? bring;
+
+  /// Design [id] and its price on the device, brought down first where the
+  /// list has it and the device does not.
+  static Future<void> _here(SharedPreferences prefs, String id) async {
+    if (prefs.containsKey(_designKey(id))) return;
+    await bring?.call(id);
+  }
+
   DesignStore({CustomerStore? customers, this.readsAs})
     : customers = customers ?? CustomerStore();
 
@@ -258,9 +271,10 @@ class DesignStore {
   Map<String, DesignSummary> _byId = const {};
 
   /// Designs read recently, so a card that scrolls away and back is not
-  /// read from storage again. Held by id and edit time, so an edited
-  /// design is never shown as it was.
-  final _recent = <String, Design>{};
+  /// read from storage again. Held with the text it was read from, so a
+  /// design edited since — here, or on another device — is never shown as
+  /// it was.
+  final _recent = <String, ({String text, Design design})>{};
   static const _recentLimit = 120;
 
   static String _designKey(String id) => '$designKeyPrefix$id';
@@ -525,24 +539,25 @@ class DesignStore {
   Future<Design?> _load(String id) async {
     final prefs = await SharedPreferences.getInstance();
     await _read(prefs);
-    // Read before, and not edited since: the same design.
-    final kept = _recent[id];
-    if (kept != null && kept.updatedAt == _byId[id]?.updatedAt) return kept;
+    if (_byId.containsKey(id)) await _here(prefs, id);
     final text = prefs.getString(_designKey(id));
     if (text == null) return null;
+    // Read before, and the device still holds the same: the same design.
+    final kept = _recent[id];
+    if (kept != null && kept.text == text) return kept.design;
     final Design design;
     try {
       design = Design.fromJson(jsonDecode(text));
     } on Object {
       return null;
     }
-    _remember(design);
+    _remember(design, text);
     return design;
   }
 
-  void _remember(Design design) {
+  void _remember(Design design, String text) {
     _recent.remove(design.id);
-    _recent[design.id] = design;
+    _recent[design.id] = (text: text, design: design);
     if (_recent.length > _recentLimit) _recent.remove(_recent.keys.first);
   }
 
@@ -575,10 +590,8 @@ class DesignStore {
       for (final s in _indexNow(prefs))
         if (s.id != design.id) s,
     ];
-    final file = prefs.setString(
-      _designKey(design.id),
-      jsonEncode(design.toJson()),
-    );
+    final text = jsonEncode(design.toJson());
+    final file = prefs.setString(_designKey(design.id), text);
     final summary = DesignSummary.of(design);
     // In its place by when it was last edited, which for a design just
     // edited is the top.
@@ -589,7 +602,7 @@ class DesignStore {
     }
     index.insert(at, summary);
     final written = _write(prefs, index);
-    _remember(design);
+    _remember(design, text);
     await Future.wait([file, written]);
     return design;
   }
@@ -618,6 +631,8 @@ class DesignStore {
     by.require(Capability.designsDelete);
     final prefs = await SharedPreferences.getInstance();
     await _read(prefs);
+    // On the device first, so that taking it off is noticed and sent.
+    if (_byId.containsKey(designId)) await _here(prefs, designId);
     // From here to the writes nothing is waited on: see [_indexNow].
     final index = [
       for (final s in _indexNow(prefs))

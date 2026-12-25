@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import '../geometry/segment.dart';
 import '../geometry/tolerances.dart';
 import '../geometry/vec2.dart';
+import 'ink_text.dart';
 
 /// One sample from the pen, with whatever the input device told us.
 class StrokeSample {
@@ -131,12 +132,17 @@ class Stroke {
   Stroke translated(Vec2 by) =>
       copyWith(samples: [for (final s in samples) s.movedTo(s.at + by)]);
 
+  /// The stroke as it is kept, its points written small ([InkText]).
   Map<String, Object?> toJson() => {
         'id': id,
         'tool': tool.name,
         'colour': colour,
         'widthMm': widthMm,
-        'samples': [for (final s in samples) s.toJson()],
+        if (InkText.fits(samples)) ...{
+          'ink': InkText.write(samples),
+          'pressures': ?InkText.writePressures(samples),
+        } else
+          'samples': [for (final s in samples) s.toJson()],
       };
 
   static Stroke fromJson(Object? json) {
@@ -149,10 +155,14 @@ class Stroke {
       ),
       colour: (map['colour'] as num?)?.toInt() ?? 0xFF013E37,
       widthMm: (map['widthMm'] as num?)?.toDouble() ?? 6,
-      samples: [
-        for (final s in map['samples']! as List<Object?>)
-          StrokeSample.fromJson(s),
-      ],
+      // Every design kept before version 1.11.0 has its points written out.
+      samples: switch (map['ink']) {
+        final String ink => InkText.read(ink, map['pressures'] as String?),
+        _ => [
+            for (final s in map['samples']! as List<Object?>)
+              StrokeSample.fromJson(s),
+          ],
+      },
     );
   }
 }

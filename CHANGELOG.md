@@ -11,8 +11,35 @@ each with a link to exactly that version, so any of them can be gone back to.
   puts version 1.0.0 back as a new step and loses nothing: the newer one is
   still there at its own link.
 
-What people have saved on their devices — customers, designs, prices — is
-read by every version below, in either direction.
+What people saved with an older version is read by every newer one.
+**The other way round has one limit:** a version before 1.11.0 cannot read what
+was saved by 1.11.0 or later. Going back to one shows the customers and designs
+as they were on the day that device moved to 1.11.0. Going forward again shows
+the newer work again, but not what was done while on the old version. So copy
+anything important before going back that far.
+
+## v1.11.0 — 25 December 2026
+
+**Room for many more designs, and ready to save every design on the server.**
+
+- **A device no longer fills up.** It used to hold only about 70 full designs.
+  Now it has far more room. What you already had is moved over by itself the
+  first time you open the app.
+- **The app tells you if something was not saved.** A red line at the top says
+  so, with a **Try again** button. Before, it said nothing.
+- **Designs take much less space.** The drawn lines look the same and nothing
+  is left out.
+
+When the online database is switched on (it is not yet):
+
+- Every design, customer and price is saved on the server as you work, and
+  shows on your phone, laptop and iPad with the same account.
+- A change made on one device shows on the others within about 20 seconds.
+- With no internet you can go on working. The app says how many changes are
+  waiting and sends them by itself.
+- If one design is changed on two devices at once, both are kept.
+- A factory with thousands of designs opens quickly, and the server keeps the
+  last three versions of each design rather than every one.
 
 ## v1.10.0 — 25 December 2026
 

@@ -5989,4 +5989,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shNotSaved => 'The sheet could not be saved. Please try again.';
+
+  @override
+  String get kpNotKept =>
+      'Not saved: this device did not keep your last change. Do not close the app.';
+
+  @override
+  String get kpTryAgain => 'Try again';
+
+  @override
+  String kpOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes are waiting for the internet',
+      one: '1 change is waiting for the internet',
+    );
+    return '$_temp0. Keep the app open and they will be saved online.';
+  }
+
+  @override
+  String kpNotOnline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes could not be saved online',
+      one: '1 change could not be saved online',
+    );
+    return '$_temp0.';
+  }
+
+  @override
+  String get kpAllOnline => 'Everything is saved online';
+
+  @override
+  String kpWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count changes not online yet',
+      one: '1 change not online yet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String kpClash(String name, String copy) {
+    return '“$name” was also changed on another device. Both are kept: yours is “$copy”.';
+  }
 }

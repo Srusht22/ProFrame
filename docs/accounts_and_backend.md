@@ -14,7 +14,8 @@ with no accounts, and it says nothing about signing in.
 1. Create a project at [supabase.com](https://supabase.com) (any region; the
    free plan is enough to start).
 2. In **SQL Editor**, run the whole of
-   `supabase/migrations/20261013000000_accounts_and_approvals.sql`, as it is.
+   `supabase/migrations/20261013000000_accounts_and_approvals.sql`, as it is,
+   and then the whole of `20261225000000_room_for_big_factories.sql`.
    Or, with the Supabase CLI: `supabase link` and `supabase db push`.
    It creates the tables, row-level security, the functions every write goes
    through, and the trigger that gives every new user their account.
@@ -67,8 +68,41 @@ answer. A worker signing in on such a device has it moved aside, never
 uploaded.
 
 Each browser is its own device. Records kept in another browser are not
-seen, merged or uploaded by this one: an owner who wants them signs in there
-and brings them in from there — into a factory that is then theirs.
+seen or uploaded by this one: the owner signs in there with the same account
+and brings them in from there, and they join what the first device brought.
+Two devices that each made a customer of the same name have made two
+customers. Where both have a price list, the first one brought in is the
+factory's, and the other is kept on its device.
+
+## 3b. Several devices, one factory
+
+The backend is where every record lives; a device holds what is being worked
+on (`OwnerSync`).
+
+- **Every change is sent as it is made.** What could not be sent — no
+  internet — is counted across the top of the screen, stays marked, and is
+  sent again by itself every twenty seconds and when the application is come
+  back to. The menu says **Everything is saved online** when it is.
+- **What another device changed arrives by itself.** Every change in a
+  factory has a number (`factories.changes`); a device asks for that number,
+  and only where it has moved for what came after. A design open on the
+  screen is renewed where it has no change of its own waiting.
+- **Only what somebody took off is taken off the backend.** A record a
+  device has merely lost — the browser cleared its storage — is brought down
+  again, never deleted from the factory (`OwnerSync.takenOffKey`).
+- **Signing out with work not sent yet does not lose it.** It is put aside
+  on that device for that owner, and sent when they sign in there again
+  (`OwnerSync.clearDevice`, `putBack`).
+- **The newest 200 designs are kept on each device**, to open with no
+  internet. The rest are a line in the list each and are brought down when
+  they are shown or opened, so a factory with thousands opens as quickly.
+- **One record changed on two devices at once loses neither.** The backend's
+  is kept; the device's design becomes a design of its own beside it, named
+  *(copy)*, and the user is told. A customer's payments, receipts, discounts
+  and extras from both are put into one record.
+- **A design's history on the backend is its last three versions**, every
+  version a request made, and the one a waiting request was drawn from.
+- Photographs of the place are still only on the device that took them.
 
 ## 4. Workers
 
@@ -105,7 +139,7 @@ costs: the database gives them a design without its prices.
 - **The database rules are tested against real PostgreSQL** (16), with a
   stand-in for the parts of Supabase the migration uses — the `auth.users`
   table, `auth.uid()`, the `anon` / `authenticated` roles and their default
-  privileges: `test/backend/backend_security_test.dart`, 44 tests. They skip,
+  privileges: `test/backend/backend_security_test.dart`. They skip,
   saying why, where PostgreSQL is not installed.
 - **The Auth service and the REST API themselves were not run.** Their
   downloads were blocked. The application's client

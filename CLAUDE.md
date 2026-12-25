@@ -8512,6 +8512,62 @@ then refused and the app signs it out); blocking that needs the admin API.
 Proposed geometry is validated by the owner's application, which is where
 the canonical geometry is. See `docs/accounts_and_backend.md`.
 
+## Kept in the server, and on the device (1.11.0)
+
+The user's words: *when I open the application from my mobile I only see the
+designs I have drawn through my mobile… all designs must be saved in the
+server.* And, measured on the way: a browser's small storage held **73 full
+designs**, refused everything after, and nobody was told.
+
+- **The device's records are in the browser's database** (`openDeviceRoom`,
+  `lib/infrastructure/room/`), a platform store under `SharedPreferences`, so
+  no store changed. What was in `localStorage` is moved in once, whole, and
+  left there too, for going back to an older version; a delete takes from
+  both. A phone may close the database behind an application in the
+  background, so a write that fails opens it afresh and is tried once more.
+  Where it will not open after the move, the old storage is only to look at
+  and every write is refused — and said.
+- **A refused write is never quiet.** `KeptPreferences` remembers it whole in
+  `SaveTrouble`, and `KeepingStrip` says so across every page, with **Try
+  again**. `WorkspaceController.keep` still swallows a failure, so the work
+  goes on; the strip is what says it.
+- **Ink is written small** (`InkText`): each point as its step from the last,
+  to a thousandth of a millimetre, with its time and pressure. The ink was
+  nine tenths of every design. A stroke's points written out (`samples`),
+  as before 1.11.0, still read. **A version before 1.11.0 cannot read a
+  design kept since.**
+- **Signed in, the backend is where everything lives** (`OwnerSync`):
+  what changed is sent as it is made and marked until it is; what changed
+  elsewhere is asked for by number (`Backend.changes`, `listing(since:)`)
+  every `OnlineKeeper.every` and on coming back. `OwnerSync.ready` newest
+  designs are kept on the device; the rest are lines of the index, brought
+  down through `DesignStore.bring` when read. **Never ask the backend for
+  every row at once**: Supabase answers with a thousand at most and does not
+  say there were more — `_everyRow` pages.
+- **A record is compared by what it says** (`steadyJson`), because the
+  database keeps fields in an order of its own; comparing the text would have
+  two devices sending one design back and forth for ever.
+- **A record missing from the device is not a record deleted.** Only what the
+  sync saw taken off (`OwnerSync.takenOffKey`) is taken off the backend; what
+  a browser cleared is brought down again (`_missed`). Signing out clears the
+  device through `OwnerSync.clearDevice`, never `DeviceData.clearCache`
+  alone, because work not sent yet is put aside for that owner first.
+- **Changed on two devices, neither is lost** (`_settle`): a design becomes a
+  copy beside the other and the user is told; a customer's ledgers are joined
+  (`joinedCustomer`, where one id made at two moments is two payments); a
+  quotation is given the next number.
+- `supabase/migrations/20261225000000_room_for_big_factories.sql` trims a
+  design's history to three versions, numbers the changes, and keeps a taken
+  off document so other devices can be told. Without it a design was kept
+  whole after every change, which was nearly all of the database.
+
+`test/infrastructure/owner_sync_test.dart`,
+`what_the_device_refused_test.dart`, `test/domain/ink_is_kept_small_test.dart`,
+`test/app/work_is_kept_on_screen_test.dart` and the last group of
+`backend_security_test.dart` hold it. **The browser's database itself is only
+exercised in a browser**: look at it there after changing
+`device_room_web.dart`.
+
 ## Working on this repository
 
 - Tolerances live in `lib/domain/geometry/tolerances.dart`, each with the

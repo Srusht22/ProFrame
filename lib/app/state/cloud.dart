@@ -10,6 +10,8 @@ import '../../infrastructure/cloud/backend.dart';
 import '../../infrastructure/cloud/device_data.dart';
 import '../../infrastructure/cloud/owner_sync.dart';
 import '../../infrastructure/cloud/supabase_backend.dart';
+import 'language.dart';
+import 'pricing.dart';
 import 'workspace.dart';
 
 /// The backend this build was given, or null — the application then runs
@@ -42,6 +44,20 @@ class OwnerSyncHolder extends Notifier<OwnerSync?> {
     state?.stop();
     state = sync;
   }
+}
+
+/// A design changed on this device and on another, told once: what it is
+/// called, and what this device's version was kept as beside it.
+typedef Clash = ({String name, String keptAs});
+
+final clashProvider = NotifierProvider<Clashes, Clash?>(Clashes.new);
+
+class Clashes extends Notifier<Clash?> {
+  @override
+  Clash? build() => null;
+
+  void tell(Clash clash) => state = clash;
+  void seen() => state = null;
 }
 
 /// What an owner signing in on a device holding records from before
@@ -130,7 +146,7 @@ class Session extends AsyncNotifier<Account?> {
   Future<void> _prepare(Account account) async {
     final cacheOf = await DeviceData.cacheOf();
     if (cacheOf != null && cacheOf != account.userId) {
-      await DeviceData.clearCache();
+      await OwnerSync.clearDevice();
     }
     if (await DeviceData.hasUnclaimed()) {
       if (!account.isOwner) {
@@ -142,6 +158,7 @@ class Session extends AsyncNotifier<Account?> {
     }
     if (account.isOwner) {
       await DeviceData.claimFor(account.userId);
+      await OwnerSync.putBack(account.userId);
       await _startSync(account);
     }
   }
@@ -149,19 +166,38 @@ class Session extends AsyncNotifier<Account?> {
   Future<void> _startSync(Account account) async {
     final backend = _backend;
     if (backend == null) return;
+    final work = ref.read(workspaceProvider.notifier);
     final sync = OwnerSync(
       backend,
-      onPulled: () {
+      beforePull: work.keepIfUnkept,
+      onPulled: (designs) {
         ref.read(designsRevisionProvider.notifier).changed();
         ref.read(customersRevisionProvider.notifier).changed();
+        ref.read(priceRecordsRevisionProvider.notifier).changed();
+        unawaited(work.renew(designs));
       },
+      onClash: (name, keptAs) => ref
+          .read(clashProvider.notifier)
+          .tell((name: name, keptAs: keptAs)),
+      copyOf: ref.words.copyOf,
     );
     ref.read(ownerSyncProvider.notifier).hold(sync);
     sync.start();
     try {
-      await sync.pull();
+      // The list first, so there is something to look at; the newest designs
+      // themselves after it, while it is being looked at.
+      await sync.pull(fill: false);
+      unawaited(_fillUp(sync));
     } on BackendError catch (e) {
       debugPrint('ProFrame: bringing the factory down failed: ${e.code}');
+    }
+  }
+
+  Future<void> _fillUp(OwnerSync sync) async {
+    try {
+      await sync.fillUp();
+    } on BackendError catch (e) {
+      debugPrint('ProFrame: the newest designs did not come: ${e.code}');
     }
   }
 
@@ -193,7 +229,7 @@ class Session extends AsyncNotifier<Account?> {
       ref.read(ownerSyncProvider.notifier).hold(null);
     }
     await backend.signOut();
-    await DeviceData.clearCache();
+    await OwnerSync.clearDevice();
     ref.read(unclaimedDataProvider.notifier).on = false;
     ref.read(recoveryProvider.notifier).on = false;
     state = const AsyncData(null);

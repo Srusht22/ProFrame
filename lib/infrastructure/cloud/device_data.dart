@@ -26,12 +26,19 @@ class DeviceData {
   /// had moved on meanwhile — so a conflict never loses either.
   static const keptLocalPrefix = 'proframe.cloud.kept-local.v1.';
 
+  /// Where an owner's changes that never reached the backend wait for them,
+  /// under their id, when the device is cleared for somebody else
+  /// (`OwnerSync.clearDevice`).
+  static const unsentPrefix = 'proframe.cloud.unsent.v1.';
+
   /// The device's own settings, which belong to whoever holds it and are
   /// never cleared, archived or sent anywhere.
   static const deviceKeys = {
     'proframe.language',
     'proframe.appearance',
     'proframe.everything-shown',
+    'proframe.welcomed',
+    'proframe.moved-to-database',
   };
 
   /// Whether [key] is one of the application's records.
@@ -118,6 +125,7 @@ class DeviceData {
       if (key.startsWith('proframe.cloud.') &&
           key != markerKey &&
           !key.startsWith('proframe.cloud.session.') &&
+          !key.startsWith(unsentPrefix) &&
           !key.startsWith(keptLocalPrefix)) {
         await prefs.remove(key);
       }

@@ -5986,4 +5986,49 @@ class AppLocalizationsCkb extends AppLocalizations {
 
   @override
   String get shNotSaved => 'پەڕەکە پاشەکەوت نەکرا. تکایە دووبارە هەوڵبدەرەوە.';
+
+  @override
+  String get kpNotKept =>
+      'پاشەکەوت نەکرا: ئەم ئامێرە دوایین گۆڕانکاریت هەڵنەگرت. ئەپەکە دامەخە.';
+
+  @override
+  String get kpTryAgain => 'دووبارە هەوڵبدەرەوە';
+
+  @override
+  String kpOffline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count گۆڕانکاری چاوەڕێی ئینتەرنێتن',
+    );
+    return '$_temp0. ئەپەکە بە کراوەیی بهێڵەرەوە، لەسەر ئینتەرنێت پاشەکەوت دەکرێن.';
+  }
+
+  @override
+  String kpNotOnline(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count گۆڕانکاری لەسەر ئینتەرنێت پاشەکەوت نەکران',
+    );
+    return '$_temp0.';
+  }
+
+  @override
+  String get kpAllOnline => 'هەموو شتێک لەسەر ئینتەرنێت پاشەکەوت کراوە';
+
+  @override
+  String kpWaiting(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count گۆڕانکاری هێشتا لەسەر ئینتەرنێت نین',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String kpClash(String name, String copy) {
+    return '“$name” لەسەر ئامێرێکی تریش گۆڕدرابوو. هەردووکیان هەڵگیراون: ئەوەی تۆ “$copy”ە.';
+  }
 }

@@ -95,8 +95,19 @@ abstract interface class Backend {
 
   Future<void> reject(String requestId, {required String note});
 
-  /// Every record of the owner's factory.
-  Future<FactoryRecords> records();
+  /// The number of the last change made in the owner's factory, by any
+  /// device — one short question, asked often.
+  Future<int> changes();
+
+  /// What the owner's factory holds, and at which revision — or, with
+  /// [since], only what has changed after that change. Every record is named
+  /// and none of them sent, so finding out what changed costs a line a
+  /// change however big the factory is.
+  Future<FactoryListing> listing({int? since});
+
+  /// The records of [kind] called [ids], whole. One that is not there, or
+  /// has been taken off, is not in the answer.
+  Future<Map<String, Kept>> fetch(RecordKind kind, Iterable<String> ids);
 
   Future<int> putCustomer(String id, String json, int? expected);
   Future<int> putDesign(String id, String json, int? expected);
@@ -162,15 +173,72 @@ class Kept {
   const Kept(this.value, this.revision);
 }
 
-class FactoryRecords {
-  final Map<String, Kept> customers;
-  final Map<String, Kept> designs;
-  final Map<String, Kept> documents;
+/// The three kinds of record a factory has.
+enum RecordKind { customer, design, document }
 
-  const FactoryRecords({
+/// One design as a list needs it: who it is for, what it is called, what
+/// kind it is and when it was changed — never the drawing.
+class DesignLine {
+  final int revision;
+  final String name;
+  final Object? category;
+  final String customerId;
+
+  /// The name typed when it was begun, where one was.
+  final String? customer;
+  final String createdAt;
+  final String updatedAt;
+
+  const DesignLine({
+    required this.revision,
+    required this.name,
+    required this.category,
+    required this.customerId,
+    required this.customer,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+
+  /// As the device's index of designs writes a line, or null where it does
+  /// not say enough to be one.
+  Map<String, Object?>? toIndex(String id) =>
+      DateTime.tryParse(createdAt) == null ||
+          DateTime.tryParse(updatedAt) == null
+      ? null
+      : {
+          'id': id,
+          'name': name,
+          'category': category,
+          'customer': ?customer,
+          'customerId': customerId,
+          'createdAt': createdAt,
+          'updatedAt': updatedAt,
+        };
+}
+
+/// What a factory holds: each record's revision, and a line for each design.
+class FactoryListing {
+  /// Everything the factory holds, rather than what changed since some
+  /// change: what is not in it is not there.
+  final bool whole;
+
+  /// The last change this listing is sure to have seen.
+  final int upTo;
+
+  final Map<String, int> customers;
+  final Map<String, DesignLine> designs;
+  final Map<String, int> documents;
+
+  /// What was taken off since, by kind.
+  final Map<RecordKind, Set<String>> gone;
+
+  const FactoryListing({
+    required this.whole,
+    required this.upTo,
     required this.customers,
     required this.designs,
     required this.documents,
+    this.gone = const {},
   });
 }
 

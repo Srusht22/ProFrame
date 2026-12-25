@@ -138,6 +138,21 @@ String designGeometry(Design design) {
     }
   }
 
+  // Since 1.11.0 the ink is written small when a design is kept
+  // (`InkText`, held by `ink_is_kept_small_test.dart`). What is pinned here
+  // is where each point of it is, not how it is written, so the points are
+  // put as they were written when they were pinned.
+  final strokes = (json['sketch']! as Map)['strokes']! as List<Object?>;
+  for (final (i, s) in strokes.indexed) {
+    (s! as Map<String, Object?>)
+      ..remove('ink')
+      ..remove('pressures')
+      ..['samples'] = jsonDecode(
+        jsonEncode([
+          for (final p in design.sketch.strokes[i].samples) p.toJson(),
+        ]),
+      );
+  }
   strip(json);
   json.remove('infill');
   return jsonEncode(json);
