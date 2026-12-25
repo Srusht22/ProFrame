@@ -20,6 +20,8 @@ anything important before going back that far.
 
 ## v1.12.0 — 25 December 2026
 
+[This version on GitHub](https://github.com/Srusht22/ProFrame/tree/f8216f8096592091531c7ff7e5aec05a6e0a3d78) (`f8216f8`)
+
 **The whole design can be seen in 3D on a phone, and the first logo is back.**
 
 - On a phone nothing stands over the 3D design any more. The five bars and
